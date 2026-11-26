@@ -1,7 +1,16 @@
 # Migration status — restart point
 
-Restart point tag: `restart/hermes-01` (local). Read `AGENTS.md` first.
-Private working notes live in the ignored `.private-migration/HANDOFF.md`.
+Restart point tag: `ux-plan-2026-11-26` (local, tip `bc1b43d`). Read
+`AGENTS.md` first. Private working notes live in the ignored
+`.private-migration/HANDOFF.md`.
+
+**UX phase (2026-11-26):** end-to-end analysis + professional-interface
+redesign planning complete — see `docs/UX_PLAN.md` (three independent
+review passes: Claude medium cross-layer, Codex medium design audit,
+orchestrator live browser walkthrough; 10 P0, 50 P1, P2 batch; five
+implementation waves; owner decisions listed at the end). No UX
+implementation started; the previous "Remaining" items below are
+superseded by the wave plan except the push-when-authorized item.
 
 ## Done (v0.0.1)
 - Guardrails: CI (hygiene, commit-message attribution check, gitleaks,
@@ -24,6 +33,15 @@ Private working notes live in the ignored `.private-migration/HANDOFF.md`.
 - frontend `lint`, `typecheck`, `test` (840 passed), `build` — pass
 - `scripts/ci/check_frontend_classes.py`, repo hygiene, commit-message check — pass
 - gitleaks over full history — no leaks
+
+## Validation at UX-plan restart point (2026-11-26)
+- `pytest -q` — 2699 passed, 1 skipped, 1 failed
+  (`test_scoring_reaches_live_model_endpoint` needs a live endpoint or
+  `SAIL_SKIP_REAL_INFERENCE=1`; environment-gated, not a regression)
+- frontend `lint`, `typecheck`, `test` — pass; `npm run build` — pass
+- live browser walkthrough (127.0.0.1:8097, SQLite demo seed, production
+  topology): all surfaces exercised; evidence in
+  `.hermes/ux-review-2026-11-26/` (gitignored)
 
 ## Review evidence (name review, restart session)
 - Name-list cross-reference: a fresh extraction from the archived data CSVs
