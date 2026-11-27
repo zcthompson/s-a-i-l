@@ -116,6 +116,12 @@ when implemented). Effort: S < 1 day, M 1–3 days, L > 3 days.
 
 ### P0 — blocks professional use (fix before any restyle)
 
+**W0 status: ALL TEN COMPLETE — 2026-11-26, committed (see §6 W0
+validation). Two parallel medium-effort workers (Codex: UX-01/03/04/05/06,
+Claude: UX-02/07/08/09/10), orchestrator diff review + full primary
+validation (ruff, 2707 backend tests, 856+ frontend tests, live-browser
+acceptance of every fix).**
+
 | ID | Evidence | Problem → Fix | Effort |
 |---|---|---|---|
 | UX-01 | `pages/Login.tsx:452-454` `[live]` | Developer copy "Auth is optional — set SAIL_API_KEYS…" shown to every user → remove (or dev-build only) | S |
@@ -290,9 +296,9 @@ Suggested order (each wave ends green: pytest + frontend lint/typecheck/
 test + a live-browser pass on the touched surfaces):
 
 - **W0 — P0 fixes (UX-01…UX-10).** Small, independent, no design work.
-  Acceptance: demo seed shows multi-user ownership; scoring breakdown
-  renders for seeded use cases; login is clean; notification panel usable
-  with a mouse; no stuck overlay; a11y labels real.
+  **COMPLETE 2026-11-26** (two parallel medium-effort workers; acceptance
+  verified live). The two open threads it left: login labels/autocomplete
+  and the weak bootstrap admin password move to W3 with the login overhaul.
 - **W1 — Design-system foundation.** Token additions (`--text-*`, `--scrim`,
   `--z-*`, density tokens, sidebar decision), the component kit (Button,
   Field, Card, Tabs, Dialog/Confirm, Banner, Toast, Skeleton, EmptyState,
@@ -340,6 +346,23 @@ workstream), orchestrator reviews diffs and runs primary validation.
   copies in `~/.hermes/cache/scratch/sail-ux/`).
 - Screenshots: `.hermes/ux-review-2026-11-26/shots/00–28` (desktop, dark,
   mobile).
+- **W0 (2026-11-26, post-plan session)** — full primary validation:
+  `ruff check backend tests` clean; backend pytest 2707 passed / 2 skipped
+  (`SAIL_SKIP_REAL_INFERENCE=1`; +8 new tests: 5 password-change, 2 seed
+  users + main-path); frontend `npm test` 856 passed (one
+  ImpactMatrixLegend failure under concurrent CPU load reproduced green in
+  isolation — load flake, component untouched), lint + typecheck + build
+  clean. Live-browser acceptance on 127.0.0.1:8097 (fresh dist, re-seeded
+  demo DB): login page free of dev copy; register → green status banner +
+  login prefill; scoring breakdown renders 6 canonical dimensions
+  (weights 20/20/15/20/15/10) for a flat-scored seeded use case; bell panel
+  survives a real inside mousedown and closes on outside; Settings tabs are
+  Appearance/Account/About (placebo Notifications tab gone); Account tab
+  shows server-fresh profile via /auth/me/; password change round-trip
+  (change → old rejected → new logs in → 12-char policy blocks a weak
+  revert); Team tab shows 8 seeded users with roles; customer header shows
+  "Primary rep: acme_ops_admin"; seed idempotency verified on a DB copy
+  (32 users + 32 junctions, re-run creates 0).
 - Live instance used: local uvicorn on 127.0.0.1:8097 (SQLite, `sail.db`,
   demo seed, `SERVE_FRONTEND=1`), admin/admin.
 
@@ -364,5 +387,6 @@ workstream), orchestrator reviews diffs and runs primary validation.
 6. **Wave selection**: which wave to start (recommendation: W0 — all P0,
    ~1–2 weeks of worker time).
 
-Status: **no implementation started.** Tip `bc1b43d`; this plan committed
-after the review session. Next start = the owner's wave choice.
+Status: **W0 complete (2026-11-26).** W1–W4 open; tip updated after the
+W0 commits. Next start = the owner's wave choice (recommendation: W1, the
+design-system foundation, now that all P0s are fixed).

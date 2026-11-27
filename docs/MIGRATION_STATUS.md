@@ -1,6 +1,6 @@
 # Migration status — restart point
 
-Restart point tag: `ux-plan-2026-11-26` (local, tip `bc1b43d`). Read
+Restart point tag: `w0-complete-2026-11-26` (local, tip `85275b8`). Read
 `AGENTS.md` first. Private working notes live in the ignored
 `.private-migration/HANDOFF.md`.
 
@@ -8,9 +8,14 @@ Restart point tag: `ux-plan-2026-11-26` (local, tip `bc1b43d`). Read
 redesign planning complete — see `docs/UX_PLAN.md` (three independent
 review passes: Claude medium cross-layer, Codex medium design audit,
 orchestrator live browser walkthrough; 10 P0, 50 P1, P2 batch; five
-implementation waves; owner decisions listed at the end). No UX
-implementation started; the previous "Remaining" items below are
-superseded by the wave plan except the push-when-authorized item.
+implementation waves; owner decisions listed at the end). **W0 (all 10 P0
+fixes) COMPLETE 2026-11-26** — commits `f04e579` + `85275b8`, validated
+(ruff clean, backend 2707 passed / 2 skipped, frontend 856 passed +
+lint/typecheck/build, live-browser acceptance of every fix; details in
+`docs/UX_PLAN.md` §6). Owner rulings so far: brand name = mission name
+(commit `d3ad736`), navy sidebar (W2). Remaining owner decisions:
+items 3–6 of `docs/UX_PLAN.md` §8 (icon set, orphaned views, API-only
+features, next wave — W1 recommended).
 
 ## Done (v0.0.1)
 - Guardrails: CI (hygiene, commit-message attribution check, gitleaks,
@@ -42,6 +47,16 @@ superseded by the wave plan except the push-when-authorized item.
 - live browser walkthrough (127.0.0.1:8097, SQLite demo seed, production
   topology): all surfaces exercised; evidence in
   `.hermes/ux-review-2026-11-26/` (gitignored)
+
+## Validation at W0 restart point (2026-11-26, post-W0)
+- `ruff check backend tests` — clean
+- `pytest -q` with `SAIL_SKIP_REAL_INFERENCE=1` — 2707 passed, 2 skipped
+- frontend `test` — 856 passed; `lint`, `typecheck`, `build` — pass
+  (one ImpactMatrixLegend failure under concurrent CPU load reproduced
+  green in isolation — load flake, component untouched by W0)
+- live-browser acceptance of all ten P0 fixes on 127.0.0.1:8097 with a
+  re-seeded demo DB (33 users, 32 ownership junctions); screenshots
+  `.hermes/ux-review-2026-11-26/shots/30–33`
 
 ## Review evidence (name review, restart session)
 - Name-list cross-reference: a fresh extraction from the archived data CSVs
