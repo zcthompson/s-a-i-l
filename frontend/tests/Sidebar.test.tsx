@@ -5,13 +5,23 @@
 //     dead section id, e.g. 'collab')
 //   - chevron toggles expansion without navigating
 //   - admin gating + collapsed-rail active state for child views
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import { Sidebar } from '../src/components/Sidebar';
 
 // Explicit cleanup: vitest runs without globals, so RTL's auto-cleanup
 // (which hooks the global afterEach) never registers.
-afterEach(cleanup);
+beforeEach(() => {
+  const values = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const baseProps = {
   activeView: 'dashboard',
@@ -24,6 +34,53 @@ const baseProps = {
 };
 
 describe('Sidebar navigation behavior', () => {
+  it('uses native buttons for every row and chevron without nesting controls', () => {
+    const { container, rerender } = render(<Sidebar {...baseProps} activeView="collab-comments" />);
+    for (const name of ['Dashboard', 'Customers', 'My Customers', 'New Customer',
+      'Global Intelligence', 'Intelligence Import', 'Collaboration', 'Comments',
+      'Notifications', 'Export', 'Settings', 'Admin']) {
+      expect(screen.getByRole('button', { name }).tagName).toBe('BUTTON');
+    }
+    expect(container.querySelector('[role="button"]')).toBeNull();
+    expect(container.querySelector('button button')).toBeNull();
+    expect(Array.from(container.querySelectorAll('button')).every(button => button.type === 'button')).toBe(true);
+    rerender(<Sidebar {...baseProps} isCollapsed />);
+    expect(screen.getByRole('button', { name: 'Expand navigation' }).tagName).toBe('BUTTON');
+    expect(container.querySelector('[role="button"]')).toBeNull();
+  });
+
+  it('exposes expansion on both section and chevron buttons', () => {
+    const onNavigate = vi.fn();
+    render(<Sidebar {...baseProps} onNavigate={onNavigate} />);
+    const section = screen.getByRole('button', { name: 'Settings' });
+    expect(section.getAttribute('aria-expanded')).toBe('false');
+    const chevron = screen.getByRole('button', { name: 'Expand Settings' });
+    expect(chevron.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(chevron);
+    expect(section.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Collapse Settings' }).getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse Settings' }));
+    expect(section.getAttribute('aria-expanded')).toBe('false');
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('marks the highlighted active leaf as the current page', () => {
+    render(<Sidebar {...baseProps} activeView="collab-comments" />);
+    expect(screen.getByRole('button', { name: 'Comments' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('button', { name: 'Notifications' }).hasAttribute('aria-current')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Collaboration' }).hasAttribute('aria-current')).toBe(false);
+  });
+
+  it('restores expanded sections after unmounting and remounting', () => {
+    const { unmount } = render(<Sidebar {...baseProps} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Settings' }));
+    expect(screen.getByRole('button', { name: 'Appearance' })).toBeTruthy();
+    unmount();
+    render(<Sidebar {...baseProps} />);
+    expect(screen.getByRole('button', { name: 'Settings' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Appearance' })).toBeTruthy();
+  });
+
   it('navigates to a leaf view when a leaf row is clicked', () => {
     const onNavigate = vi.fn();
     render(<Sidebar {...baseProps} onNavigate={onNavigate} />);

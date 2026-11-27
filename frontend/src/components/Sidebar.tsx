@@ -10,6 +10,7 @@ import {
   firstLeafOf,
   getViewLabel,
 } from '../lib/nav';
+import { loadExpandedSections, saveExpandedSections } from '../lib/sidebarState';
 import { APP_VERSION } from '../lib/version';
 import { useReducedMotion } from '../lib/theme';
 
@@ -28,18 +29,31 @@ interface SidebarProps {
 
 // No class attributes / scoped CSS here: the app is 100% inline-style and
 // CI hard-fails on class usage in components/pages. Keyboard focus on the
-// tabindex=0 nav rows/chevrons uses the browser's native :focus-visible
+// native nav buttons use the browser's native :focus-visible
 // outline — the same default every other control in the app relies on.
+
+const DEFAULT_EXPANDED_SECTIONS: Record<string, boolean> = {
+  'customers': true,
+  'global-intelligence': false,
+  'gi-collab': false,
+  'settings': false,
+  'admin': false,
+};
+
+const sectionIds = (items: NavItem[]): string[] => items.flatMap(item =>
+  item.children?.length ? [item.id, ...sectionIds(item.children)] : [],
+);
+const KNOWN_SECTION_IDS: ReadonlySet<string> = new Set(sectionIds(NAV_ITEMS));
 
 export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapsed, onToggle, is_admin, userRole, canCreateProspects }: SidebarProps) {
   const reducedMotion = useReducedMotion();
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
-    'customers': true,
-    'global-intelligence': false,
-    'gi-collab': false,
-    'settings': false,
-    'admin': false,
-  });
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(
+    () => loadExpandedSections(DEFAULT_EXPANDED_SECTIONS, KNOWN_SECTION_IDS),
+  );
+
+  useEffect(() => {
+    saveExpandedSections(expandedSections);
+  }, [expandedSections]);
 
   const visibleNavItems: NavItem[] = NAV_ITEMS.flatMap((item) => {
     if (item.id === 'admin') {
@@ -119,67 +133,56 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
 
     return (
       <div key={item.id}>
-        <div
-          role="button"
-          tabIndex={0}
-          aria-label={item.label}
-          onClick={activate}
-          onKeyDown={(e) => {
-            // The chevron is a separately focusable control; when it is the
-            // focus target it handles Enter/Space itself (stopPropagation).
-            if (e.target !== e.currentTarget) return;
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              activate();
-            }
-          }}
-          style={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            padding: `${8 + depth * 4}px ${20 - depth * 4}px`,
-            background: isActiveSection ? 'var(--sidebar-selected)' : 'transparent',
-            border: 'none',
-            borderRadius: hasChildren ? '0' : 'var(--radius)',
-            cursor: 'pointer',
-            fontSize: `${0.9 - depth * 0.05}rem`,
-            color: isActiveSection ? 'var(--sidebar-accent)' : 'var(--sidebar-muted)',
-            transition: reducedMotion ? 'none' : 'all 0.2s',
-            fontWeight: isActiveSection ? 600 : 400,
-            justifyContent: 'flex-start',
-            paddingLeft: `${20 + depth * 12}px`,
-          }}
-          onMouseEnter={e => {
-            if (!isActiveSection) e.currentTarget.style.background = 'var(--sidebar-hover)';
-          }}
-          onMouseLeave={e => {
-            if (!isActiveSection) e.currentTarget.style.background = 'transparent';
-          }}
-        >
-          <SectionIcon name={item.icon} />
-          <span style={{ flex: 1, textAlign: 'left' }}>{item.label}</span>
+        <div style={{ position: 'relative', fontWeight: isActiveSection ? 600 : 400, color: isActiveSection ? 'var(--sidebar-accent)' : 'var(--sidebar-muted)' }}>
+          <button
+            type="button"
+            aria-expanded={hasChildren ? Boolean(isExpanded) : undefined}
+            aria-current={!hasChildren && isActiveSection ? 'page' : undefined}
+            aria-label={item.label}
+            onClick={activate}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              padding: `${8 + depth * 4}px ${20 - depth * 4}px`,
+              background: isActiveSection ? 'var(--sidebar-selected)' : 'transparent',
+              border: 'none',
+              borderRadius: hasChildren ? '0' : 'var(--radius)',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              lineHeight: 'inherit',
+              fontSize: `${0.9 - depth * 0.05}rem`,
+              color: isActiveSection ? 'var(--sidebar-accent)' : 'var(--sidebar-muted)',
+              transition: reducedMotion ? 'none' : 'all 0.2s',
+              fontWeight: isActiveSection ? 600 : 400,
+              justifyContent: 'flex-start',
+              paddingLeft: `${20 + depth * 12}px`,
+            }}
+            onMouseEnter={e => {
+              if (!isActiveSection) e.currentTarget.style.background = 'var(--sidebar-hover)';
+            }}
+            onMouseLeave={e => {
+              if (!isActiveSection) e.currentTarget.style.background = 'transparent';
+            }}
+          >
+            <SectionIcon name={item.icon} />
+            <span style={{ flex: 1, textAlign: 'left' }}>{item.label}</span>
+          </button>
           {hasChildren && (
-            <span
-              role="button"
-              tabIndex={0}
+            <button
+              type="button"
+              aria-expanded={Boolean(isExpanded)}
               aria-label={isExpanded ? `Collapse ${item.label}` : `Expand ${item.label}`}
               onClick={(e) => {
                 // Independent toggle: expand/collapse WITHOUT navigating.
                 e.stopPropagation();
                 toggleSection(item.id);
               }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  toggleSection(item.id);
-                }
-              }}
-              style={{ fontSize: '0.7rem', transition: reducedMotion ? 'none' : 'transform 0.2s', transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)', cursor: 'pointer' }}
+              style={{ position: 'absolute', right: `${20 - depth * 4}px`, top: '50%', translate: '0 -50%', padding: 0, border: 'none', background: 'transparent', color: 'inherit', fontFamily: 'inherit', lineHeight: 'inherit', fontSize: '0.7rem', transition: reducedMotion ? 'none' : 'transform 0.2s', transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)', cursor: 'pointer' }}
             >
               ▶
-            </span>
+            </button>
           )}
         </div>
 
@@ -208,12 +211,12 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
         position: 'sticky',
         top: 0,
       }}>
-        <div role="button" tabIndex={0} aria-label="Expand navigation" style={{ fontSize: '1.5rem', marginBottom: '1rem', cursor: 'pointer' }} onClick={onToggle} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onToggle(); } }}>
+        <button type="button" aria-label="Expand navigation" style={{ padding: 0, border: 'none', background: 'transparent', color: 'inherit', fontFamily: 'inherit', lineHeight: 'inherit', fontSize: '1.5rem', marginBottom: '1rem', cursor: 'pointer' }} onClick={onToggle}>
           <span aria-hidden="true">🚀</span>
-        </div>
+        </button>
         <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', width: '100%', alignItems: 'center' }} aria-label="Primary">
           {visibleNavItems.map(item => (
-            <button role="button" aria-label={item.label}
+            <button type="button" aria-label={item.label}
               key={item.id}
               onClick={() => item.children && item.children.length > 0 ? handleNavigate(firstLeafOf(item)) : handleNavigate(item.id)}
               title={item.label}
@@ -237,7 +240,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
           ))}
         </nav>
         <div style={{ borderTop: '1px solid var(--sidebar-divider)', width: '100%', padding: '12px 0' }}>
-          <button role="button" aria-label="Logout"
+          <button type="button" aria-label="Logout"
             onClick={onLogout}
             title="Logout"
             style={{
@@ -289,7 +292,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
               OpenSource Sales and Intelligence Launchpad
             </div>
           </div>
-          <button role="button" aria-label="Collapse sidebar"
+          <button type="button" aria-label="Collapse sidebar"
             onClick={onToggle}
             style={{
               background: 'var(--sidebar-hover)',
@@ -328,7 +331,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
             <div style={{ fontSize: '0.85rem', color: 'var(--sidebar-ink)', fontWeight: 500 }}>{username || 'User'}</div>
             <div style={{ fontSize: '0.7rem', color: 'var(--sidebar-accent)' }}>{is_admin ? 'Administrator' : 'Member'}</div>
           </div>
-          <button role="button" aria-label="Logout" onClick={onLogout} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--sidebar-accent)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          <button type="button" aria-label="Logout" onClick={onLogout} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--sidebar-accent)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
             LOGOUT
           </button>
         </div>
@@ -340,7 +343,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.75rem', color: 'var(--sidebar-muted)' }}>
             {/* Root click goes to the section's first CHILD — the raw
                 section id (e.g. 'collab') is not a renderable view. */}
-            <button role="button" aria-label={`Go to ${findNavItem(sectionRoot)?.label || ''}`}
+            <button type="button" aria-label={`Go to ${findNavItem(sectionRoot)?.label || ''}`}
               onClick={() => onNavigate(firstChildOf(sectionRoot))}
               style={{
                 background: 'none',
