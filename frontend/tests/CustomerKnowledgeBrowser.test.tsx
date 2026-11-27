@@ -230,6 +230,18 @@ describe('CustomerKnowledgeBrowser — processing status UI', () => {
     expect(screen.getByText('# Normalized x', { selector: 'pre' })).toBeTruthy();
   });
 
+  it('contains rendered tables in named keyboard-focusable scroll regions', async () => {
+    apiMock.listCustomerKnowledge.mockResolvedValue([base({ file_name: 'table.pdf' })]);
+    apiMock.getKnowledgeContent.mockResolvedValue({ normalized_content: '<table><tr><td>Capacity</td></tr></table>' });
+    render(<CustomerKnowledgeBrowser customerId={5} />);
+    await screen.findByText('Ready');
+    openMenu('table.pdf');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'View normalized content' }));
+    const region = await screen.findByRole('region', { name: 'Knowledge table 1' });
+    expect(region.tabIndex).toBe(0);
+    expect(within(region).getByRole('table')).toBeTruthy();
+  });
+
   it('FAILED details modal shows the diagnostic + a Reprocess action', async () => {
     apiMock.listCustomerKnowledge.mockResolvedValue([
       base({ file_name: 'h.pdf', processing_status: 'FAILED', normalized_content_present: false, processing_error: 'Docling unreachable at http://x:5001' }),

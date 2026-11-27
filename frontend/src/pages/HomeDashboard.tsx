@@ -149,7 +149,6 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
 
   return (
     <div style={{ padding: 'clamp(10px, 3vw, 24px)', maxWidth: '1400px', minWidth: 0, margin: '0 auto' }}>
-      <style>{`#dashboard-portfolio-table th button:focus-visible { outline: 3px solid var(--brand-700); outline-offset: 2px; border-radius: 2px; }`}</style>
       <PageHeader title="Dashboard" pageTitle="Dashboard · S-A-I-L"
         subtitle={!scopeReady && !activeError ? 'Portfolio updating…' : customerCount == null ? 'Customer portfolio unavailable' : `Customer portfolio — ${customerCount} customer${customerCount === 1 ? '' : 's'}`} />
 
@@ -160,7 +159,7 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
       }} /></div>}
       {/* managers keep their personal sections first; the team rollup follows. */}
       {username && <div style={{ marginBottom: '24px' }}><MyTeamBlock /></div>}
-      <div style={{ marginBottom: '28px' }}>
+      <div style={{ marginBottom: 'var(--space-6)' }}>
         <h2 style={{ margin: '0 0 12px 0', fontSize: '1.1rem', color: 'var(--neutral-700)' }}>Quick Actions</h2>
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <ActionButton onClick={() => onNavigate('customers')} label="My Customers" icon="🏢" color="var(--brand-500)" />
@@ -191,7 +190,7 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
             color: myView ? 'var(--neutral-0)' : 'var(--brand-700)',
             borderRadius: 'var(--radius)',
             cursor: 'pointer',
-            fontSize: '0.85rem',
+            fontSize: 'var(--text-14)',
             fontWeight: 600,
           }}
         >
@@ -212,7 +211,7 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
         <span>Portfolio impact is unavailable; financial values below cannot be confirmed.</span>
         <button type="button" onClick={() => { void retryImpact(); }} disabled={impactRetrying} aria-busy={impactRetrying}>{impactRetrying ? 'Retrying…' : 'Retry'}</button>
       </div>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: '12px', marginBottom: '28px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: '12px', marginBottom: 'var(--space-5)' }}>
         <KPICard
           value={impact ? formatImpact(impact.total_impact.value, impact.coverage, impactCurrency, { currencyNote: false }) : 'Unavailable'}
           label={impact ? `Estimated customer benefit · ${impactCoverage(impact)}${Number.isNaN(Date.parse(impact.as_of)) ? '' : ` · As of ${new Date(impact.as_of).toLocaleDateString()}`}` : 'Estimated customer benefit'}
@@ -237,30 +236,23 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
 
       {/* Customer portfolio */}
       {rows.length > 0 && (
-        <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: 'clamp(8px, 2vw, 20px)', minWidth: 0, boxShadow: 'var(--shadow-card)', marginBottom: '20px' }}>
+        <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: 'var(--space-4)', minWidth: 0, boxShadow: 'var(--shadow-card)', marginBottom: 'var(--space-5)' }}>
           <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', color: 'var(--neutral-700)' }}>Customer Portfolio</h3>
           <PortfolioFilterBar rows={rows} state={nav} onChange={updateNav} onReset={resetNav} filteredCount={shownRows.length} sortKeys={HOME_SORT_KEYS} />
           {shownRows.length === 0 ? (
-            <div data-testid="no-matches" style={{ padding: 'clamp(8px, 5vw, 32px)', textAlign: 'center' }}>
-              <p style={{ margin: '0 0 8px', fontSize: '1.05rem', color: 'var(--neutral-500)' }}>No matches</p>
-              <p style={{ margin: '0 0 8px', fontSize: '0.85rem', color: 'var(--neutral-500)' }}>
-                {activeFilterSummary(nav)}
-              </p>
-              {isFiltered(nav) && (
-                <button type="button" aria-label="Reset filters" onClick={resetNav}
-                  style={{ padding: '6px 14px', border: '1px solid var(--brand-500)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--brand-700)', cursor: 'pointer' }}>
-                  Reset filters
-                </button>
-              )}
+            <div data-testid="no-matches">
+              <EmptyState title="No matches" explanation={activeFilterSummary(nav)}
+                actionLabel={isFiltered(nav) ? 'Reset filters' : undefined}
+                onAction={isFiltered(nav) ? resetNav : undefined} />
             </div>
           ) : (<>
           <CustomerListPager {...pager.pagerProps} />
           <div style={{ overflowX: 'auto' }}>
-            <table id="dashboard-portfolio-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table id="dashboard-portfolio-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-14)', lineHeight: 'var(--lh-14)' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid var(--divider)' }}>
                   {([['Customer', 'name'], ['Owner', 'owner'], ['Vertical', 'vertical'], ['Branch', 'branch'], ['Users', null], ['Account Impact', 'impact'], ['Actions', null]] as [string, SortKey | null][]).map(([h, key]) => (
-                    <th key={h} aria-sort={key ? headerSort(key) : undefined} style={{ padding: '12px 16px', textAlign: 'left', fontSize: '0.85rem', fontWeight: 600, color: 'var(--neutral-500)' }}>
+                    <th key={h} aria-sort={key ? headerSort(key) : undefined} style={{ padding: 'var(--space-3) var(--space-4)', textAlign: 'left', fontSize: 'var(--text-14)', fontWeight: 600, color: 'var(--neutral-500)' }}>
                       {key ? (
                         <button type="button" onClick={() => clickHeader(key)} aria-label={`Sort by ${h}`}
                           onFocus={event => {
@@ -285,21 +277,21 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
               <tbody>
                 {pager.visible.map(c => (
                   <tr key={c.id} style={{ borderBottom: '1px solid var(--neutral-100)' }}>
-                    <td style={{ padding: '12px 16px', fontWeight: 500, color: 'var(--ink)' }}><button type="button" onClick={() => onNavigate('customers', c.name)} style={{ border: 0, padding: 0, background: 'transparent', color: 'var(--brand-700)', cursor: 'pointer', font: 'inherit', textAlign: 'left', textDecoration: 'underline' }}>{c.name}</button></td>
-                    <td style={{ padding: '12px 16px', color: 'var(--neutral-500)' }}>{c.primaryRep || '—'}</td>
-                    <td style={{ padding: '12px 16px', color: 'var(--neutral-500)' }}>{c.vertical || '—'}</td>
-                    <td style={{ padding: '12px 16px', color: 'var(--neutral-500)' }}>{c.branch || '—'}</td>
-                    <td style={{ padding: '12px 16px', color: 'var(--neutral-500)' }}>{userCountById.get(c.id) ?? '—'}</td>
-                    <td style={{ padding: '12px 16px', fontWeight: 'bold', color: c.value != null ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)', fontWeight: 500, color: 'var(--ink)' }}><button type="button" onClick={() => onNavigate('customers', c.name)} style={{ border: 0, padding: 0, background: 'transparent', color: 'var(--brand-700)', cursor: 'pointer', font: 'inherit', textAlign: 'left', textDecoration: 'underline' }}>{c.name}</button></td>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)', color: 'var(--neutral-500)' }}>{c.primaryRep || '—'}</td>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)', color: 'var(--neutral-500)' }}>{c.vertical || '—'}</td>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)', color: 'var(--neutral-500)' }}>{c.branch || '—'}</td>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)', color: 'var(--neutral-500)' }}>{userCountById.get(c.id) ?? '—'}</td>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)', fontWeight: 'bold', color: c.value != null ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
                       {impact ? formatImpact(c.value, c.coverage, impactCurrency, { currencyNote: false }) : 'Unavailable'}
-                      <div data-testid={`customer-pipeline-line-${c.id}`} style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--neutral-500)' }}>
+                      <div data-testid={`customer-pipeline-line-${c.id}`} style={{ fontSize: 'var(--text-12)', fontWeight: 400, color: 'var(--neutral-500)' }}>
                         Pipeline: {impact ? formatPipelineAmount(c.pipeline?.acv, c.pipeline?.coverage) : 'Unavailable'}
                       </div>
-                      <div data-testid={`customer-renewals-line-${c.id}`} style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--neutral-500)' }}>
+                      <div data-testid={`customer-renewals-line-${c.id}`} style={{ fontSize: 'var(--text-12)', fontWeight: 400, color: 'var(--neutral-500)' }}>
                         Renewals: {impact ? renewalRowLine(c.renewals) : 'Unavailable'}
                       </div>
                     </td>
-                    <td style={{ padding: '12px 16px' }}>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)' }}>
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                         {c.canScore && <button type="button" aria-label={`Score ${c.name}`} onClick={() => onNavigate('customers', c.name, 'bulk-score')}>Score</button>}
                         {c.canManageCustomer && <><button type="button" aria-label={`Edit ${c.name}`} onClick={() => onNavigate('customers', c.name, 'edit')}>Edit</button><button type="button" aria-label={`Remove ${c.name}`} onClick={() => onNavigate('customers', c.name, 'remove')}>Remove</button></>}
@@ -324,7 +316,7 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
 
 function KPICard({ value, label, icon }: { value: string; label: string; icon: string }) {
   return (
-    <div data-ui="kpi-card" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', padding: '14px 16px', borderRadius: 'var(--radius)', display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0, height: '100%', boxSizing: 'border-box' }}>
+    <div data-ui="kpi-card" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', padding: 'var(--space-4)', borderRadius: 'var(--radius)', display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0, height: '100%', boxSizing: 'border-box' }}>
       <span aria-hidden="true" style={{ fontSize: '1.25rem', flexShrink: 0 }}>{icon}</span>
       <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
         <div style={{ fontSize: 'var(--text-20)', fontWeight: 'bold' }}>{value}</div>

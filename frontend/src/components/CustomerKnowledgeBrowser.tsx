@@ -388,7 +388,18 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
   const renderedMarkdown = useMemo(() => {
     if (!contentMarkdown) return '';
     const html = marked.parse(contentMarkdown, { async: false }) as string;
-    return DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+    const content = document.createElement('div');
+    content.innerHTML = DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+    content.querySelectorAll('table').forEach((table, index) => {
+      const region = document.createElement('div');
+      region.setAttribute('data-sail-md-table', '');
+      region.setAttribute('role', 'region');
+      region.setAttribute('aria-label', `Knowledge table ${index + 1}`);
+      region.tabIndex = 0;
+      table.replaceWith(region);
+      region.append(table);
+    });
+    return content.innerHTML;
   }, [contentMarkdown]);
 
   if (loading) {
@@ -646,19 +657,6 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
         )}
       </div>
 
-      <style>{`
-        @keyframes sail-knowledge-pulse {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.4; transform: scale(0.8); }
-        }
-        [data-sail-md] table { border-collapse: collapse; margin: 8px 0; width: 100%; }
-        [data-sail-md] th, [data-sail-md] td { border: 1px solid var(--divider); padding: 6px 10px; text-align: left; font-size: 0.85rem; }
-        [data-sail-md] code { background: var(--neutral-100); padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
-        [data-sail-md] pre { background: var(--neutral-100); padding: 10px; border-radius: var(--radius); overflow-x: auto; }
-        [data-sail-md] h1, [data-sail-md] h2, [data-sail-md] h3 { margin: 14px 0 6px; }
-        [data-sail-md] ul, [data-sail-md] ol { margin: 6px 0 6px 20px; padding: 0; }
-        [data-sail-md] p { margin: 6px 0; }
-      `}</style>
 
       {detailEntry && (
         <Dialog open onClose={closeDetails} label={`Details for ${detailEntry.file_name}`}

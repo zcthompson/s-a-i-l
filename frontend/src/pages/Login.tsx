@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { api, setAuth, clearAuth, getAuthToken, getAuthUsername, getAuthIsAdmin } from '../lib/api';
-import { clearSessionReturn, consumeSessionExpired, consumeSessionReturn, isInternalPath, resetSessionRedirect } from '../lib/sessionRedirect';
-import type { UserResponse } from '../types/use_case';
+import { api, setAuth, getAuthToken } from '../lib/api';
+import { consumeSessionExpired, consumeSessionReturn, isInternalPath, resetSessionRedirect } from '../lib/sessionRedirect';
 import { Field } from '../components/kit';
 import { ActionButton } from '../components/ActionButton';
 
@@ -35,8 +34,6 @@ export function LoginPage() {
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
-  const [pendingUsers, setPendingUsers] = useState<UserResponse[]>([]);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [localRegisterEnabled, setLocalRegisterEnabled] = useState(true);
   const [ldapEnabled, setLdapEnabled] = useState(false);
   const [loginHint, setLoginHint] = useState('');
@@ -46,18 +43,10 @@ export function LoginPage() {
   const [regEmail, setRegEmail] = useState('');
   const [emailError, setEmailError] = useState('');
 
-  // On mount: if already logged in, detect admin panel state
+  // Load public authentication settings and any session-expiry message.
   useEffect(() => {
     if (consumeSessionExpired()) setError('Session expired — please sign in again.');
     const token = getAuthToken();
-    const storedUsername = getAuthUsername();
-    const isAdmin = getAuthIsAdmin();
-    if (token && storedUsername) {
-      // Admin can view pending users
-      if (isAdmin) {
-        loadPendingUsers();
-      }
-    }
     if (!token && typeof api.getAuthPublicSettings === 'function') {
       api.getAuthPublicSettings()
         .then((settings) => {
@@ -74,27 +63,6 @@ export function LoginPage() {
         });
     }
   }, []);
-
-  const loadPendingUsers = async () => {
-    try {
-      const users = await api.getPendingUsers();
-      setPendingUsers(users);
-    } catch {
-      // Ignore errors in background
-    }
-  };
-
-  const handleApprove = async (userUsername: string) => {
-    setActionLoading(userUsername);
-    try {
-      await api.approveUser(userUsername);
-      await loadPendingUsers();
-    } catch (err: any) {
-      setError(err.message || 'Approval failed');
-    } finally {
-      setActionLoading(null);
-    }
-  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,135 +122,6 @@ export function LoginPage() {
       setLoading(false);
     }
   };
-
-  const handleLogout = () => {
-    clearSessionReturn();
-    clearAuth();
-    setUsername('');
-    setPassword('');
-    setError('');
-    setPendingUsers([]);
-    navigate('/login');
-  };
-
-  // ── Logged-in state ──────────────────────────────────────────────────────
-  const loggedInUsername = getAuthUsername();
-  const isAdmin = getAuthIsAdmin();
-
-  if (loggedInUsername) {
-    return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: 'var(--full-viewport, 100vh)',
-        background: 'var(--gradient-brand-deep)',
-      }}>
-        <div style={{
-          background: 'var(--neutral-0)',
-          borderRadius: 'var(--radius)',
-          ...cardStyle,
-          width: 'min(100%, 450px)',
-        }}>
-          <h2 style={{ textAlign: 'center', color: 'var(--neutral-700)', marginBottom: '1rem' }}>
-            OpenSource Sales and Intelligence Launchpad
-          </h2>
-          <div style={{
-            textAlign: 'center',
-            padding: '1rem',
-            background: 'var(--brand-50)',
-            borderRadius: 'var(--radius)',
-            marginBottom: '1rem',
-          }}>
-            <p style={{ margin: 0, fontWeight: 'bold', color: 'var(--neutral-700)' }}>
-              Logged in as: {loggedInUsername}
-            </p>
-            {isAdmin && (
-              <span style={{
-                display: 'inline-block',
-                marginTop: '0.5rem',
-                padding: '0.25rem 0.75rem',
-                background: 'var(--brand-500)',
-                color: 'var(--neutral-0)',
-                borderRadius: 'var(--radius)',
-                fontSize: 'var(--text-12)',
-                fontWeight: 'bold',
-              }}>
-                🔑 Admin
-              </span>
-            )}
-          </div>
-          {/* Admin approval panel */}
-          {isAdmin && (
-            <div style={{
-              borderTop: '1px solid var(--divider)',
-              paddingTop: '1rem',
-              marginBottom: '1rem',
-            }}>
-              <h3 style={{ color: 'var(--neutral-700)', marginBottom: '0.75rem', fontSize: '1rem' }}>
-                Pending User Approvals ({pendingUsers.length})
-              </h3>
-              {pendingUsers.length === 0 ? (
-                <p style={{ color: 'var(--neutral-500)', textAlign: 'center', margin: 0 }}>
-                  No pending users
-                </p>
-              ) : (
-                <div>
-                  {pendingUsers.map((user) => (
-                    <div key={user.id} style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '0.5rem',
-                      background: 'var(--neutral-50)',
-                      borderRadius: 'var(--radius)',
-                      marginBottom: '0.5rem',
-                    }}>
-                      <div>
-                        <strong style={{ color: 'var(--neutral-700)' }}>{user.username}</strong>
-                        <span style={{ color: 'var(--neutral-500)', marginLeft: '0.5rem' }}>{user.email}</span>
-                      </div>
-                      <button aria-label={`Approve ${user.username}`}
-                        onClick={() => handleApprove(user.username)}
-                        disabled={actionLoading === user.username}
-                        style={{
-                          padding: '0.35rem 0.75rem',
-                          background: 'var(--action-primary)',
-                          color: 'var(--on-primary)',
-                          border: 'none',
-                          borderRadius: 'var(--radius-sm)',
-                          cursor: actionLoading === user.username ? 'not-allowed' : 'pointer',
-                          fontSize: 'var(--text-14)',
-                        }}
-                      >
-                        {actionLoading === user.username ? '✓' : 'Approve'}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-          {/* Logout button */}
-          <button aria-label="Log out"
-            onClick={handleLogout}
-            style={{
-              width: '100%',
-              padding: '0.75rem',
-              background: 'var(--neutral-500)',
-              color: 'var(--neutral-0)',
-              border: 'none',
-              borderRadius: 'var(--radius)',
-              fontSize: '1rem',
-              cursor: 'pointer',
-            }}
-          >
-            Logout
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   // ── Login/Register form (not logged in) ───────────────────────────────────
   return (

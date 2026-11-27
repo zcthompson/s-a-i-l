@@ -1,0 +1,18 @@
+/* Component-scoped rules extracted from runtime style elements; loaded once by the app entry. */
+
+#dashboard-portfolio-table th button:focus-visible { outline: 3px solid var(--brand-700); outline-offset: 2px; border-radius: 2px; }
+
+@keyframes sail-knowledge-pulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.4; transform: scale(0.8); }
+        }
+        [data-sail-md] table { border-collapse: collapse; margin: 8px 0; width: 100%; }
+        [data-sail-md] th, [data-sail-md] td { border: 1px solid var(--divider); padding: 6px 10px; text-align: left; font-size: 0.85rem; }
+        [data-sail-md] code { background: var(--neutral-100); padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
+        [data-sail-md] pre { background: var(--neutral-100); padding: 10px; border-radius: var(--radius); overflow-x: auto; }
+        [data-sail-md] h1, [data-sail-md] h2, [data-sail-md] h3 { margin: 14px 0 6px; }
+        [data-sail-md] ul, [data-sail-md] ol { margin: 6px 0 6px 20px; padding: 0; }
+        [data-sail-md] p { margin: 6px 0; }
+
+/* Each Markdown table scrolls independently within the dialog body. */
+[data-sail-md-table] { max-width: 100%; overflow-x: auto; }

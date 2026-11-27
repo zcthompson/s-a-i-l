@@ -1,3 +1,4 @@
+import { EmptyState } from './workspacePrimitives';
 import { PageHeader } from './kit';
 import { ActionButton } from './ActionButton';
 /**
@@ -369,7 +370,7 @@ function ImpactMatrixContent({ customerId, section = 'all' }: ImpactMatrixProps 
     <span aria-hidden="true">⚠️ </span>{error}
     <button aria-label="Retry loading impact matrix" onClick={() => window.location.reload()} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
   </div>;
-  if (!data?.points.length) return <div role="alert" aria-live="polite" style={{ padding: '20px', color: 'var(--neutral-500)', textAlign: 'center' }}>No scored use cases with impact data to display.</div>;
+  if (!data?.points.length) return <EmptyState title="No scored use cases with impact data to display." explanation="Scored use cases with recorded impact will appear here." />;
 
   const avgScore = data.points.reduce((sum, p) => sum + p.overall_score, 0) / data.points.length;
   const totalImpact = data.points.reduce((sum, p) => sum + p.total_impact, 0);

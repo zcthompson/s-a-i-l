@@ -38,7 +38,7 @@ type MatrixPoint = {
   status: string;
 };
 
-const { apiStub, DEPTS } = vi.hoisted(() => {
+const { apiStub, DEPTS, emptyMatrix } = vi.hoisted(() => {
   // 12 departments — mirrors the customer-scoped view: every customer in the
   // dev DB has exactly 12 distinct departments across their scored use cases.
   const DEPTS = [
@@ -70,8 +70,9 @@ const { apiStub, DEPTS } = vi.hoisted(() => {
     points,
     quadrants: { quick_win: [], major_project: [], fill_in: [], thankless_task: [] },
   };
+  const emptyMatrix = { enabled: false };
   const methods: Record<string, (...args: any[]) => Promise<any>> = {
-    impactMatrix: () => Promise.resolve(matrixData),
+    impactMatrix: () => Promise.resolve(emptyMatrix.enabled ? { ...matrixData, points: [] } : matrixData),
   };
   const fallback = () => Promise.resolve([]);
   const apiStub = new Proxy(
@@ -80,7 +81,7 @@ const { apiStub, DEPTS } = vi.hoisted(() => {
       get: (_target, prop) => (typeof prop === 'string' && methods[prop] ? methods[prop] : fallback),
     },
   );
-  return { apiStub, DEPTS };
+  return { apiStub, DEPTS, emptyMatrix };
 });
 
 vi.mock('../src/lib/api', () => ({
@@ -131,11 +132,19 @@ const LEGEND_ITEMS = DEPTS.map((name, i) => ({ name, color: `var(--cat-${i + 1})
 
 afterEach(() => {
   cleanup();
+  emptyMatrix.enabled = false;
   vi.unstubAllGlobals();
 });
 
 afterAll(() => {
   if (origGBCR) Object.defineProperty(Element.prototype, 'getBoundingClientRect', origGBCR);
+});
+
+it('renders absent impact data quietly without an alert', async () => {
+  emptyMatrix.enabled = true;
+  render(<ImpactMatrix customerId={7} />);
+  expect(await screen.findByText('No scored use cases with impact data to display.')).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 describe('ImpactMatrix — legend placement (no "Effort Level" overlap)', () => {
