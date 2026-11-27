@@ -115,26 +115,26 @@ describe('Home view<->URL sync', () => {
 
   it('opens Appearance from the sidebar even after viewing another Settings tab', async () => {
     render(<MemoryRouter initialEntries={['/?view=settings-appearance&settings_tab=account']}><Home /><UrlProbe /></MemoryRouter>);
-    await screen.findByRole('button', { name: 'Show Account settings' }, { timeout: 5000 });
-    expect(screen.getByRole('button', { name: 'Show Account settings' }).getAttribute('aria-pressed')).toBe('true');
+    await screen.findByRole('tab', { name: 'Navigate to Account' }, { timeout: 5000 });
+    expect(screen.getByRole('tab', { name: 'Navigate to Account' }).getAttribute('aria-selected')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Appearance', exact: true }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Show Appearance settings' }).getAttribute('aria-pressed')).toBe('true'));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Navigate to Appearance' }).getAttribute('aria-selected')).toBe('true'));
     expect(new URLSearchParams(screen.getByTestId('url').textContent ?? '').get('settings_tab')).toBe('appearance');
-    fireEvent.click(screen.getByRole('button', { name: 'Show Account settings' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Account' }));
     fireEvent.click(screen.getByRole('button', { name: 'Dashboard' }));
     await waitFor(() => expect(headerTitle()).toBe('Dashboard'));
     expect(new URLSearchParams(screen.getByTestId('url').textContent ?? '').has('settings_tab')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Settings', exact: true }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Show Appearance settings' }).getAttribute('aria-pressed')).toBe('true'));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Navigate to Appearance' }).getAttribute('aria-selected')).toBe('true'));
   });
 
   it('restores the prior Settings tab on browser Back after leaving', async () => {
     render(<MemoryRouter initialEntries={['/?view=settings-appearance&settings_tab=account&extra=1']}><Home /><BackButton /><UrlProbe /></MemoryRouter>);
-    await screen.findByRole('button', { name: 'Show Account settings' }, { timeout: 5000 });
+    await screen.findByRole('tab', { name: 'Navigate to Account' }, { timeout: 5000 });
     fireEvent.click(screen.getByRole('button', { name: 'Dashboard' }));
     await waitFor(() => expect(headerTitle()).toBe('Dashboard'));
     fireEvent.click(screen.getByText('go-back'));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Show Account settings' }).getAttribute('aria-pressed')).toBe('true'));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Navigate to Account' }).getAttribute('aria-selected')).toBe('true'));
     expect(new URLSearchParams(screen.getByTestId('url').textContent ?? '').get('extra')).toBe('1');
   });
 

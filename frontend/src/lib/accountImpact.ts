@@ -13,13 +13,18 @@ export async function loadPortfolioImpact(myView?: boolean): Promise<PortfolioAc
   }
 }
 
-/** Do not infer a currency or completeness from a numeric estimate. */
-export function formatImpact(value: number | null | undefined, coverage?: AccountImpactCoverage, currency?: string | null): string {
+/** One-per-screen caption for amounts whose currency is unrecorded (UX-31). */
+export const CURRENCY_NOT_RECORDED_NOTE = 'Impact amounts are shown without a currency because none is recorded.';
+
+/** Do not infer a currency or completeness from a numeric estimate.
+ *  `currencyNote: false` drops the per-value "(currency not recorded)" suffix
+ *  so a screen can show CURRENCY_NOT_RECORDED_NOTE once instead. */
+export function formatImpact(value: number | null | undefined, coverage?: AccountImpactCoverage, currency?: string | null, { currencyNote = true }: { currencyNote?: boolean } = {}): string {
   if (value === null || value === undefined) {
     return coverage === 'partial' ? 'Partial evidence; not quantified' : 'Not quantified';
   }
   const number = value.toLocaleString();
-  const amount = currency === 'USD' ? `$${number}` : currency ? `${number} ${currency}` : `${number} (currency not recorded)`;
+  const amount = currency === 'USD' ? `$${number}` : currency ? `${number} ${currency}` : currencyNote ? `${number} (currency not recorded)` : number;
   return coverage === 'partial' ? `${amount} (partial)` : amount;
 }
 

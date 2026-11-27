@@ -72,7 +72,7 @@ export function ScoreDrillDown({ useCaseId, onBack }: DrillDownProps) {
 
   if (error) return <div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', marginBottom: '24px' }}>
     <span aria-hidden="true">⚠️ </span>{error}
-    <button role="button" aria-label="Retry loading drill-down" onClick={() => window.location.reload()} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
+    <button aria-label="Retry loading drill-down" onClick={() => window.location.reload()} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
   </div>;
   if (!data) return <div role="status" aria-live="polite" style={{ padding: '20px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading drill-down...</div>;
 
@@ -97,7 +97,7 @@ export function ScoreDrillDown({ useCaseId, onBack }: DrillDownProps) {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <h1 style={{ margin: 0 }}>Score Breakdown</h1>
-        <button role="button" aria-label="Back to scoring dashboard"
+        <button aria-label="Back to scoring dashboard"
           onClick={handleBack}
           style={{
             padding: '8px 16px',

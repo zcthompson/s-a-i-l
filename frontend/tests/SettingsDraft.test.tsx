@@ -22,33 +22,34 @@ function RouteProbe() {
 describe('Settings tab links', () => {
   it('restores a direct link and follows back and forward while preserving parameters and drafts', () => {
     render(<MemoryRouter initialEntries={['/?view=settings-appearance&settings_tab=account&extra=1']}><RouteProbe /><Settings /></MemoryRouter>);
-    expect(screen.getByRole('button', { name: 'Show Account settings' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Show Appearance settings' }));
+    expect(screen.getByRole('tab', { name: 'Navigate to Account' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Appearance' }));
     fireEvent.click(screen.getByLabelText('Enable compact layout'));
     expect(screen.getByText('Unsaved changes')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Show About settings' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Navigate to About' }));
     const params = new URLSearchParams(screen.getByTestId('settings-url').textContent ?? '');
     expect(params.get('settings_tab')).toBe('about');
     expect(params.get('extra')).toBe('1');
     expect(params.get('view')).toBe('settings-appearance');
     fireEvent.click(screen.getByText('History back'));
-    expect(screen.getByRole('button', { name: 'Show Appearance settings' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Navigate to Appearance' }).getAttribute('aria-selected')).toBe('true');
     expect((screen.getByLabelText('Enable compact layout') as HTMLInputElement).checked).toBe(true);
     expect(getPreferences().compact).toBe(false);
     fireEvent.click(screen.getByText('History forward'));
-    expect(screen.getByRole('button', { name: 'Show About settings' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Navigate to About' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('offers only the Appearance, Account and About tabs', () => {
     render(<Settings />);
-    const tabs = screen.getAllByRole('button', { name: /^Show .* settings$/ }).map(b => b.getAttribute('aria-label'));
-    expect(tabs).toEqual(['Show Appearance settings', 'Show Account settings', 'Show About settings']);
-    expect(screen.queryByRole('button', { name: 'Show Notifications settings' })).toBeNull();
+    expect(screen.getByRole('tablist', { name: 'Settings sections' })).toBeTruthy();
+    const tabs = screen.getAllByRole('tab').map(b => b.textContent);
+    expect(tabs).toEqual(['Appearance', 'Account', 'About']);
+    expect(screen.queryByRole('tab', { name: 'Navigate to Notifications' })).toBeNull();
   });
 
   it('falls back to Appearance for an unknown tab without applying preferences', () => {
     render(<MemoryRouter initialEntries={['/?view=settings-appearance&settings_tab=invalid']}><Settings /></MemoryRouter>);
-    expect(screen.getByRole('button', { name: 'Show Appearance settings' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Navigate to Appearance' }).getAttribute('aria-selected')).toBe('true');
     expect(getPreferences().emailNotif).toBe(false);
   });
 });
@@ -64,19 +65,25 @@ describe('Settings draft and commit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save appearance settings' }));
     expect(getPreferences().compact).toBe(true);
     expect(document.documentElement.getAttribute('data-compact')).toBe('true');
-    expect(screen.getByRole('dialog', { name: 'Keep compact layout?' }).parentElement).toBe(document.body);
+    expect(screen.getByRole('dialog', { name: 'Keep compact layout?' }).parentElement?.parentElement).toBe(document.body);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Revert compact layout' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Revert' }));
     expect(getPreferences().compact).toBe(false);
     expect(document.documentElement.hasAttribute('data-compact')).toBe(false);
   });
 
   it('resets appearance after confirmation and leaves stored notification keys intact', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     setPreference('emailNotif', true);
     setPreference('theme', 'dark');
     render(<Settings />);
     fireEvent.click(screen.getByRole('button', { name: 'Reset appearance settings' }));
+    // UX-14: Cancel is a no-op; Reset in the danger ConfirmDialog proceeds.
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(getPreferences().theme).toBe('dark');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset appearance settings' }));
+    expect(screen.getByRole('dialog', { name: 'Reset appearance settings to defaults?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     await screen.findByText('Appearance settings reset to defaults.');
     expect(getPreferences().theme).toBe('light');
     expect(getPreferences().emailNotif).toBe(true);

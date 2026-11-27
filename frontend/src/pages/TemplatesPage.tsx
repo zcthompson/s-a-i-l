@@ -164,7 +164,7 @@ export function TemplatesPage({ customer, onCreated, onCancel, onBack, onStartBl
             </p>
           </div>
           {onBack && (
-            <button role="button" aria-label="Back to assessments" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}>
+            <button aria-label="Back to assessments" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}>
               ← Back to My Assessments
             </button>
           )}
@@ -280,7 +280,7 @@ export function TemplatesPage({ customer, onCreated, onCancel, onBack, onStartBl
         <div style={{ marginTop: '32px', textAlign: 'center' }}>
           {onStartBlank ? (
             <button
-              role="button"
+             
               aria-label="Start blank assessment"
               onClick={onStartBlank}
               style={{
@@ -311,7 +311,7 @@ export function TemplatesPage({ customer, onCreated, onCancel, onBack, onStartBl
   return (
     <div style={{ padding: '24px', maxWidth: '800px', margin: '0 auto' }}>
       <div style={{ marginBottom: '24px' }}>
-        <button role="button" aria-label="Go back"
+        <button aria-label="Go back"
           onClick={handleBack}
           style={{
             padding: '8px 16px',
@@ -487,7 +487,7 @@ export function TemplatesPage({ customer, onCreated, onCancel, onBack, onStartBl
         </div>
 
         <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-          <button role="button" aria-label="Cancel"
+          <button aria-label="Cancel"
             onClick={handleCancel}
             disabled={submitting}
             style={{
@@ -502,7 +502,7 @@ export function TemplatesPage({ customer, onCreated, onCancel, onBack, onStartBl
           >
             Cancel
           </button>
-          <button role="button" aria-label="Submit template"
+          <button aria-label="Submit template"
             onClick={handleSubmit}
             disabled={submitting || !effectiveCustomer}
             style={{

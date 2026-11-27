@@ -68,7 +68,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
             <span style={{ overflowWrap: 'anywhere' }}>{error.message || String(error)}</span>
           </p>
           <ActionButton
-            role="button"
+           
             aria-label="Reload the application"
             onClick={() => window.location.reload()} style={{ marginTop: 14 }}
           >

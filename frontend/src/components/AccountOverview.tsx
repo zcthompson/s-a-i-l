@@ -208,7 +208,7 @@ function OverviewContent({ ws, onNavigate, canManageDepartments = true, section 
             <div style={{ color: 'var(--neutral-700)' }}>
               {account.department_count > 0 ? `${account.department_count} active` : 'None recorded'}
               {onNavigate && account.department_count > 0 && (
-                <button role="button" aria-label={canManageDepartments ? 'Manage departments' : 'View departments'}
+                <button aria-label={canManageDepartments ? 'Manage departments' : 'View departments'}
                   onClick={() => onNavigate('departments')}
                   style={{ marginLeft: '8px', padding: 0, background: 'none', border: 'none', color: 'var(--brand-700)', fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem' }}>
                   {canManageDepartments ? 'Manage' : 'View'}

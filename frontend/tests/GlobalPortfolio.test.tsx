@@ -71,7 +71,7 @@ describe('gcm-p5 HomeDashboard', () => {
     impactFn.mockResolvedValue(quantified);
     const onNavigate = vi.fn();
     render(<HomeDashboard onNavigate={onNavigate} isAdmin />);
-    expect((await screen.findAllByText('1,500 (currency not recorded)')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('1,500')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Not quantified').length).toBeGreaterThan(0); // Globex, not "$0"
     expect(screen.getByText('Current portfolio scope: All authorized customers')).toBeTruthy();
     for (const gone of ['Use Cases', 'Avg Score', 'New Assessment', 'My Assessments',

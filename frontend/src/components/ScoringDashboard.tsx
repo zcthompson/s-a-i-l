@@ -65,7 +65,7 @@ export function ScoringDashboard({ scoredData, onBack }: ScoringDashboardProps) 
     return (
       <div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', color: 'var(--status-negative)' }}>
         <span aria-hidden="true">⚠️ </span>Scoring results are unavailable.
-        <button role="button" aria-label="Return from unavailable scoring results" onClick={onBack} style={{ marginLeft: '16px', padding: '6px 12px', cursor: 'pointer' }}>Back</button>
+        <button aria-label="Return from unavailable scoring results" onClick={onBack} style={{ marginLeft: '16px', padding: '6px 12px', cursor: 'pointer' }}>Back</button>
       </div>
     );
   }
@@ -74,7 +74,7 @@ export function ScoringDashboard({ scoredData, onBack }: ScoringDashboardProps) 
     <div style={{ maxWidth: '900px', margin: '0 auto', padding: '20px' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <h1 style={{ color: 'var(--ink)' }}><SectionIcon name="📊" /> Scoring Results</h1>
-        <ActionButton variant="quiet" role="button" aria-label="Back to assessment list" onClick={onBack}>
+        <ActionButton variant="quiet" aria-label="Back to assessment list" onClick={onBack}>
           ← Back
         </ActionButton>
       </div>
@@ -138,7 +138,7 @@ export function ScoringDashboard({ scoredData, onBack }: ScoringDashboardProps) 
       {/* Tabs */}
       <div style={{ marginBottom: '1.5rem', display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
         {['radar', 'bars', 'detail'].map((tab) => (
-          <button role="button" aria-label={`Show ${tab} tab`}
+          <button aria-label={`Show ${tab} tab`}
             key={tab}
             aria-pressed={activeTab === tab}
             onClick={() => updateScoreView({ tab })}

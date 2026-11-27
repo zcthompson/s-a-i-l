@@ -201,15 +201,15 @@ describe('GenericRepIntelligencePane', () => {
     fireEvent.click(await screen.findByTestId('rep-intel-row-7'));
     const del = await screen.findByTestId('rep-intel-delete');
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
     fireEvent.click(del);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(apiMock.deleteRepIntelligenceImport).not.toHaveBeenCalled();
     expect(screen.getByTestId('rep-intel-detail')).toBeTruthy();
     expect(apiMock.listRepIntelligenceImports).toHaveBeenCalledTimes(1);
 
-    confirmSpy.mockReturnValueOnce(true);
     apiMock.listRepIntelligenceImports.mockResolvedValue([]);
     fireEvent.click(del);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete import' }));
     await waitFor(() => expect(apiMock.deleteRepIntelligenceImport).toHaveBeenCalledWith(7));
     const notice = await screen.findByTestId('rep-intel-notice');
     expect(notice.textContent).toContain('3 rows');

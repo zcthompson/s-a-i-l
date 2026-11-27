@@ -1,4 +1,4 @@
-import { PageHeader } from '../components/kit';
+import { PageHeader, TableSkeleton } from '../components/kit';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { UseCase, Customer } from '../types/use_case';
@@ -124,7 +124,7 @@ export function AssessmentList({ onSelect, onScore, onEdit }: AssessmentListProp
   const getScoreColor = (score?: number | null) => {
     // FE-10: a real ZERO score is a low score (negative styling) — only a
     // null/undefined score is the missing state.
-    if (score === null || score === undefined) return 'var(--neutral-400)';
+    if (score === null || score === undefined) return 'var(--text-secondary)';
     if (score >= 70) return 'var(--status-positive)';
     if (score >= 35) return 'var(--status-warning)';
     return 'var(--status-negative)';
@@ -135,7 +135,7 @@ export function AssessmentList({ onSelect, onScore, onEdit }: AssessmentListProp
       case 'active': return 'var(--status-positive)';
       case 'completed': return 'var(--brand-500)';
       case 'draft': return 'var(--status-warning)';
-      case 'archived': return 'var(--neutral-400)';
+      case 'archived': return 'var(--text-secondary)';
       default: return 'var(--neutral-500)';
     }
   };
@@ -192,7 +192,7 @@ export function AssessmentList({ onSelect, onScore, onEdit }: AssessmentListProp
           <option value="title">Sort by Title</option>
         </select>
         {hasFilters && (
-          <button role="button" aria-label="Clear assessment filters"
+          <button aria-label="Clear assessment filters"
             onClick={resetFilters}
             style={{
               ...inputStyle,
@@ -212,16 +212,16 @@ export function AssessmentList({ onSelect, onScore, onEdit }: AssessmentListProp
       {/* Table */}
       <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-card)', overflow: 'hidden' }}>
         {loading ? (
-          <div role="status" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading assessments…</div>
+          <div role="status" aria-live="polite" aria-label="Loading assessments"><TableSkeleton columns={5} /></div>
         ) : error && useCases.length === 0 ? (
           // FE-05: explicit failure state with a Retry action — shown only
           // while there is no data, so a successful retry replaces the
           // banner with the records.
-          <div role="alert" aria-live="assertive" style={{ padding: '16px', margin: '24px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', color: 'var(--status-negative)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <div role="alert" aria-live="assertive" style={{ padding: '16px', margin: '24px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', color: 'var(--status-negative-on-soft)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <span><span aria-hidden="true">⚠️ </span>{error}</span>
-            <button role="button" aria-label="Retry loading assessments"
+            <button aria-label="Retry loading assessments"
               onClick={() => { void loadUseCases(); }}
-              style={{ ...inputStyle, width: 'auto', background: 'var(--status-negative-soft)', border: '1px solid var(--status-negative)', color: 'var(--status-negative)', fontWeight: 600, cursor: 'pointer' }}
+              style={{ ...inputStyle, width: 'auto', background: 'var(--status-negative-soft)', border: '1px solid var(--status-negative)', color: 'var(--status-negative-on-soft)', fontWeight: 600, cursor: 'pointer' }}
             >
               ↻ Retry
             </button>
@@ -282,20 +282,20 @@ export function AssessmentList({ onSelect, onScore, onEdit }: AssessmentListProp
                       </td>
                       <td style={tdStyle}>
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                          <button role="button" aria-label={`View ${uc.title}`}
+                          <button aria-label={`View ${uc.title}`}
                             style={actionBtnStyle('var(--brand-500)')}
                             onClick={() => onSelect(uc)}
                           >
                             📊 View
                           </button>
-                          <button role="button" aria-label={`Edit ${uc.title}`}
+                          <button aria-label={`Edit ${uc.title}`}
                             style={actionBtnStyle('var(--status-positive)')}
                             onClick={() => onEdit(uc)}
                           >
                             ✏️ Edit
                           </button>
                           {uc.overall_score == null && (
-                            <button role="button" aria-label={`Score ${uc.title}`}
+                            <button aria-label={`Score ${uc.title}`}
                               style={actionBtnStyle('var(--status-warning)')}
                               onClick={() => onScore(uc)}
                             >
@@ -314,14 +314,14 @@ export function AssessmentList({ onSelect, onScore, onEdit }: AssessmentListProp
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderTop: '1px solid var(--divider)' }}>
               <span style={{ fontSize: '0.85rem', color: 'var(--neutral-500)' }}>{pageLabel}</span>
               <div style={{ display: 'flex', gap: '8px' }}>
-                <button role="button" aria-label="Previous page"
+                <button aria-label="Previous page"
                   disabled={page <= 1}
                   onClick={() => updateNav({ page: Math.max(1, page - 1) })}
                   style={pageBtnStyle(page <= 1)}
                 >
                   ← Previous
                 </button>
-                <button role="button" aria-label="Next page"
+                <button aria-label="Next page"
                   disabled={!lastPageFull}
                   onClick={() => updateNav({ page: page + 1 })}
                   style={pageBtnStyle(!lastPageFull)}

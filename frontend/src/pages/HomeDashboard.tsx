@@ -1,4 +1,4 @@
-import { PageHeader } from '../components/kit';
+import { PageHeader, Skeleton } from '../components/kit';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { GlobalStats, PortfolioAccountImpact, AccountImpactCoverage, Customer } from '../types/use_case';
@@ -6,7 +6,7 @@ import { AdminConsole } from '../components/AdminConsole';
 import { MyTasksBlock } from '../components/MyTasksBlock';
 import { MyWorkBlock } from '../components/MyWorkBlock';
 import { MyTeamBlock } from '../components/MyTeamBlock';
-import { formatImpact, impactCoverage, formatPipelineAmount, loadPortfolioImpact, pipelineKpi, PIPELINE_KPI_LABEL, renewalKpi, renewalRowLine, RENEWAL_KPI_LABEL } from '../lib/accountImpact';
+import { CURRENCY_NOT_RECORDED_NOTE, formatImpact, impactCoverage, formatPipelineAmount, loadPortfolioImpact, pipelineKpi, PIPELINE_KPI_LABEL, renewalKpi, renewalRowLine, RENEWAL_KPI_LABEL } from '../lib/accountImpact';
 import { CustomerListPager } from '../components/CustomerListPager';
 import { PortfolioFilterBar } from '../components/PortfolioFilterBar';
 import { activeFilterSummary, filterRows, isFiltered, sortRows } from '../lib/portfolioNav';
@@ -14,6 +14,7 @@ import type { PortfolioNavRow, SortKey } from '../lib/portfolioNav';
 import { paginateNav, usePortfolioNavState } from '../lib/usePortfolioNavState';
 import { useDashboardScope } from '../lib/useDashboardScope';
 import { useReducedMotion } from '../lib/theme';
+import { EmptyState } from '../components/workspacePrimitives';
 
 const HOME_SORT_KEYS: readonly SortKey[] = ['newest', 'name', 'vertical', 'branch', 'owner', 'impact', 'pipeline'];
 
@@ -38,6 +39,8 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
   const [loading, setLoading] = useState(true);
   const [loadedScope, setLoadedScope] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [impactRetrying, setImpactRetrying] = useState(false);
   const { myView, toggle: toggleScope, invalid: invalidScope } = useDashboardScope(!!isAdmin);
   const [customerList, setCustomerList] = useState<Customer[]>([]);
   const { state: nav, update: updateNav, reset: resetNav } = usePortfolioNavState();
@@ -78,7 +81,21 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
     };
     void loadData();
     return () => { alive = false; };
-  }, [myView]);
+  }, [myView, reloadKey]);
+
+  // UX-32: refetch only the impact contract in place (no page reload).
+  const retryImpact = async () => {
+    setImpactRetrying(true);
+    const scope = myView;
+    try {
+      const next = await loadPortfolioImpact(scope);
+      if (scope === myView) setImpact(next);
+    } finally {
+      setImpactRetrying(false);
+    }
+  };
+  const impactCurrency = impact?.total_impact.currency ?? null;
+  const currencyUnrecorded = !!impact && !impactCurrency;
 
   const userCountById = new Map((customerStats?.customers ?? []).map(c => [c.customer_id, c.user_count]));
   // Portfolio rows come from the account-impact contract; fall back to the
@@ -147,9 +164,9 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
         <h2 style={{ margin: '0 0 12px 0', fontSize: '1.1rem', color: 'var(--neutral-700)' }}>Quick Actions</h2>
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <ActionButton onClick={() => onNavigate('customers')} label="My Customers" icon="🏢" color="var(--brand-500)" />
-          <ActionButton onClick={() => onNavigate('export-pdf')} label="Export PDF" icon="📄" color="var(--status-negative)" />
+          <ActionButton onClick={() => onNavigate('export-pdf')} label="Export PDF" icon="📄" color="var(--brand-500)" />
         </div>
-        <p style={{ margin: '12px 0 0', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>
+        <p style={{ margin: '12px 0 0', color: 'var(--text-secondary)', fontSize: 'var(--text-14)' }}>
           Assessments, scoring and impact analysis live inside a customer — open a customer to work on them.
         </p>
       </div>
@@ -165,7 +182,7 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
       {/* Portfolio KPI cards */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
         <h2 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--neutral-700)' }}>Portfolio</h2>
-        {isAdmin && <button role="button" aria-label="Toggle between My View and All View" aria-pressed={myView} aria-describedby="dashboard-scope-description"
+        {isAdmin && <button aria-label="Toggle between My View and All View" aria-pressed={myView} aria-describedby="dashboard-scope-description"
           onClick={toggleScope}
           style={{
             padding: '6px 14px',
@@ -181,36 +198,42 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
           {myView ? '👤 My View' : '🌐 All View'}
         </button>}
       </div>
-      {activeError && <div role="alert" style={{ padding: '16px', color: 'var(--status-negative)', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius-sm)' }}>
-        {activeError} <button type="button" onClick={() => window.location.reload()}>Retry</button>
+      {activeError && <div role="alert" style={{ padding: '16px', color: 'var(--status-negative-on-soft)', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius-sm)' }}>
+        {activeError} <button type="button" onClick={() => setReloadKey(k => k + 1)}>Retry</button>
       </div>}
-      {!scopeReady && !activeError && <div role="status" aria-live="polite" aria-busy="true" style={{ padding: '16px 0', color: 'var(--neutral-500)' }}>Loading portfolio…</div>}
+      {!scopeReady && !activeError && <div role="status" aria-live="polite" aria-busy="true" aria-label="Loading portfolio" data-testid="portfolio-loading" style={{ padding: '16px 0', display: 'grid', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: '12px' }}>
+          <Skeleton height={72} /><Skeleton height={72} /><Skeleton height={72} />
+        </div>
+        <Skeleton height={200} />
+      </div>}
       {scopeReady && <div aria-busy="false">
-      {!impact && <p role="alert" style={{ color: 'var(--status-negative)' }}>Portfolio impact is unavailable. Refresh the page to retry; financial values below cannot be confirmed.</p>}
+      {!impact && <div role="alert" data-testid="impact-fallback" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '12px 16px', marginBottom: '16px', color: 'var(--status-negative-on-soft)', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius-sm)' }}>
+        <span>Portfolio impact is unavailable; financial values below cannot be confirmed.</span>
+        <button type="button" onClick={() => { void retryImpact(); }} disabled={impactRetrying} aria-busy={impactRetrying}>{impactRetrying ? 'Retrying…' : 'Retry'}</button>
+      </div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: '12px', marginBottom: '28px' }}>
         <KPICard
-          value={impact ? formatImpact(impact.total_impact.value, impact.coverage, impact.total_impact.currency) : 'Unavailable'}
+          value={impact ? formatImpact(impact.total_impact.value, impact.coverage, impactCurrency, { currencyNote: false }) : 'Unavailable'}
           label={impact ? `Estimated customer benefit · ${impactCoverage(impact)}${Number.isNaN(Date.parse(impact.as_of)) ? '' : ` · As of ${new Date(impact.as_of).toLocaleDateString()}`}` : 'Estimated customer benefit'}
-          gradient="var(--gradient-brand)"
           icon="💰"
         />
         <div data-testid="pipeline-kpi">
           <KPICard
             value={impact ? pipelineKpi(impact.pipeline).value : 'Unavailable'}
             label={impact ? `${PIPELINE_KPI_LABEL} (${pipelineKpi(impact.pipeline).detail})` : PIPELINE_KPI_LABEL}
-            gradient="var(--gradient-brand)"
-            icon="📈"
+              icon="📈"
           />
         </div>
         <div data-testid="renewals-kpi">
           <KPICard
             value={impact ? renewalKpi(impact.renewals).value : 'Unavailable'}
             label={impact ? `${RENEWAL_KPI_LABEL} (${renewalKpi(impact.renewals).detail})` : RENEWAL_KPI_LABEL}
-            gradient="var(--gradient-brand)"
-            icon="🔄"
+              icon="🔄"
           />
         </div>
       </div>
+      {currencyUnrecorded && <p data-testid="currency-note" style={{ margin: '-16px 0 24px', color: 'var(--text-secondary)', fontSize: 'var(--text-14)' }}>{CURRENCY_NOT_RECORDED_NOTE}</p>}
 
       {/* Customer portfolio */}
       {rows.length > 0 && (
@@ -267,8 +290,8 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
                     <td style={{ padding: '12px 16px', color: 'var(--neutral-500)' }}>{c.vertical || '—'}</td>
                     <td style={{ padding: '12px 16px', color: 'var(--neutral-500)' }}>{c.branch || '—'}</td>
                     <td style={{ padding: '12px 16px', color: 'var(--neutral-500)' }}>{userCountById.get(c.id) ?? '—'}</td>
-                    <td style={{ padding: '12px 16px', fontWeight: 'bold', color: c.value != null ? 'var(--status-warning)' : 'var(--neutral-500)' }}>
-                      {impact ? formatImpact(c.value, c.coverage) : 'Unavailable'}
+                    <td style={{ padding: '12px 16px', fontWeight: 'bold', color: c.value != null ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+                      {impact ? formatImpact(c.value, c.coverage, impactCurrency, { currencyNote: false }) : 'Unavailable'}
                       <div data-testid={`customer-pipeline-line-${c.id}`} style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--neutral-500)' }}>
                         Pipeline: {impact ? formatPipelineAmount(c.pipeline?.acv, c.pipeline?.coverage) : 'Unavailable'}
                       </div>
@@ -291,7 +314,7 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
         </div>
       )}
 
-      {rows.length === 0 && impact && <p style={{ padding: '20px', background: 'var(--neutral-50)', borderRadius: 'var(--radius)' }}>No customers in this portfolio.</p>}
+      {rows.length === 0 && impact && <EmptyState title="No customers in this portfolio." explanation="Customers you can access appear here with their impact, pipeline and renewals." actionLabel="Open My Customers" onAction={() => onNavigate('customers')} />}
       </div>}
 
     </div>
@@ -299,13 +322,13 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
 }
 
 
-function KPICard({ value, label, gradient, icon }: { value: string; label: string; gradient: string; icon: string }) {
+function KPICard({ value, label, icon }: { value: string; label: string; icon: string }) {
   return (
-    <div style={{ background: gradient, color: 'white', padding: '14px 16px', borderRadius: 'var(--radius)', display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0, height: '100%', boxSizing: 'border-box' }}>
+    <div data-ui="kpi-card" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', padding: '14px 16px', borderRadius: 'var(--radius)', display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0, height: '100%', boxSizing: 'border-box' }}>
       <span aria-hidden="true" style={{ fontSize: '1.25rem', flexShrink: 0 }}>{icon}</span>
       <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-        <div style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{value}</div>
-        <div style={{ fontSize: '0.85rem' }}>{label}</div>
+        <div style={{ fontSize: 'var(--text-20)', fontWeight: 'bold' }}>{value}</div>
+        <div style={{ fontSize: 'var(--text-14)', color: 'var(--text-secondary)' }}>{label}</div>
       </div>
     </div>
   );
@@ -318,7 +341,7 @@ const mix = (c: string, p: number) => `color-mix(in srgb, ${c} ${p}%, transparen
 function ActionButton({ onClick, label, icon, color }: { onClick: () => void; label: string; icon: string; color: string }) {
   const reducedMotion = useReducedMotion();
   return (
-    <button role="button" aria-label={`Go to ${label}`} onClick={onClick}
+    <button aria-label={`Go to ${label}`} onClick={onClick}
       style={{
         padding: '10px 20px',
         background: mix(color, 20),

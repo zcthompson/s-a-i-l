@@ -1,5 +1,6 @@
 import { ActionButton } from './ActionButton';
 import { SectionIcon } from './SectionIcon';
+import { ConfirmDialog } from './kit';
 /**
  * Application Settings component for configuring Slack, Teams, and Jira.
  * Toggle integrations, enter credentials, and test connections.
@@ -558,12 +559,15 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
     settingsRoot.current?.querySelectorAll('[data-settings-platform]').forEach(control => control.removeAttribute('aria-invalid'));
   };
 
-  const testConnection = async (platform: 'slack' | 'teams') => {
+  const [pendingTest, setPendingTest] = useState<'slack' | 'teams' | null>(null);
+  const [confirmBack, setConfirmBack] = useState(false);
+  const testConnection = async (platform: 'slack' | 'teams', confirmed = false) => {
     if (!configLoaded || saving || testing || forms[`${platform}_webhook`].trim() !== (stored[platform]?.webhook_url || '')) return;
     setSuccess(null);
     // UX audit #14: Test Connection sends a REAL outbound Slack/Teams post.
-    // Confirm first so a misclick doesn't post to a production channel.
-    if (!window.confirm(`Send a test message to the configured ${platform === 'slack' ? 'Slack' : 'Microsoft Teams'} channel?`)) {
+    // Confirm first (kit ConfirmDialog) so a misclick doesn't post to a production channel.
+    if (!confirmed) {
+      setPendingTest(platform);
       return;
     }
     try {
@@ -664,10 +668,28 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: '1.5rem' }}>
         <h1 style={{ margin: 0, fontSize: '1.5rem' }}><SectionIcon name="🔗" /> Application Settings</h1>
         {onBack && (
-          <ActionButton variant="quiet" style={{ marginTop: 12 }} role="button" aria-label="Back to Dashboard" onClick={() => { if (!anyDirty || window.confirm('Discard unsaved application settings changes?')) onBack?.(); }}>
+          <ActionButton variant="quiet" style={{ marginTop: 12 }} aria-label="Back to Dashboard" onClick={() => { if (!anyDirty) onBack?.(); else setConfirmBack(true); }}>
             ← Back to Dashboard
           </ActionButton>
         )}
+        <ConfirmDialog
+          open={confirmBack}
+          title="Discard unsaved application settings changes?"
+          consequence="Your unsaved application settings changes will be lost."
+          cancelLabel="Stay"
+          confirmLabel="Discard"
+          confirmVariant="danger"
+          onCancel={() => setConfirmBack(false)}
+          onConfirm={() => { setConfirmBack(false); onBack?.(); }}
+        />
+        <ConfirmDialog
+          open={pendingTest !== null}
+          title={`Send a test message to the configured ${pendingTest === 'teams' ? 'Microsoft Teams' : 'Slack'} channel?`}
+          consequence="A real message is posted to the channel the saved webhook points at."
+          confirmLabel="Send test message"
+          onCancel={() => setPendingTest(null)}
+          onConfirm={() => { const platform = pendingTest; setPendingTest(null); if (platform) void testConnection(platform, true); }}
+        />
       </div>
 
       <p style={{ color: 'var(--neutral-600)', marginTop: 0 }}>Configure the services that power AI, document processing, notifications and sign-in.</p>
@@ -698,7 +720,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
           <p id="settings-inference-help" className="settings-help">Endpoint and model are optional: leaving them blank keeps the current server configuration. Saved overrides take precedence over server defaults. Enter an API key only to replace it; blank keeps the existing key.</p>
           {inferenceError && loadedSections.inference && <p className="settings-help">Review the highlighted field or the server message below. Any unsaved changes are retained.</p>}
           {inferenceError && (
-            <div id="settings-inference-error" role="alert" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', fontSize: '0.8rem' }}>
+            <div id="settings-inference-error" role="alert" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative-on-soft)', fontSize: '0.8rem' }}>
               {inferenceError}
             </div>
           )}
@@ -728,7 +750,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
                   onChange={(e) => setForm({ ...form, api_key: e.target.value })}
                   placeholder="••••••••"
                   style={{ flex: 1, padding: '8px 10px', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', fontSize: '0.85rem' }} />
-                <button type="button" role="button" aria-label={showKey ? "Hide AI service API key" : "Show AI service API key"} aria-pressed={showKey}
+                <button type="button" aria-label={showKey ? "Hide AI service API key" : "Show AI service API key"} aria-pressed={showKey}
                   onClick={() => setShowKey(!showKey)}
                   style={{ padding: '6px 10px', background: 'var(--neutral-200)', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}>
                   {showKey ? '🙈 Hide' : '👁 Show'}
@@ -772,7 +794,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
                 style={{ padding: '8px 10px', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', fontSize: '0.8rem', fontFamily: 'monospace', resize: 'vertical', opacity: form.ssl_verify === 'ca' ? 1 : 0.55 }} />
               <span style={{ color: 'var(--neutral-600)' }}>Applies when TLS verification mode is <code>ca</code>.</span>
             </label><span id="settings-inference-custom-ca-bundle-hint" style={HINT_STYLE}>PEM certificate contents. Required with custom CA verification.</span></div></details>
-<ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingInference} type="button" role="button" aria-label="Save AI service settings"
+<ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingInference} type="button" aria-label="Save AI service settings"
             onClick={saveInferenceConfig} disabled={savingInference || !loadedSections.inference}>
             Save AI Service Settings
           </ActionButton>
@@ -802,7 +824,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
           <p id="settings-documents-help" className="settings-help">Select the provider for future uploads; existing documents are not reprocessed. Azure requires an HTTPS endpoint at processing time. Its timeout must be between 1 and 3600 seconds. The Azure API key is managed on the server.</p>
           {documentsError && loadedSections.documents && <p className="settings-help">Review the highlighted field or the server message below. Any unsaved changes are retained.</p>}
           {documentsError && (
-            <div id="settings-documents-error" role="alert" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', fontSize: '0.8rem' }}>
+            <div id="settings-documents-error" role="alert" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative-on-soft)', fontSize: '0.8rem' }}>
               {documentsError}
             </div>
           )}
@@ -882,7 +904,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
                 style={{ padding: '8px 10px', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', fontSize: '0.8rem', fontFamily: 'monospace', resize: 'vertical', opacity: documentsForm.azure_ssl_verify === 'ca' ? 1 : 0.55 }} />
               <span style={{ color: 'var(--neutral-600)' }}>Applies when TLS verification mode is <code>ca</code>.</span>
             </label><span id="settings-azure-document-intelligence-custom-ca-bundle-hint" style={HINT_STYLE}>PEM certificate contents. Required with custom CA verification.</span></div></details>
-<ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingDocuments} type="button" role="button" aria-label="Save document processing settings"
+<ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingDocuments} type="button" aria-label="Save document processing settings"
             onClick={saveDocumentsConfig} disabled={savingDocuments || !loadedSections.documents}>
             Save Document Processing Settings
           </ActionButton>
@@ -909,7 +931,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
           <p id="settings-docling-help" className="settings-help">The server URL is optional when already configured on the server. Timeout is in seconds. Use the default TLS verification unless your service requires a custom certificate.</p>
           {doclingError && loadedSections.docling && <p className="settings-help">Review the highlighted field or the server message below. Any unsaved changes are retained.</p>}
           {doclingError && (
-            <div id="settings-docling-error" role="alert" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', fontSize: '0.8rem' }}>
+            <div id="settings-docling-error" role="alert" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative-on-soft)', fontSize: '0.8rem' }}>
               {doclingError}
             </div>
           )}
@@ -952,7 +974,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
                 style={{ padding: '8px 10px', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', fontSize: '0.8rem', fontFamily: 'monospace', resize: 'vertical', opacity: doclingForm.ssl_verify === 'ca' ? 1 : 0.55 }} />
               <span style={{ color: 'var(--neutral-600)' }}>Applies when TLS verification mode is <code>ca</code>.</span>
             </label><span id="settings-docling-custom-ca-bundle-hint" style={HINT_STYLE}>PEM certificate contents. Required with custom CA verification.</span></div></details>
-<ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingDocling} type="button" role="button" aria-label="Save Docling settings"
+<ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingDocling} type="button" aria-label="Save Docling settings"
             onClick={saveDoclingConfig} disabled={savingDocling || !loadedSections.docling}>
             Save Docling Settings
           </ActionButton>
@@ -974,7 +996,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
           </div>
           {emailError && loadedSections.email && <p className="settings-help">Review the highlighted field or the server message below. Any unsaved changes are retained.</p>}
           {emailError && (
-            <div id="settings-email-error" role="alert" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', fontSize: '0.8rem' }}>
+            <div id="settings-email-error" role="alert" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative-on-soft)', fontSize: '0.8rem' }}>
               {emailError}
             </div>
           )}
@@ -1089,7 +1111,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
         <ActionButton variant="quiet" type="button" disabled={!configLoaded || saving || !!testing || !Object.keys(forms).some(key => key.startsWith('slack_') && forms[key as keyof typeof forms] !== integrationBaseline.current[key as keyof typeof forms])} onClick={() => { setForms(current => { const next = { ...current }; for (const key of Object.keys(next) as Array<keyof typeof next>) if (key.startsWith('slack_')) next[key] = integrationBaseline.current[key]; return next; }); setSuccess(null); }}>Reset Slack changes</ActionButton>
         <ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingIntegration === 'slack'} type="button" aria-label="Save Slack settings" disabled={saving || !configLoaded || !!testing} onClick={() => handleSave('slack')}>Save Slack Settings</ActionButton>
         <p>Connection tests use saved settings and send a real message. Save changes before testing.</p>
-        <ActionButton variant="secondary" style={{ marginTop: 12 }} busy={testing === 'slack'} role="button" aria-label="Test Slack connection"
+        <ActionButton variant="secondary" style={{ marginTop: 12 }} busy={testing === 'slack'} aria-label="Test Slack connection"
           onClick={() => testConnection('slack')}
           disabled={!!testing || saving || !configLoaded || !forms.slack_webhook || forms.slack_webhook.trim() !== (stored.slack?.webhook_url || '')}
         >
@@ -1137,7 +1159,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
         <ActionButton variant="quiet" type="button" disabled={!configLoaded || saving || !!testing || !Object.keys(forms).some(key => key.startsWith('teams_') && forms[key as keyof typeof forms] !== integrationBaseline.current[key as keyof typeof forms])} onClick={() => { setForms(current => { const next = { ...current }; for (const key of Object.keys(next) as Array<keyof typeof next>) if (key.startsWith('teams_')) next[key] = integrationBaseline.current[key]; return next; }); setSuccess(null); }}>Reset Teams changes</ActionButton>
         <ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingIntegration === 'teams'} type="button" aria-label="Save Teams settings" disabled={saving || !configLoaded || !!testing} onClick={() => handleSave('teams')}>Save Teams Settings</ActionButton>
         <p>Connection tests use saved settings and send a real message. Save changes before testing.</p>
-        <ActionButton variant="secondary" style={{ marginTop: 12 }} busy={testing === 'teams'} role="button" aria-label="Test Microsoft Teams connection"
+        <ActionButton variant="secondary" style={{ marginTop: 12 }} busy={testing === 'teams'} aria-label="Test Microsoft Teams connection"
           onClick={() => testConnection('teams')}
           disabled={!!testing || saving || !configLoaded || !forms.teams_webhook || forms.teams_webhook.trim() !== (stored.teams?.webhook_url || '')}
         >
@@ -1221,7 +1243,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
         </div>
 
         <ActionButton variant="quiet" type="button" disabled={!configLoaded || saving || !!testing || !Object.keys(forms).some(key => key.startsWith('jira_') && forms[key as keyof typeof forms] !== integrationBaseline.current[key as keyof typeof forms])} onClick={() => { setForms(current => { const next = { ...current }; for (const key of Object.keys(next) as Array<keyof typeof next>) if (key.startsWith('jira_')) next[key] = integrationBaseline.current[key]; return next; }); setSuccess(null); }}>Reset Jira changes</ActionButton>
-        <ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingIntegration === 'jira'} role="button" aria-label="Save Jira settings"
+        <ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingIntegration === 'jira'} aria-label="Save Jira settings"
           onClick={() => handleSave('jira')}
           disabled={saving || !configLoaded || !!testing}
         >
@@ -1231,7 +1253,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
 
       {/* Integration save action */}
       <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid var(--divider)' }}>
-        <ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingIntegration === 'all'} role="button" aria-label="Save all integration settings"
+        <ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingIntegration === 'all'} aria-label="Save all integration settings"
           onClick={() => handleSave()}
           disabled={saving || !configLoaded || !!testing}
         >
@@ -1257,12 +1279,12 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
           <p id="settings-ldap-help" className="settings-help">Server URI, service bind DN and search base DN are required when directory sign-in is enabled. The bind password is managed on the server. LDAP changes do not change local administrator accounts.</p>
           {ldapError && loadedSections.ldap && <p className="settings-help">Review the highlighted field or the server message below. Any unsaved changes are retained.</p>}
           {ldapError && (
-            <div id="settings-ldap-error" role="alert" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', fontSize: '0.8rem' }}>
+            <div id="settings-ldap-error" role="alert" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative-on-soft)', fontSize: '0.8rem' }}>
               {ldapError}
             </div>
           )}
           {ldapTestSuccess && (
-            <div role="status" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-positive-soft)', borderRadius: 'var(--radius)', color: 'var(--status-positive)', fontSize: '0.8rem' }}>
+            <div role="status" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-positive-soft)', borderRadius: 'var(--radius)', color: 'var(--status-positive-on-soft)', fontSize: '0.8rem' }}>
               {ldapTestSuccess}
             </div>
           )}
@@ -1394,12 +1416,12 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
                 rows={5} required
                 style={{ padding: '8px 10px', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', fontSize: '0.8rem', fontFamily: 'monospace', resize: 'vertical', opacity: ldapForm.ssl_verify === 'ca' ? 1 : 0.55 }} />
             </label><span id="settings-ldap-custom-ca-bundle-hint" style={HINT_STYLE}>PEM certificate contents. Required with custom CA verification.</span></div></details>
-<ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingLdap} type="button" role="button" aria-label="Save LDAP settings"
+<ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingLdap} type="button" aria-label="Save LDAP settings"
               onClick={saveLdapSettings} disabled={savingLdap || !loadedSections.ldap}>
               Save Directory Settings
             </ActionButton>
             <span style={{ fontSize: '0.8rem' }}>Tests saved settings. Save or reset changes first.</span>
-            <ActionButton variant="secondary" style={{ marginTop: 12 }} busy={testingLdap} type="button" role="button" aria-label="Test directory connection"
+            <ActionButton variant="secondary" style={{ marginTop: 12 }} busy={testingLdap} type="button" aria-label="Test directory connection"
               title="Tests saved directory settings. Save or reset changes first." onClick={testLdapConnection} disabled={!loadedSections.ldap || !ldapForm.enabled || testingLdap || savingLdap || !!serviceDirty.ldap}>
               Test connection
             </ActionButton>

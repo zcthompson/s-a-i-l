@@ -140,7 +140,7 @@ export function PDFReport({ useCases = [], selectedIds = [], onBack }: PDFReport
       </div>
 
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-        <button role="button" aria-label="Export PDF report"
+        <button aria-label="Export PDF report"
           onClick={handleExport}
           disabled={exporting || selectedIds.length === 0 && !allChecked}
           style={{
@@ -156,7 +156,7 @@ export function PDFReport({ useCases = [], selectedIds = [], onBack }: PDFReport
         >
           {exporting ? '⏳ Exporting...' : '📄 Export PDF'}
         </button>
-        <button role="button" aria-label="Export Excel report"
+        <button aria-label="Export Excel report"
           onClick={() => {
             // Export Excel
             api.exportExcel().then(blob => {
@@ -182,7 +182,7 @@ export function PDFReport({ useCases = [], selectedIds = [], onBack }: PDFReport
           📊 Export Excel
         </button>
         {onBack && (
-          <button role="button" aria-label="Back to dashboard"
+          <button aria-label="Back to dashboard"
             onClick={onBack}
             style={{
               padding: '10px 20px',

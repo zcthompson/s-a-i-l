@@ -49,7 +49,7 @@ describe('SavedViewsMenu', () => {
     render(<SavedViewsMenu surface="portfolio" currentParams={CURRENT} onApply={vi.fn()} />);
     expect(apiMock.listSavedViews).not.toHaveBeenCalled();
     openMenu();
-    expect(screen.getByText('Loading views…')).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Loading views' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Apply view Energy north' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Apply view My rep book' }).textContent).toBe('My rep book');
     expect(apiMock.listSavedViews).toHaveBeenCalledWith('portfolio');
@@ -136,14 +136,14 @@ describe('SavedViewsMenu', () => {
   });
 
   it('delete: confirms, calls deleteSavedView(id) and refreshes the list', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     apiMock.deleteSavedView.mockResolvedValue(undefined);
     render(<SavedViewsMenu surface="portfolio" currentParams={CURRENT} onApply={vi.fn()} />);
     openMenu();
     await screen.findByRole('button', { name: 'Apply view Energy north' });
     apiMock.listSavedViews.mockResolvedValue({ views: [view({ id: 2, name: 'My rep book' })] });
     fireEvent.click(screen.getByRole('button', { name: 'Delete view Energy north' }));
-    expect(confirmSpy).toHaveBeenCalledWith('Delete saved view "Energy north"? This cannot be undone.');
+    expect(screen.getByRole('dialog', { name: 'Delete saved view "Energy north"?' }).textContent).toContain('This cannot be undone.');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete view' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Apply view Energy north' })).toBeNull());
     expect(apiMock.deleteSavedView).toHaveBeenCalledWith(1);
     expect(apiMock.listSavedViews).toHaveBeenCalledTimes(2);
@@ -151,19 +151,20 @@ describe('SavedViewsMenu', () => {
   });
 
   it('delete: a declined confirm makes no call', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<SavedViewsMenu surface="portfolio" currentParams={CURRENT} onApply={vi.fn()} />);
     openMenu();
     fireEvent.click(await screen.findByRole('button', { name: 'Delete view Energy north' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(apiMock.deleteSavedView).not.toHaveBeenCalled();
   });
 
   it('delete: a server error (e.g. 404) is rendered verbatim', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     apiMock.deleteSavedView.mockRejectedValue(new Error('View not found'));
     render(<SavedViewsMenu surface="portfolio" currentParams={CURRENT} onApply={vi.fn()} />);
     openMenu();
     fireEvent.click(await screen.findByRole('button', { name: 'Delete view Energy north' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete view' }));
     expect((await screen.findByTestId('saved-views-action-error')).textContent).toBe('View not found');
   });
 

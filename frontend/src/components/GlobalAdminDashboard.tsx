@@ -13,7 +13,8 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { AppHealthCard } from './AppHealthCard';
-import { formatImpact, formatPipelineAmount, loadPortfolioImpact, pipelineKpi, PIPELINE_KPI_LABEL, renewalKpi, RENEWAL_KPI_LABEL } from '../lib/accountImpact';
+import { Skeleton, TableSkeleton } from './kit';
+import { CURRENCY_NOT_RECORDED_NOTE, formatImpact, formatPipelineAmount, loadPortfolioImpact, pipelineKpi, PIPELINE_KPI_LABEL, renewalKpi, RENEWAL_KPI_LABEL } from '../lib/accountImpact';
 import type { PortfolioAccountImpact } from '../types/use_case';
 import {
   ENGAGEMENT_STATUSES,
@@ -146,15 +147,15 @@ function ThirdPartyServicesAdminSection({ customers = [] }: { customers?: AdminC
         <input aria-label="Search global third-party services" placeholder="Search vendor / description / SOW…" value={search} onChange={(event) => setSearch(event.target.value)} style={{ ...controlStyle, flex: '1 1 240px' }} />
       </div>
       {error && <div role="alert" style={{ ...styles.error, padding: '10px 0' }}>{error}</div>}
-      {loading ? <div role="status" style={styles.loading}>Loading third-party services...</div> : services.length === 0 ? <div style={{ color: 'var(--neutral-500)', padding: '12px 0' }}>No third-party services found.</div> : (
-        <div style={{ overflowX: 'auto' }}>
+      {loading ? <div role="status" aria-label="Loading third-party services"><TableSkeleton columns={8} /></div> : services.length === 0 ? <div style={{ color: 'var(--text-secondary)', padding: '12px 0' }}>No third-party services found.</div> : (
+        <div style={{ overflowX: 'auto', maxWidth: '100%', minWidth: 0 }}>
           <table style={styles.table}>
             <thead><tr>
               <th style={styles.th}>Vendor</th><th style={styles.th}>Customer</th><th style={styles.th}>Category</th><th style={styles.th}>Status</th><th style={styles.th}>Billing</th><th style={styles.th}>Monthly Fee</th><th style={styles.th}>Start</th><th style={styles.th}>End</th>
             </tr></thead>
             <tbody>{services.map((service) => <tr key={service.id}>
               <td style={{ ...styles.td, fontWeight: 600 }}>{service.vendor_name}</td>
-              <td style={styles.td}><div>{customerNames.get(service.customer_id) || '—'}</div><div style={{ fontSize: '0.72rem', color: 'var(--neutral-500)' }}>ID {service.customer_id}</div></td>
+              <td style={styles.td}><div>{customerNames.get(service.customer_id) || '—'}</div><div style={{ fontSize: 'var(--text-12)', color: 'var(--text-secondary)' }}>ID {service.customer_id}</div></td>
               <td style={styles.td}>{formatServiceCategory(service.service_category)}</td>
               <td style={styles.td}>{formatEngagementStatus(service.engagement_status)}</td>
               <td style={styles.td}>{formatBillingModel(service.billing_model)}</td>
@@ -216,8 +217,9 @@ export function GlobalAdminDashboard({ userIsAdmin, userRole }: GlobalAdminDashb
   
   if (loading) {
     return (
-      <div style={styles.centerPadded}>
-        <div style={styles.loading}>Loading global admin statistics...</div>
+      <div role="status" aria-label="Loading global admin statistics" style={{ ...styles.spaceY }}>
+        <Skeleton height={140} />
+        <Skeleton height={260} />
       </div>
     );
   }
@@ -245,7 +247,7 @@ export function GlobalAdminDashboard({ userIsAdmin, userRole }: GlobalAdminDashb
           <div>
             <div style={styles.smallLabel}>Account Impact</div>
             <div style={{ ...styles.largeBold, color: 'var(--status-positive)' }}>
-              {formatImpact(impact?.total_impact.value, impact?.coverage, impact?.total_impact.currency)}
+              {formatImpact(impact?.total_impact.value, impact?.coverage, impact?.total_impact.currency, { currencyNote: false })}
             </div>
             <div style={{ ...styles.smallLabel, marginTop: '0.25rem' }}>
               {impact ? `${impact.total_impact.perspective.replace('_', ' ')}, ${impact.total_impact.realization_basis}` : 'Not quantified'}
@@ -271,6 +273,8 @@ export function GlobalAdminDashboard({ userIsAdmin, userRole }: GlobalAdminDashb
       {/* 2. Customer portfolio — per-customer account table */}
       <div style={styles.card}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--neutral-800)', marginBottom: '1rem' }}>Customer Portfolio</h2>
+        {impact && !impact.total_impact.currency && <p data-testid="currency-note" style={{ margin: '0 0 12px', color: 'var(--text-secondary)', fontSize: 'var(--text-14)' }}>{CURRENCY_NOT_RECORDED_NOTE}</p>}
+        <div style={{ overflowX: 'auto', maxWidth: '100%', minWidth: 0 }}>
         <table style={styles.table}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--divider)' }}>
@@ -286,8 +290,8 @@ export function GlobalAdminDashboard({ userIsAdmin, userRole }: GlobalAdminDashb
                 <tr key={customer.customer_id} style={{ borderBottom: '1px solid var(--divider)' }}>
                   <td style={{ ...styles.td, fontWeight: 500 }}>{customer.customer_name || 'Unnamed'}</td>
                   <td style={{ ...styles.td, color: row?.total_impact != null ? 'var(--status-positive)' : 'var(--neutral-500)' }}>
-                    {formatImpact(row?.total_impact, row?.coverage)}
-                    <div data-testid={`customer-pipeline-line-${customer.customer_id}`} style={{ fontSize: '0.75rem', color: 'var(--neutral-500)' }}>
+                    {formatImpact(row?.total_impact, row?.coverage, impact?.total_impact.currency, { currencyNote: false })}
+                    <div data-testid={`customer-pipeline-line-${customer.customer_id}`} style={{ fontSize: 'var(--text-12)', color: 'var(--text-secondary)' }}>
                       Pipeline: {formatPipelineAmount(row?.pipeline?.acv, row?.pipeline?.coverage)}
                     </div>
                   </td>
@@ -297,6 +301,7 @@ export function GlobalAdminDashboard({ userIsAdmin, userRole }: GlobalAdminDashb
             })}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* 3. Users — the operational/identity domain */}

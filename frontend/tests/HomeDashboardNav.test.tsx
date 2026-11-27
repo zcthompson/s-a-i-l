@@ -178,14 +178,17 @@ describe('HomeDashboard navigation', () => {
     expect(screen.getByText('Customer portfolio — 25 customers')).toBeTruthy();
     fireEvent.change(search(), { target: { value: 'zephyr' } });
     expect(screen.getByText('Customer portfolio — 25 customers')).toBeTruthy();
-    expect(screen.getAllByText('7,777 (currency not recorded)').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('7,777').length).toBeGreaterThan(0);
   });
 
   it('shows source coverage and unrecorded currency without treating mixed evidence as complete', async () => {
     data.impact = { ...data.impact, as_of: '2026-11-01T10:00:00Z', rollup: { quantified: 1, partial: 2, not_quantified: 22 } };
     mountAt();
     await ready();
-    expect(screen.getByText('7,777 (currency not recorded)')).toBeTruthy();
+    // UX-31: the amount carries no per-value suffix; one currency caption per screen.
+    expect(screen.getByText('7,777')).toBeTruthy();
+    expect(screen.queryAllByText(/currency not recorded/)).toHaveLength(0);
+    expect(screen.getAllByText('Impact amounts are shown without a currency because none is recorded.')).toHaveLength(1);
     expect(screen.getByText(/1 of 25 accounts quantified · 2 partial · 22 not quantified/)).toBeTruthy();
     fireEvent.change(search(), { target: { value: 'zephyr' } });
     expect(screen.getByText(/1 of 25 accounts quantified · 2 partial · 22 not quantified/)).toBeTruthy();
@@ -377,7 +380,7 @@ describe('HomeDashboard navigation', () => {
     await waitFor(() => expect(impactFn).toHaveBeenLastCalledWith(true));
     expect(screen.getByLabelText('Toggle between My View and All View')).toBe(toggle);
     expect(document.activeElement).toBe(toggle);
-    expect(screen.getByText('Loading portfolio…')).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Loading portfolio' })).toBeTruthy();
     expect(screen.queryByText('Customer portfolio — 25 customers')).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
     await act(async () => finish({ ...data.impact, customer_count: 1, customers: [data.impact.customers[0]] }));

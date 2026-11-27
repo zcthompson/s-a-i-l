@@ -79,7 +79,7 @@ describe('pipeline KPI', () => {
     expect(kpi.textContent).toContain('$98,765');
     expect(kpi.textContent).toContain('Partner pipeline — unweighted, source-labelled USD');
     expect(kpi.textContent).toContain('TCV Not recorded');
-    expect(screen.getAllByText('1,500 (currency not recorded)').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('1,500').length).toBeGreaterThan(0);
     expect(screen.getByTestId('customer-pipeline-line-1').textContent).toBe('Pipeline: $98,765');
     expect(screen.getByTestId('customer-pipeline-line-2').textContent).toBe('Pipeline: Not recorded');
   });
@@ -106,7 +106,7 @@ describe('pipeline KPI', () => {
     const kpi = await screen.findByTestId('pipeline-kpi');
     expect(kpi.textContent).toContain('Not recorded');
     expect(kpi.textContent).not.toContain('$0');
-    expect((await screen.findAllByText('1,500 (currency not recorded)')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('1,500')).length).toBeGreaterThan(0);
     expect(screen.getByTestId('customer-pipeline-line-1').textContent).toBe('Pipeline: Not recorded');
   });
 });

@@ -49,7 +49,7 @@ export class ConstellationErrorBoundary extends Component<Props, State> {
           <span style={{ overflowWrap: 'anywhere' }}>{error.message || String(error)}</span>
         </p>
         <ActionButton
-          role="button"
+         
           onClick={this.reset} style={{ marginTop: 14 }}
         >
           Try again

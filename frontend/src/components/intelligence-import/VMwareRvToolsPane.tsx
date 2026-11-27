@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { api } from '../../lib/api';
+import { ConfirmDialog, Skeleton, TableSkeleton } from '../kit';
 import { useImportDetailLink } from './useImportDetailLink';
 import { formatDate } from '../../lib/pipelineFormat';
 import type { Customer } from '../../types/use_case';
@@ -146,9 +147,12 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
 
   const openDetail = (id: number) => { setPage({ id, offset: 0 }); setDetailId(id); };
 
-  const handleDelete = async () => {
+  // UX-14: delete confirms through the kit ConfirmDialog (danger).
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const handleDelete = () => { if (detail) setConfirmDelete(true); };
+  const performDelete = async () => {
+    setConfirmDelete(false);
     if (!detail) return;
-    if (!window.confirm(`Delete import "${detail.file_name}"? This removes its hosts, VMs, licenses, the knowledge document it created, and the technology records it generated. The customer account is kept.`)) return;
     setDeleting(true);
     setError(null);
     try {
@@ -189,17 +193,26 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
 
   return (
     <div data-testid="rvtools-import">
+      <ConfirmDialog
+        open={confirmDelete && !!detail}
+        title={detail ? `Delete import "${detail.file_name}"?` : 'Delete import?'}
+        consequence="This removes its hosts, VMs, licenses, the knowledge document it created, and the technology records it generated. The customer account is kept."
+        confirmLabel="Delete import"
+        confirmVariant="danger"
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => { void performDelete(); }}
+      />
       <p style={{ color: 'var(--neutral-500)', margin: '0 0 16px', fontSize: '0.9rem' }}>
         Upload an RVTools export (.xlsx). The VMware footprint — hosts, VMs, clusters, datastores, licenses — is recorded against the chosen customer and populates its technology inventory. License keys and serial numbers are never stored.
       </p>
 
       {error && (
-        <div role="alert" aria-live="assertive" data-testid="rvtools-import-error" style={{ padding: '10px 14px', background: 'var(--status-negative-soft)', color: 'var(--status-negative)', borderLeft: '4px solid var(--status-negative)', marginBottom: '16px', fontWeight: 500 }}>
+        <div role="alert" aria-live="assertive" data-testid="rvtools-import-error" style={{ padding: '10px 14px', background: 'var(--status-negative-soft)', color: 'var(--status-negative-on-soft)', borderLeft: '4px solid var(--status-negative)', marginBottom: '16px', fontWeight: 500 }}>
           {error}
         </div>
       )}
       {notice && (
-        <div role="status" aria-live="polite" data-testid="rvtools-import-notice" style={{ padding: '10px 14px', background: 'var(--status-positive-soft)', color: 'var(--status-positive)', borderLeft: '4px solid var(--status-positive)', marginBottom: '16px', fontWeight: 500 }}>
+        <div role="status" aria-live="polite" data-testid="rvtools-import-notice" style={{ padding: '10px 14px', background: 'var(--status-positive-soft)', color: 'var(--status-positive-on-soft)', borderLeft: '4px solid var(--status-positive)', marginBottom: '16px', fontWeight: 500 }}>
           {notice}
         </div>
       )}
@@ -239,7 +252,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
             })}
           </select>
           <button
-            role="button"
+           
             aria-label="Import"
             data-testid="rvtools-import-submit"
             disabled={!canSubmit}
@@ -249,7 +262,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
             {uploading ? 'Importing…' : 'Import'}
           </button>
         </div>
-        {customerLoadState === 'loading' && <p role="status">Loading customers…</p>}
+        {customerLoadState === 'loading' && <div role="status" aria-label="Loading customers"><Skeleton height={36} /></div>}
         {customerLoadState === 'error' && (
           <div role="alert" style={{ marginTop: 10, color: 'var(--status-negative)' }}>
             Could not load customers. <button type="button" onClick={() => setCustomerRetry((n) => n + 1)}>Retry loading customers</button>
@@ -276,7 +289,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
       <section style={cardStyle} data-testid="rvtools-import-history" aria-label="RVTools import history">
         <h3 style={h3Style}>Import history</h3>
         {!loaded ? (
-          <div role="status" style={{ color: 'var(--neutral-500)' }}>Loading import history…</div>
+          <div role="status" aria-label="Loading import history"><TableSkeleton columns={5} /></div>
         ) : history.length === 0 ? (
           <p data-testid="rvtools-import-history-empty" style={{ margin: 0, color: 'var(--neutral-500)' }}>No imports yet.</p>
         ) : (
@@ -306,12 +319,12 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
                     <td style={tdStyle}>{h.file_name}</td>
                     <td style={tdStyle}>
                       {onOpenCustomer ? (
-                        <button role="button" aria-label={`Open ${h.customer_name}`} style={linkBtn} onClick={(e) => { e.stopPropagation(); onOpenCustomer(h.customer_name); }}>
+                        <button aria-label={`Open ${h.customer_name}`} style={linkBtn} onClick={(e) => { e.stopPropagation(); onOpenCustomer(h.customer_name); }}>
                           {h.customer_name}
                         </button>
                       ) : h.customer_name}
                       {h.created_customer && (
-                        <span data-testid={`rvtools-import-created-${h.import_id}`} style={{ marginLeft: '6px', fontSize: '0.7rem', padding: '1px 6px', borderRadius: '8px', background: 'var(--neutral-100)', color: 'var(--neutral-700)' }}>
+                        <span data-testid={`rvtools-import-created-${h.import_id}`} style={{ marginLeft: '6px', fontSize: 'var(--text-12)', padding: '1px 6px', borderRadius: '8px', background: 'var(--neutral-100)', color: 'var(--neutral-700)' }}>
                           created
                         </span>
                       )}
@@ -324,7 +337,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
                     <td style={tdStyle}>{h.imported_by}</td>
                     <td style={tdStyle}>
                       <button
-                        role="button"
+                       
                         aria-label={`Open import ${h.file_name}`}
                         style={linkBtn}
                         onClick={(e) => { e.stopPropagation(); openDetail(h.import_id); }}
@@ -340,7 +353,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
         )}
       </section>
 
-      {detailLoading && <div role="status" style={{ color: 'var(--neutral-500)' }}>Loading import detail…</div>}
+      {detailLoading && <div role="status" aria-label="Loading import detail" style={{ display: 'grid', gap: '8px', marginBottom: '16px' }}><Skeleton height={20} width="40%" /><Skeleton height={120} /></div>}
 
       {detail && (
         <div data-testid="rvtools-import-detail">
@@ -348,7 +361,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' }}>
               <h3 style={{ ...h3Style, margin: 0 }}>Footprint — {detail.file_name}</h3>
               <button
-                role="button"
+               
                 aria-label="Delete import"
                 data-testid="rvtools-import-delete"
                 disabled={deleting}
@@ -493,7 +506,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: 'var(--neutral-700)' }}>
                 <span data-testid="rvtools-import-vm-range">{vmStart}–{vmEnd} of {detail.vm_total}</span>
                 <button
-                  role="button" aria-label="Previous VM page" data-testid="rvtools-import-vm-prev"
+                  aria-label="Previous VM page" data-testid="rvtools-import-vm-prev"
                   disabled={detail.vm_offset <= 0 || detailLoading}
                   onClick={() => setPage({ id: detail.import_id, offset: Math.max(0, detail.vm_offset - detail.vm_limit) })}
                   style={pagerBtn(detail.vm_offset <= 0 || detailLoading)}
@@ -501,7 +514,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
                   Prev
                 </button>
                 <button
-                  role="button" aria-label="Next VM page" data-testid="rvtools-import-vm-next"
+                  aria-label="Next VM page" data-testid="rvtools-import-vm-next"
                   disabled={detail.vm_offset + detail.vm_limit >= detail.vm_total || detailLoading}
                   onClick={() => setPage({ id: detail.import_id, offset: detail.vm_offset + detail.vm_limit })}
                   style={pagerBtn(detail.vm_offset + detail.vm_limit >= detail.vm_total || detailLoading)}

@@ -15,7 +15,7 @@ import { UseCase, ScoredUseCaseResponse } from '../types/use_case';
 import { AI_SCORING_REQUIRES_AI_ASSESSMENT } from '../lib/assessmentLabels';
 import { useWorkspaceScroll } from '../lib/useWorkspaceScroll';
 import { useReducedMotion } from '../lib/theme';
-import { PageHeader } from '../components/kit';
+import { ConfirmDialog, PageHeader, Skeleton } from '../components/kit';
 import { PORTFOLIO_FILTER_PARAMS } from '../lib/useDashboardScope';
 import { resolveCustomerName, canonicalCustomerParams, customerParamsMatch, applyCustomerParams, isCustomerIdPending, isOwnCustomerWrite, type CustomerRow } from '../lib/customerDeepLink';
 
@@ -71,7 +71,7 @@ function AdminAreaDenied({ onBack }: { onBack: () => void }) {
       <div style={{ fontSize: '0.9rem', marginBottom: '16px' }}>
         This area is only available to administrators.
       </div>
-      <button role="button" aria-label="Back to dashboard"
+      <button aria-label="Back to dashboard"
         onClick={onBack}
         style={{ padding: '8px 16px', background: 'var(--neutral-100)', color: 'var(--neutral-500)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
       >
@@ -169,6 +169,11 @@ export function Home() {
   const [applicationSettingsDirty, setApplicationSettingsDirty] = useState(false);
   const [confirmLeaveWizard, setConfirmLeaveWizard] = useState(false);
   const pendingWizardNav = useRef<string | null>(null);
+  // UX-14: the dirty application-settings guard is a ConfirmDialog; the
+  // blocked navigation is kept as a resume closure and replayed once on
+  // Discard (the guard is bypassed only for that synchronous replay).
+  const [pendingSettingsLeave, setPendingSettingsLeave] = useState<(() => void) | null>(null);
+  const settingsLeaveApproved = useRef(false);
   useEffect(() => {
     if (view !== 'assessment-create') setWizardDirty(false);
   }, [view]);
@@ -441,8 +446,11 @@ export function Home() {
   // if the navigation may proceed (clean wizard or same view); false otherwise
   // (a Stay/Discard confirm is surfaced via the sidebar path). The form's own
   // Cancel + the beforeunload hook cover the other abandonment paths.
-  const guardWizardNav = (target: string): boolean => {
-    if (view === 'admin-integrations' && applicationSettingsDirty && target !== view && !window.confirm('Discard unsaved application settings changes?')) return false;
+  const guardWizardNav = (target: string, resume?: () => void): boolean => {
+    if (view === 'admin-integrations' && applicationSettingsDirty && target !== view && !settingsLeaveApproved.current) {
+      setPendingSettingsLeave(() => resume ?? null);
+      return false;
+    }
     if (view === 'assessment-create' && wizardDirty && target !== 'assessment-create') {
       pendingWizardNav.current = target;
       setConfirmLeaveWizard(true);
@@ -454,7 +462,8 @@ export function Home() {
   // Custom onNavigate wrapper that captures customer name
   const handleNavigate = (view: string, customerName?: string, action?: string) => {
     view = normalizeView(view);
-    if (!guardWizardNav(view)) return;
+    const target = view;
+    if (!guardWizardNav(view, () => handleNavigate(target, customerName, action))) return;
     setCustomerAction(action && (view === 'customers' || view === 'customer-create') ? action : null);
     if (view === 'customers' && customerName) {
       setSelectedCustomerName(customerName);
@@ -492,7 +501,7 @@ export function Home() {
     setView(view);
   };
   const handleNav = (view: string) => {
-    if (!guardWizardNav(view)) return;
+    if (!guardWizardNav(view, () => handleNav(view))) return;
     doNav(view);
   };
 
@@ -732,7 +741,7 @@ export function Home() {
       <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>
         <div style={{ fontSize: '1rem' }}>Please select a use case from the list to view its detail.</div>
         <div style={{ marginTop: '16px' }}>
-          <button role="button" aria-label="Go to assessment list"
+          <button aria-label="Go to assessment list"
             onClick={() => setView('assessment-list')}
             style={{ padding: '8px 16px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
           >
@@ -764,7 +773,7 @@ export function Home() {
       // current selection (a late response for an abandoned record must
       // not render over the one the user is viewing).
       const requestedId = searchParams.get('uc');
-      if (requestedId && Number(requestedId) !== selectedUseCase.id) return withHeader(<p role="status">Loading scoring results…</p>);
+      if (requestedId && Number(requestedId) !== selectedUseCase.id) return withHeader(<div role="status" aria-label="Loading scoring results" style={{ display: 'grid', gap: 'var(--space-3)' }}><Skeleton height={96} /><Skeleton height={240} /></div>);
       const restored = scoredData?.use_case === selectedUseCase ? scoredData : storedScoring(selectedUseCase);
       return <ScoringDashboard key={selectedUseCase.id} scoredData={restored || { use_case: selectedUseCase, scores: { dimension_scores: [], overall_score: 0, reasoning: '', scored_at: '', recommendations: [] } }} onBack={() => setView('detail')} />;
     }
@@ -785,7 +794,7 @@ export function Home() {
     // mounts with the selection already set (as the legacy name link does).
     if (view === 'customers' && !selectedCustomerName && searchParams.get('customer_id') !== null
       && (isCustomerIdPending(searchParams, customerRows) || resolveCustomerName(searchParams, customerRows) !== null)) {
-      return withHeader(<p role="status" style={{ padding: 'var(--space-5)', color: 'var(--text-secondary)' }}>Loading account…</p>);
+      return withHeader(<div role="status" aria-label="Loading account" style={{ display: 'grid', gap: 'var(--space-3)', padding: 'var(--space-5) 0' }}><Skeleton height={32} width="40%" /><Skeleton height={240} /></div>);
     }
     if (view === 'customers') return <CustomerDashboard onNavigate={handleNav} onEditUseCase={handleEditFromCustomer} onOpenScoring={handleOpenScoring} onOpenDrilldown={handleOpenDrilldown} onOpenComments={handleOpenComments} onCustomerSelect={setSelectedCustomerName} selectedCustomerName={selectedCustomerName} initialAction={customerAction} />;
     if (view === 'admin-global') return <GlobalAdminDashboard userIsAdmin={userIsAdmin} userRole={userRole} />;
@@ -899,7 +908,7 @@ export function Home() {
             alignItems: 'center',
           }}>
             <span style={{ color: 'var(--status-negative)', fontWeight: 500 }}><span aria-hidden="true">⚠️ </span>{error}</span>
-            <button role="button" aria-label="Dismiss error notification"
+            <button aria-label="Dismiss error notification"
               onClick={() => setError(null)}
               style={{ background: 'none', border: 'none', color: 'var(--status-negative)', cursor: 'pointer', fontSize: '1.2rem' }}
             >
@@ -929,7 +938,7 @@ export function Home() {
               {elapsed > 0 && (
                 <div style={{ fontSize: '0.85rem', color: 'var(--neutral-500)', marginTop: '6px' }}>{elapsed}s elapsed</div>
               )}
-              <button role="button" aria-label="Cancel long operation"
+              <button aria-label="Cancel long operation"
                 onClick={cancelLoading}
                 style={{ marginTop: '14px', padding: '8px 18px', background: 'var(--neutral-0)', color: 'var(--status-negative)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}
               >
@@ -943,30 +952,34 @@ export function Home() {
         {/* FE-12: guard for leaving a dirty assessment wizard via sidebar /
             in-page navigation. Stay cancels the navigation (keeps the draft);
             Discard clears the dirty flag and navigates once. */}
-        {confirmLeaveWizard && createPortal(
-          <div role="dialog" aria-modal="true" aria-label="Discard unsaved assessment?"
-            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: 16 }}>
-            <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-card)', maxWidth: 440, width: '100%', padding: 24 }}>
-              <h2 style={{ margin: '0 0 8px', fontSize: '1.1rem', color: 'var(--ink)' }}>Leave this assessment?</h2>
-              <p style={{ margin: '0 0 20px', color: 'var(--neutral-500)', fontSize: '0.9rem' }}>
-                You have unsaved changes in the assessment wizard. If you leave now, they will be lost.
-              </p>
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-                <button role="button" aria-label="Stay and keep editing"
-                  onClick={() => { setConfirmLeaveWizard(false); pendingWizardNav.current = null; }}
-                  style={{ padding: '10px 18px', background: 'var(--neutral-100)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', color: 'var(--neutral-700)', fontWeight: 600 }}>
-                  Stay
-                </button>
-                <button role="button" aria-label="Discard and leave"
-                  onClick={() => { const target = pendingWizardNav.current; pendingWizardNav.current = null; setConfirmLeaveWizard(false); setWizardDirty(false); if (target) doNav(target); }}
-                  style={{ padding: '10px 18px', background: 'var(--status-negative)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', color: 'var(--neutral-0)', fontWeight: 600 }}>
-                  Discard
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+        <ConfirmDialog
+          open={confirmLeaveWizard}
+          title="Discard unsaved assessment?"
+          consequence="Your changes to the assessment will be lost."
+          cancelLabel="Stay"
+          confirmLabel="Discard"
+          confirmVariant="danger"
+          onCancel={() => { setConfirmLeaveWizard(false); pendingWizardNav.current = null; }}
+          onConfirm={() => { const target = pendingWizardNav.current; pendingWizardNav.current = null; setConfirmLeaveWizard(false); setWizardDirty(false); if (target) doNav(target); }}
+        />
+
+        {/* UX-14: leaving the admin integrations view with unsaved settings.
+            Stay cancels (no state touched); Discard replays the blocked nav. */}
+        <ConfirmDialog
+          open={pendingSettingsLeave !== null}
+          title="Discard unsaved application settings changes?"
+          consequence="Your unsaved application settings changes will be lost."
+          cancelLabel="Stay"
+          confirmLabel="Discard"
+          confirmVariant="danger"
+          onCancel={() => setPendingSettingsLeave(null)}
+          onConfirm={() => {
+            const resume = pendingSettingsLeave;
+            setPendingSettingsLeave(null);
+            settingsLeaveApproved.current = true;
+            try { resume?.(); } finally { settingsLeaveApproved.current = false; }
+          }}
+        />
 
         <div style={{ paddingTop: '20px' }}>
           <Suspense fallback={<LoadingFallback />}>

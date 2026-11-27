@@ -42,7 +42,7 @@ export function PromoteTaskButton({ customerId, sourceType, sourceId, label }: P
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
       <button
-        role="button"
+       
         aria-label={label ? `Create follow-up task from ${label}` : 'Create follow-up task'}
         disabled={busy}
         onClick={click}

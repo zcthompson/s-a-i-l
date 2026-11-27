@@ -202,13 +202,13 @@ describe('IntelligenceImport', () => {
     fireEvent.click(await screen.findByTestId('intelligence-import-row-1'));
     const del = await screen.findByTestId('intelligence-import-delete');
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
     fireEvent.click(del);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(apiMock.deleteIntelligenceImport).not.toHaveBeenCalled();
 
-    confirmSpy.mockReturnValueOnce(true);
     apiMock.listIntelligenceImports.mockResolvedValue([]);
     fireEvent.click(del);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete import' }));
     await waitFor(() => expect(apiMock.deleteIntelligenceImport).toHaveBeenCalledWith(1));
     expect((await screen.findByTestId('intelligence-import-notice')).textContent).toContain('4 pipeline rows');
     expect(screen.getByTestId('intelligence-import-notice').textContent).toContain('2 technology records removed');
@@ -480,12 +480,12 @@ describe('IntelligenceImport — VMware RVTools pane', () => {
     await open();
     fireEvent.click(screen.getByTestId('rvtools-import-row-5'));
     const del = await screen.findByTestId('rvtools-import-delete');
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
     fireEvent.click(del);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(apiMock.deleteRvToolsImport).not.toHaveBeenCalled();
-    confirmSpy.mockReturnValueOnce(true);
     apiMock.listRvToolsImports.mockResolvedValue([]);
     fireEvent.click(del);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete import' }));
     await waitFor(() => expect(apiMock.deleteRvToolsImport).toHaveBeenCalledWith(5));
     const notice = await screen.findByTestId('rvtools-import-notice');
     expect(notice.textContent).toContain('13 VMs');

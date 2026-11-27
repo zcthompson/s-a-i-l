@@ -167,11 +167,15 @@ describe('Integration save and test isolation', () => {
     fireEvent.click(screen.getByLabelText('Save Teams settings'));
     await waitFor(() => expect(apiMock.updateIntegrationConfig).toHaveBeenCalledWith('teams', { webhook_url: 'https://example.test/teams' }));
     await waitFor(() => expect((screen.getByLabelText('Test Microsoft Teams connection') as HTMLButtonElement).disabled).toBe(false));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(screen.getByLabelText('Test Microsoft Teams connection'));
+    // Informational ConfirmDialog: Cancel sends nothing; Send proceeds.
+    expect(screen.getByRole('dialog', { name: 'Send a test message to the configured Microsoft Teams channel?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(sendTeams).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText('Test Microsoft Teams connection'));
+    fireEvent.click(screen.getByRole('button', { name: 'Send test message' }));
     await waitFor(() => expect(sendTeams).toHaveBeenCalled());
     expect(apiMock.sendSlack).not.toHaveBeenCalled();
-    confirm.mockRestore();
   });
 
   it('retains an inference key after a failed save and clears saved feedback on edits', async () => {
@@ -289,19 +293,18 @@ it('category navigation retains drafts and exposes only the selected settings', 
 it('canceling Back retains a draft and accepting Back calls the destination', async () => {
   mount(); cleanup();
   const back = vi.fn();
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
   render(<IntegrationSettings onBack={back} />);
   fireEvent.click(screen.getByRole('link', { name: 'AI service' }));
   const key = await screen.findByLabelText('Inference API key');
   await waitFor(() => expect(key.closest('fieldset')?.disabled).toBe(false));
   fireEvent.change(key, { target: { value: 'draft' } });
   fireEvent.click(screen.getByRole('button', { name: 'Back to Dashboard' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
   expect(back).not.toHaveBeenCalled();
   expect((key as HTMLInputElement).value).toBe('draft');
-  confirm.mockReturnValue(true);
   fireEvent.click(screen.getByRole('button', { name: 'Back to Dashboard' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
   expect(back).toHaveBeenCalledOnce();
-  confirm.mockRestore();
 });
 
 it('keeps numeric blanks as drafts, opens Advanced and focuses validation before saving', async () => {

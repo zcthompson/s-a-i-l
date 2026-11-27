@@ -178,7 +178,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
             )}
       </>} actions={
         <button
-          role="button"
+         
           aria-label="Go back"
           onClick={onBack}
           style={{
@@ -205,7 +205,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
         {(['all', 'unread', 'read'] as const).map(v => (
           <button
             key={v}
-            role="button"
+           
             aria-label={`Show ${v} notifications`}
             aria-pressed={view === v}
             onClick={() => setView(v)}
@@ -239,7 +239,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
         <div style={{ display: 'flex', gap: '8px' }}>
           {notifications.some(n => !n.read) && (
             <button
-              role="button"
+             
               aria-label="Mark all as read"
               onClick={handleMarkAllRead}
               style={{
@@ -336,12 +336,12 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
                         alignItems: 'center',
                         marginTop: '8px',
                       }}>
-                        <span style={{ fontSize: '0.7rem', color: 'var(--neutral-500)' }}>
+                        <span style={{ fontSize: 'var(--text-12)', color: 'var(--neutral-500)' }}>
                           {timeAgo(notification.created_at)}
                         </span>
                         <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
                           <span style={{
-                            fontSize: '0.65rem',
+                            fontSize: 'var(--text-12)',
                             textTransform: 'uppercase',
                             padding: '2px 8px',
                             borderRadius: 'var(--radius-sm)',
@@ -352,7 +352,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
                           </span>
                           {!notification.read && (
                             <button
-                              role="button"
+                             
                               aria-label="Mark as read"
                               onClick={() => handleMarkRead(notification.id)}
                               style={{
@@ -360,7 +360,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
                                 border: 'none',
                                 color: 'var(--brand-700)',
                                 cursor: 'pointer',
-                                fontSize: '0.7rem',
+                                fontSize: 'var(--text-12)',
                                 fontWeight: 500,
                                 padding: '2px 8px',
                               }}

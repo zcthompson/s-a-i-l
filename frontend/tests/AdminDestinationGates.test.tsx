@@ -111,7 +111,9 @@ describe('admin deep links fail closed for non-admins', () => {
     authState.salesRole = 'sales_manager';
     try {
       renderAt('customer-create');
-      expect(await screen.findByRole('heading', { name: 'New Prospect' })).toBeTruthy();
+      // Full <App /> path: the first customer-view mount in this file pays
+      // the lazy CustomerDashboard chunk + boot screen on slow hosts.
+      expect(await screen.findByRole('heading', { name: 'New Prospect' }, { timeout: 5000 })).toBeTruthy();
       expect(screen.getByTestId('prospect-review-note').textContent).toContain('administrator reviews new prospects');
       expect(screen.getByRole('button', { name: 'Create customer' })).toBeTruthy();
       expect(screen.queryByText('Administrator access required')).toBeNull();

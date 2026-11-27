@@ -47,7 +47,7 @@ describe('RVTools target picker', () => {
     let rejectLoad!: (error: Error) => void;
     apiMock.listCustomers.mockReturnValueOnce(new Promise((_resolve, reject) => { rejectLoad = reject; }));
     render(<VMwareRvToolsPane />);
-    expect(await screen.findByText('Loading customers…')).toBeTruthy();
+    expect(await screen.findByRole('status', { name: 'Loading customers' })).toBeTruthy();
     expect(select().disabled).toBe(true);
     rejectLoad(new Error('offline'));
     expect(await screen.findByText(/Could not load customers/)).toBeTruthy();

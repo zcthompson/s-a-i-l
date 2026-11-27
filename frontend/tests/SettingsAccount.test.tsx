@@ -15,7 +15,7 @@ afterEach(cleanup);
 
 function openAccount() {
   render(<Settings />);
-  fireEvent.click(screen.getByRole('button', { name: 'Show Account settings' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Account' }));
 }
 
 function fill(current: string, next: string, confirm: string) {

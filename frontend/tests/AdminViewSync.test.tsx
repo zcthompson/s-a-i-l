@@ -110,11 +110,11 @@ describe('Admin subview wiring', () => {
 
     // In-page tab switches must write the URL too (refresh restores the
     // visible tab, not a stale one).
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to All Users tab' }));
+    fireEvent.click(screen.getByRole('tab', { name: /All Users/ }));
     await screen.findByText('cb_member');
     expect(url()).toBe('?view=admin-users');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to Pending Approvals tab' }));
+    fireEvent.click(screen.getByRole('tab', { name: /Pending Approvals/ }));
     expect(await screen.findByText('No pending users')).toBeTruthy();
     expect(url()).toBe('?view=admin-pending');
   });
@@ -156,7 +156,7 @@ describe('Admin subview wiring', () => {
     expect(url()).toBe('?view=admin-pending');
 
     // Tab click reaches the All Users table.
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to All Users tab' }));
+    fireEvent.click(screen.getByRole('tab', { name: /All Users/ }));
     await screen.findByText('cb_member');
     expect(url()).toBe('?view=admin-users');
   });

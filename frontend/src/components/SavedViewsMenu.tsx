@@ -13,6 +13,7 @@
 import { useCallback, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { api } from '../lib/api';
+import { ConfirmDialog, Skeleton } from './kit';
 import type { SavedView } from '../types/savedViews';
 
 export type SavedViewParams = Record<string, string | null>;
@@ -98,8 +99,10 @@ export function SavedViewsMenu({ surface, currentParams, onApply, disabled, cust
       .finally(() => setSaving(false));
   };
 
-  const remove = (view: SavedView) => {
-    if (!window.confirm(`Delete saved view "${view.name}"? This cannot be undone.`)) return;
+  // UX-14: delete confirms through the kit ConfirmDialog (danger).
+  const [pendingDelete, setPendingDelete] = useState<SavedView | null>(null);
+  const remove = (view: SavedView) => setPendingDelete(view);
+  const performRemove = (view: SavedView) => {
     setError(null);
     setFeedback(null);
     Promise.resolve()
@@ -133,7 +136,7 @@ export function SavedViewsMenu({ surface, currentParams, onApply, disabled, cust
               <button type="button" onClick={() => void load()} style={btn}>Retry</button>
             </div>
           ) : views === null ? (
-            <div style={muted}>Loading views…</div>
+            <div role="status" aria-label="Loading views" style={{ display: 'grid', gap: '6px' }}><Skeleton height={14} /><Skeleton height={14} width="70%" /></div>
           ) : views.length === 0 ? (
             <div data-testid="saved-views-empty" style={muted}>No saved views yet.</div>
           ) : (
@@ -182,6 +185,15 @@ export function SavedViewsMenu({ surface, currentParams, onApply, disabled, cust
           <div role="status" aria-live="polite" data-testid="saved-views-feedback" style={muted}>{feedback ?? ''}</div>
         </div>
       )}
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={pendingDelete ? `Delete saved view "${pendingDelete.name}"?` : 'Delete saved view?'}
+        consequence="This cannot be undone."
+        confirmLabel="Delete view"
+        confirmVariant="danger"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => { const view = pendingDelete; setPendingDelete(null); if (view) performRemove(view); }}
+      />
     </div>
   );
 }

@@ -239,7 +239,7 @@ export function NetSuiteImportPane() {
                     <td style={tdStyle}>{statusLabel(h.status)}</td>
                     <td style={tdStyle}>
                       <button
-                        role="button"
+                       
                         aria-label={`Open NetSuite import ${h.file_name}`}
                         style={linkBtn}
                         onClick={(e) => { e.stopPropagation(); setDetailId(h.import_id); }}

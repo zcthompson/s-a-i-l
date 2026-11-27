@@ -79,7 +79,7 @@ export function UseCaseDetail({
           </p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
-          <button role="button" aria-label="Edit use case"
+          <button aria-label="Edit use case"
             disabled={editDisabled}
             title={editDisabled ? 'Read-only access: editing requires member or owner role' : undefined}
             onClick={() => onEdit(useCase)}
@@ -87,14 +87,14 @@ export function UseCaseDetail({
             ✏️ Edit
           </button>
           {onDelete && (
-            <button role="button" aria-label="Delete use case"
+            <button aria-label="Delete use case"
               onClick={() => onDelete(useCase)}
               style={{ padding: '8px 16px', background: 'var(--neutral-0)', color: 'var(--status-negative)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
             >
               🗑️ Delete
             </button>
           )}
-          <button role="button" aria-label="Back" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}>
+          <button aria-label="Back" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}>
             ← Back
           </button>
         </div>
@@ -205,7 +205,7 @@ export function UseCaseDetail({
         {scoringUnavailableReason ? (
           <p role="note" style={{ margin: 0, color: 'var(--neutral-500)', fontSize: '0.9rem' }}>{scoringUnavailableReason}</p>
         ) : useCase.overall_score == null ? (
-          <button role="button" aria-label="Run scoring assessment"
+          <button aria-label="Run scoring assessment"
             disabled={busy || editDisabled}
             onClick={() => onScore(useCase)}
             style={{ padding: '10px 20px', background: 'var(--status-warning)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: busy ? 'not-allowed' : 'pointer', fontSize: '0.9rem', fontWeight: 600 }}
@@ -216,20 +216,20 @@ export function UseCaseDetail({
           <>
             <p style={{ margin: '0 0 12px 0', color: 'var(--neutral-500)' }}>Overall Score: <strong style={{ color: useCase.overall_score >= 70 ? 'var(--score-high)' : useCase.overall_score >= 35 ? 'var(--score-mid)' : 'var(--score-low)' }}>{useCase.overall_score.toFixed(1)}/100</strong></p>
             <div style={{ display: 'flex', gap: '8px' }}>
-              <button role="button" aria-label="View scoring breakdown"
+              <button aria-label="View scoring breakdown"
                 onClick={() => onOpenScoring(useCase)}
                 style={{ padding: '10px 20px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
               >
                 📊 View Scoring Breakdown
               </button>
-              <button role="button" aria-label="Re-score use case"
+              <button aria-label="Re-score use case"
                 disabled={busy || editDisabled}
                 onClick={() => onScore(useCase)}
                 style={{ padding: '10px 20px', background: 'var(--status-warning)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: busy ? 'not-allowed' : 'pointer', fontSize: '0.85rem' }}
               >
                 {busy ? 'Scoring…' : 'Re-Score'}
               </button>
-              <button role="button" aria-label="View score breakdown"
+              <button aria-label="View score breakdown"
                 onClick={() => onOpenDrilldown(useCase)}
                 style={{ padding: '10px 20px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
               >
@@ -243,7 +243,7 @@ export function UseCaseDetail({
       {/* Comments */}
       {useCase.id !== undefined && (
         <div style={{ marginBottom: '16px' }}>
-          <button role="button" aria-label="Open comments and collaboration"
+          <button aria-label="Open comments and collaboration"
             onClick={() => onOpenComments(useCase)}
             style={{ padding: '10px 20px', background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--neutral-700)' }}
           >

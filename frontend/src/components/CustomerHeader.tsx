@@ -130,7 +130,7 @@ export function CustomerHeader({
                 </span>
                 {onManageRounds && (
                   <button
-                    role="button"
+                   
                     aria-label="Manage assessment rounds"
                     onClick={onManageRounds}
                     style={{ padding: '2px 10px', margin: 0, background: 'var(--brand-700)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius-pill)', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 600 }}

@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api';
+import { ConfirmDialog, Skeleton, TableSkeleton } from '../kit';
 import { useImportDetailLink } from './useImportDetailLink';
 import { formatDate, formatUsd } from '../../lib/pipelineFormat';
 import type {
@@ -90,9 +91,12 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
     return () => { active = false; };
   }, [detailId]);
 
-  const handleDelete = async () => {
+  // UX-14: delete confirms through the kit ConfirmDialog (danger).
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const handleDelete = () => { if (detail) setConfirmDelete(true); };
+  const performDelete = async () => {
+    setConfirmDelete(false);
     if (!detail) return;
-    if (!window.confirm(`Delete import "${detail.file_name}"? This removes its pipeline rows, the knowledge documents it created, and the technology records it generated.`)) return;
     setDeleting(true);
     setError(null);
     try {
@@ -120,17 +124,26 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
 
   return (
     <div data-testid="intelligence-import-redhat">
+      <ConfirmDialog
+        open={confirmDelete && !!detail}
+        title={detail ? `Delete import "${detail.file_name}"?` : 'Delete import?'}
+        consequence="This removes its pipeline rows, the knowledge documents it created, and the technology records it generated."
+        confirmLabel="Delete import"
+        confirmVariant="danger"
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => { void performDelete(); }}
+      />
       <p style={{ color: 'var(--neutral-500)', margin: '0 0 16px', fontSize: '0.9rem' }}>
         Upload a partner pipeline report (.csv). Each row is matched to an existing customer by customer name or alias (case-insensitive). Rows that do not match are skipped and reported — the rest of the file still imports, and no customers are created.
       </p>
 
       {error && (
-        <div role="alert" aria-live="assertive" data-testid="intelligence-import-error" style={{ padding: '10px 14px', background: 'var(--status-negative-soft)', color: 'var(--status-negative)', borderLeft: '4px solid var(--status-negative)', marginBottom: '16px', fontWeight: 500 }}>
+        <div role="alert" aria-live="assertive" data-testid="intelligence-import-error" style={{ padding: '10px 14px', background: 'var(--status-negative-soft)', color: 'var(--status-negative-on-soft)', borderLeft: '4px solid var(--status-negative)', marginBottom: '16px', fontWeight: 500 }}>
           {error}
         </div>
       )}
       {notice && (
-        <div role="status" aria-live="polite" data-testid="intelligence-import-notice" style={{ padding: '10px 14px', background: 'var(--status-positive-soft)', color: 'var(--status-positive)', borderLeft: '4px solid var(--status-positive)', marginBottom: '16px', fontWeight: 500 }}>
+        <div role="status" aria-live="polite" data-testid="intelligence-import-notice" style={{ padding: '10px 14px', background: 'var(--status-positive-soft)', color: 'var(--status-positive-on-soft)', borderLeft: '4px solid var(--status-positive)', marginBottom: '16px', fontWeight: 500 }}>
           {notice}
         </div>
       )}
@@ -146,7 +159,7 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
           <button
-            role="button"
+           
             aria-label="Import"
             data-testid="intelligence-import-submit"
             disabled={!file || uploading}
@@ -176,7 +189,7 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
       <section style={cardStyle} data-testid="intelligence-import-history" aria-label="Import history">
         <h3 style={{ margin: '0 0 8px', fontSize: '1rem', color: 'var(--neutral-700)' }}>Import history</h3>
         {!loaded ? (
-          <div role="status" style={{ color: 'var(--neutral-500)' }}>Loading import history…</div>
+          <div role="status" aria-label="Loading import history"><TableSkeleton columns={5} /></div>
         ) : history.length === 0 ? (
           <p data-testid="intelligence-import-history-empty" style={{ margin: 0, color: 'var(--neutral-500)' }}>No imports yet.</p>
         ) : (
@@ -211,7 +224,7 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
                     <td style={numStyle}>{h.unmatched_accounts}</td>
                     <td style={tdStyle}>
                       <button
-                        role="button"
+                       
                         aria-label={`Open import ${h.file_name}`}
                         style={linkBtn}
                         onClick={(e) => { e.stopPropagation(); setDetailId(h.import_id); }}
@@ -227,7 +240,7 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
         )}
       </section>
 
-      {detailLoading && <div role="status" style={{ color: 'var(--neutral-500)' }}>Loading import detail…</div>}
+      {detailLoading && <div role="status" aria-label="Loading import detail" style={{ display: 'grid', gap: '8px', marginBottom: '16px' }}><Skeleton height={20} width="40%" /><Skeleton height={120} /></div>}
 
       {detail && (
         <div data-testid="intelligence-import-detail">
@@ -237,7 +250,7 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
                 Matched accounts — {detail.file_name}
               </h3>
               <button
-                role="button"
+               
                 aria-label="Delete import"
                 data-testid="intelligence-import-delete"
                 disabled={deleting}
@@ -278,7 +291,7 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
                         </td>
                         <td style={tdStyle}>
                           {onOpenCustomer && (
-                            <button role="button" aria-label={`Open ${m.customer_name}`} style={linkBtn} onClick={() => onOpenCustomer(m.customer_name)}>
+                            <button aria-label={`Open ${m.customer_name}`} style={linkBtn} onClick={() => onOpenCustomer(m.customer_name)}>
                               open →
                             </button>
                           )}

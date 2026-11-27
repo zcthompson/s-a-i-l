@@ -1,10 +1,10 @@
-import { PageHeader } from '../components/kit';
+import { ConfirmDialog, PageHeader } from '../components/kit';
+import { SegmentedNav } from '../components/workspacePrimitives';
 import { ActionButton } from '../components/ActionButton';
 import { needsAccountAppearanceSave, saveAccountAppearance } from '../lib/accountAppearance';
 import { SectionIcon } from '../components/SectionIcon';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { createPortal } from 'react-dom';
 import { useInRouterContext, useSearchParams } from 'react-router-dom';
 import { applyAppearance, getPreferences, removePreference, setPreference } from '../lib/preferences';
 import type { PreferencesState } from '../lib/preferences';
@@ -107,12 +107,12 @@ function AccountTab() {
 
       <h4 style={{ margin: '0 0 12px 0', fontSize: '1rem', color: 'var(--neutral-700)' }}>Change password</h4>
       {success && (
-        <div role="status" aria-live="polite" style={{ padding: '12px 16px', background: 'var(--status-positive-soft)', border: '1px solid var(--status-positive-soft)', borderRadius: 'var(--radius)', color: 'var(--status-positive)', marginBottom: '16px', fontSize: '0.9rem' }}>
+        <div role="status" aria-live="polite" style={{ padding: '12px 16px', background: 'var(--status-positive-soft)', border: '1px solid var(--status-positive-soft)', borderRadius: 'var(--radius)', color: 'var(--status-positive-on-soft)', marginBottom: '16px', fontSize: '0.9rem' }}>
           {success}
         </div>
       )}
       {error && (
-        <div role="alert" aria-live="assertive" style={{ padding: '12px 16px', background: 'var(--status-negative-soft)', border: '1px solid var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', marginBottom: '16px', fontSize: '0.9rem' }}>
+        <div role="alert" aria-live="assertive" style={{ padding: '12px 16px', background: 'var(--status-negative-soft)', border: '1px solid var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative-on-soft)', marginBottom: '16px', fontSize: '0.9rem' }}>
           {error}
         </div>
       )}
@@ -204,9 +204,14 @@ export function Settings({ onBack }: SettingsProps) {
     finally { setPendingAction(null); }
   };
 
-  const handleReset = async () => {
+  const [confirmReset, setConfirmReset] = useState(false);
+  const handleReset = () => {
     if (pendingAction) return;
-    if (!window.confirm('Reset appearance settings to defaults?')) return;
+    setConfirmReset(true);
+  };
+  const performReset = async () => {
+    setConfirmReset(false);
+    if (pendingAction) return;
     setPendingAction('reset');
     try {
       removePreference('theme');
@@ -231,7 +236,7 @@ export function Settings({ onBack }: SettingsProps) {
     <div style={{ maxWidth: '900px', margin: '0 auto', padding: '24px' }}>
       <PageHeader title="Settings" pageTitle="Settings · S-A-I-L" actions={<>
         {onBack && (
-          <button role="button" aria-label="Back to previous page"
+          <button aria-label="Back to previous page"
             onClick={onBack}
             style={{
               padding: '8px 16px',
@@ -282,38 +287,17 @@ export function Settings({ onBack }: SettingsProps) {
         </div>
       )}
 
-      {/* Tabs */}
-      <div style={{
-        display: 'flex',
-        gap: '4px',
-        marginBottom: '24px',
-        borderBottom: '2px solid var(--divider)',
-        padding: '0 4px',
-      }}>
-        {[
-          { id: 'appearance' as const, label: 'Appearance', icon: '🎨' },
-          { id: 'account' as const, label: 'Account', icon: '👤' },
-          { id: 'about' as const, label: 'About', icon: 'ℹ️' },
-        ].map(tab => (
-          <button role="button" aria-label={`Show ${tab.label} settings`} aria-pressed={activeTab === tab.id}
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            style={{
-              padding: '10px 20px',
-              background: activeTab === tab.id ? 'var(--brand-500)' : 'transparent',
-              color: activeTab === tab.id ? 'var(--neutral-0)' : 'var(--neutral-500)',
-              border: 'none',
-              borderRadius: 'var(--radius) var(--radius) 0 0',
-              cursor: 'pointer',
-              fontSize: '0.9rem',
-              fontWeight: activeTab === tab.id ? 600 : 400,
-              transition: 'all 0.2s',
-            }}
-          >
-            <SectionIcon name={tab.icon} size={18} /> {tab.label}
-          </button>
-        ))}
-      </div>
+      {/* Tabs (UX-16: one tab component; ?settings_tab= is preserved by setActiveTab) */}
+      <SegmentedNav
+        ariaLabel="Settings sections"
+        items={[
+          { id: 'appearance', label: 'Appearance' },
+          { id: 'account', label: 'Account' },
+          { id: 'about', label: 'About' },
+        ]}
+        activeId={activeTab}
+        onChange={(id) => setActiveTab(id as SettingsTab)}
+      />
 
       {/* Appearance Tab */}
       {activeTab === 'appearance' && (
@@ -326,7 +310,7 @@ export function Settings({ onBack }: SettingsProps) {
               Theme Mode
             </label>
             <div style={{ display: 'flex', gap: '12px' }}>
-              <button role="button" aria-label="Select light theme"
+              <button aria-label="Select light theme"
                 onClick={() => setThemeMode('light')}
                 style={{
                   flex: 1,
@@ -343,7 +327,7 @@ export function Settings({ onBack }: SettingsProps) {
               >
                 ☀️ Light Mode
               </button>
-              <button role="button" aria-label="Select dark theme"
+              <button aria-label="Select dark theme"
                 onClick={() => setThemeMode('dark')}
                 style={{
                   flex: 1,
@@ -370,7 +354,7 @@ export function Settings({ onBack }: SettingsProps) {
             </label>
             <div style={{ display: 'flex', gap: '8px' }}>
               {['small', 'medium', 'large'].map((size) => (
-                <button role="button" aria-label={`Set font size to ${size}`}
+                <button aria-label={`Set font size to ${size}`}
                   key={size}
                   onClick={() => setFontSize(size)}
                   style={{
@@ -422,13 +406,13 @@ export function Settings({ onBack }: SettingsProps) {
           <p style={{ color: 'var(--neutral-600)', fontSize: '0.85rem' }}>Theme and text size follow your account. Compact layout stays on this device.</p>
           {/* Save / Reset buttons */}
           <div style={{ display: 'flex', gap: '12px', paddingTop: '12px', borderTop: '1px solid var(--divider)' }}>
-            <ActionButton variant="primary" busy={pendingAction === "save"} role="button" aria-label="Save appearance settings"
+            <ActionButton variant="primary" busy={pendingAction === "save"} aria-label="Save appearance settings"
               onClick={handleSave}
               disabled={!appearanceDirty || pendingAction !== null}
             >
               Save Appearance
             </ActionButton>
-            <ActionButton variant="quiet" busy={pendingAction === "reset"} role="button" aria-label="Reset appearance settings"
+            <ActionButton variant="quiet" busy={pendingAction === "reset"} aria-label="Reset appearance settings"
               onClick={handleReset} disabled={pendingAction !== null}
             >
               Reset to Defaults
@@ -495,19 +479,24 @@ export function Settings({ onBack }: SettingsProps) {
           </div>
         </div>
       )}
-      {compactConfirmation && createPortal(
-        <div role="dialog" aria-modal="true" aria-label="Keep compact layout?" style={{ position: 'fixed', inset: 0, zIndex: 1200, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: '28px', pointerEvents: 'none' }}>
-          <div style={{ pointerEvents: 'auto', width: 'min(440px, 90vw)', padding: '18px', borderRadius: 'var(--radius)', background: 'var(--neutral-0)', color: 'var(--ink)', border: '1px solid var(--divider)', boxShadow: 'var(--shadow-raised)' }}>
-            <h2 style={{ margin: '0 0 8px', fontSize: '1.05rem' }}>Keep compact layout?</h2>
-            <p style={{ margin: '0 0 14px', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>This layout will revert automatically in 10 seconds.</p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button aria-label="Revert compact layout" onClick={revertCompact} style={{ padding: '8px 16px', background: 'var(--neutral-0)', color: 'var(--neutral-700)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer' }}>Revert</button>
-              <button aria-label="Keep compact layout" onClick={() => setCompactConfirmation(null)} style={{ padding: '8px 16px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontWeight: 600 }}>Keep</button>
-            </div>
-          </div>
-        </div>,
-        document.body,
-      )}
+      <ConfirmDialog
+        open={confirmReset}
+        title="Reset appearance settings to defaults?"
+        consequence="Theme, font size and compact layout return to their defaults for your account."
+        confirmLabel="Reset"
+        confirmVariant="danger"
+        onCancel={() => setConfirmReset(false)}
+        onConfirm={() => { void performReset(); }}
+      />
+      <ConfirmDialog
+        open={!!compactConfirmation}
+        title="Keep compact layout?"
+        consequence="This layout will revert automatically in 10 seconds."
+        cancelLabel="Revert"
+        confirmLabel="Keep"
+        onCancel={revertCompact}
+        onConfirm={() => setCompactConfirmation(null)}
+      />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { PageHeader } from '../components/kit';
+import { PageHeader, Skeleton } from '../components/kit';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -76,11 +76,11 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
     subtitle={customer ? `ROI analysis, savings, and revenue projections from ${customer.name}'s AI assessments` : 'ROI analysis, savings, and revenue projections from AI assessments'}
     actions={<>
         {embedded ? null : onBack ? (
-          <button role="button" aria-label="Back to dashboard" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 500 }}>
+          <button aria-label="Back to dashboard" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 500 }}>
             ← Back to Dashboard
           </button>
         ) : (
-          <button role="button" aria-label="Go to dashboard" onClick={() => { navigate('/?view=dashboard'); }} style={{ padding: '8px 16px', background: 'var(--neutral-100)', color: 'var(--neutral-500)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 500 }}>
+          <button aria-label="Go to dashboard" onClick={() => { navigate('/?view=dashboard'); }} style={{ padding: '8px 16px', background: 'var(--neutral-100)', color: 'var(--neutral-500)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 500 }}>
             ← Back to Dashboard
           </button>
         )}
@@ -98,10 +98,10 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
         )}
     </>} />;
 
-  if (loading) return <>{header}<div role="status" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading business impact analysis...</div></>;
-  if (error) return <>{header}<div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', marginBottom: '24px' }}>
+  if (loading) return <>{header}<div role="status" aria-live="polite" aria-label="Loading business impact analysis" style={{ display: 'grid', gap: '12px' }}><Skeleton height={96} /><Skeleton height={240} /></div></>;
+  if (error) return <>{header}<div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative-on-soft)', marginBottom: '24px' }}>
     <span aria-hidden="true">⚠️ </span>{error}
-    <button role="button" aria-label="Retry loading business impact" onClick={loadData} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
+    <button aria-label="Retry loading business impact" onClick={loadData} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
   </div></>;
   if (!stats) return <>{header}<div role="alert" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>No data available for business impact analysis.</div></>;
 
@@ -229,13 +229,13 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
             </div>
             <div style={{ display: 'flex', gap: '12px', marginBottom: '12px' }}>
               <div style={{ flex: 1, textAlign: 'center', padding: '8px', background: 'var(--neutral-0)', borderRadius: 'var(--radius)' }}>
-                <div style={{ fontSize: '0.7rem', color: 'var(--neutral-500)', marginBottom: '2px' }}>Savings</div>
+                <div style={{ fontSize: 'var(--text-12)', color: 'var(--neutral-500)', marginBottom: '2px' }}>Savings</div>
                 <div style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--status-positive)' }}>
                   ${uc.estimated_savings?.toLocaleString() || '0'}
                 </div>
               </div>
               <div style={{ flex: 1, textAlign: 'center', padding: '8px', background: 'var(--neutral-0)', borderRadius: 'var(--radius)' }}>
-                <div style={{ fontSize: '0.7rem', color: 'var(--neutral-500)', marginBottom: '2px' }}>Revenue</div>
+                <div style={{ fontSize: 'var(--text-12)', color: 'var(--neutral-500)', marginBottom: '2px' }}>Revenue</div>
                 <div style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--brand-700)' }}>
                   ${uc.estimated_revenue?.toLocaleString() || '0'}
                 </div>
@@ -268,7 +268,7 @@ function ImpactCard({ value, label, subtext, color, icon }: { value: string; lab
     <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '20px', boxShadow: 'var(--shadow-card)', border: '1px solid var(--divider)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
         <span style={{ fontSize: '1.5rem' }}>{icon}</span>
-        <span style={{ fontSize: '0.7rem', color: 'var(--neutral-500)', background: `color-mix(in srgb, ${color} 10%, transparent)`, padding: '4px 8px', borderRadius: 'var(--radius-sm)' }}>{label}</span>
+        <span style={{ fontSize: 'var(--text-12)', color: 'var(--neutral-500)', background: `color-mix(in srgb, ${color} 10%, transparent)`, padding: '4px 8px', borderRadius: 'var(--radius-sm)' }}>{label}</span>
       </div>
       <div style={{ fontSize: '1.8rem', fontWeight: 'bold', color }}>{value}</div>
       <div style={{ fontSize: '0.8rem', color: 'var(--neutral-500)', marginTop: '4px' }}>{subtext}</div>

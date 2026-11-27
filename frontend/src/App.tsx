@@ -6,6 +6,7 @@ import { LoginPage } from './pages/Login';
 import { NotFound } from './pages/NotFound';
 import { getAuthToken } from './lib/api';
 import { fetchCurrentUser } from './lib/auth';
+import { useReducedMotion } from './lib/theme';
 import './styles/mobile.css';
 import './styles/theme.css';
 import './styles/kit.css';
@@ -49,8 +50,41 @@ function AuthenticatedRoute({ children }: { children: JSX.Element }) {
     // so the post-login redirect returns the user to where they headed.
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
-  if (readyToken !== token) return <p role="status">Loading appearance…</p>;
+  if (readyToken !== token) return <BootScreen />;
   return children;
+}
+
+// UX-30: branded boot screen while appearance + roles sync. Full-viewport and
+// centered so nothing jumps when the shell replaces it; static under reduced motion.
+export function BootScreen() {
+  const reduced = useReducedMotion();
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading S-A-I-L"
+      data-testid="boot-screen"
+      style={{
+        minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        gap: 'var(--space-4)', background: 'var(--surface-page)', color: 'var(--text-primary)', fontFamily: 'var(--font-ui)',
+      }}
+    >
+      {!reduced && <style>{'@keyframes sail-boot-spin { to { transform: rotate(360deg); } }'}</style>}
+      <img src="/sail_logo.svg" alt="" aria-hidden="true" width={56} height={56} style={{ display: 'block' }} />
+      <div style={{ fontSize: 'var(--text-20)', lineHeight: 'var(--lh-20)', fontWeight: 600, letterSpacing: '0.04em' }}>S-A-I-L</div>
+      <span
+        aria-hidden="true"
+        data-testid="boot-spinner"
+        data-motion={reduced ? 'static' : 'spin'}
+        style={{
+          width: 24, height: 24, boxSizing: 'border-box', borderRadius: '50%',
+          border: '3px solid var(--border-subtle)', borderTopColor: 'var(--brand-500)',
+          animation: reduced ? 'none' : 'sail-boot-spin 0.9s linear infinite',
+        }}
+      />
+      <span style={{ fontSize: 'var(--text-14)', lineHeight: 'var(--lh-14)', color: 'var(--text-secondary)' }}>Loading your workspace…</span>
+    </div>
+  );
 }
 
 // Route to stay on login if already logged in

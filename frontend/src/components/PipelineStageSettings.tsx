@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import { ConfirmDialog, toast } from './kit';
 import type { PipelineStage } from '../types/deals';
 const blank = () => ({ key: '', label: '', stage_class: 'open', position: '10', probability: '', active: true, remap: '' });
 export function PipelineStageSettings({ onChanged }: { onChanged: () => void }) {
@@ -8,26 +9,38 @@ export function PipelineStageSettings({ onChanged }: { onChanged: () => void }) 
   const [form, setForm] = useState(blank());
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [confirmRetire, setConfirmRetire] = useState(false);
   const load = useCallback(async () => {
     try { setStages(await api.listPipelineStages(true)); } catch (error) { setError(error instanceof Error ? error.message : 'Stage settings unavailable'); }
   }, []);
   useEffect(() => { void load(); }, [load]);
   const set = (key: keyof ReturnType<typeof blank>, value: string | boolean) => setForm(previous => ({ ...previous, [key]: value }));
-  const save = async () => {
+  const save = async (retireConfirmed = false) => {
     setError('');
     const probability = form.probability === '' ? null : Number(form.probability);
     if (!form.label.trim() || !Number.isInteger(Number(form.position)) || probability !== null && (!Number.isInteger(probability) || probability < 0 || probability > 100)) return setError('Provide a label, integer position and probability from 0 to 100, or leave probability blank.');
-    if (editing && !form.active && !window.confirm('Retire this stage for all accounts? Deals will move to the chosen stage.')) return;
+    if (editing && !form.active && !retireConfirmed) { setConfirmRetire(true); return; }
     setBusy(true);
     try {
       if (editing) await api.updatePipelineStage(editing, { label: form.label.trim(), position: Number(form.position), default_probability: probability, active: form.active, ...(form.remap ? { remap_to_stage_id: Number(form.remap) } : {}) });
       else await api.createPipelineStage({ key: form.key, label: form.label.trim(), stage_class: form.stage_class, position: Number(form.position), default_probability: probability });
+      const created = !editing;
       setEditing(null); setForm(blank()); await load(); onChanged();
+      toast(created ? 'Stage created.' : 'Stage updated.', { tone: 'success' });
     } catch (error) { setError(error instanceof Error ? error.message : 'Stage save failed'); }
     finally { setBusy(false); }
   };
   return <section aria-label="Pipeline stage administration" className="crm-surface">
     <h3>Pipeline stages · all accounts</h3>
+    <ConfirmDialog
+      open={confirmRetire}
+      title="Retire this stage for all accounts?"
+      consequence="Deals will move to the chosen stage."
+      confirmLabel="Retire stage"
+      confirmVariant="danger"
+      onCancel={() => setConfirmRetire(false)}
+      onConfirm={() => { setConfirmRetire(false); void save(true); }}
+    />
     <p>Stage probability is a suggestion. Retiring a used stage requires an active replacement of the same class.</p>
     {error && <p role="alert">{error} <button onClick={() => void load()}>Retry stages</button></p>}
     <ul>{stages.map(stage => <li key={stage.id}>{stage.label} · {stage.stage_class} · position {stage.position} · {stage.active ? 'active' : 'retired'} <button onClick={() => { setEditing(stage.id); setForm({ key: stage.key, label: stage.label, stage_class: stage.stage_class, position: String(stage.position), probability: stage.default_probability == null ? '' : String(stage.default_probability), active: stage.active, remap: '' }); }}>Edit {stage.label}</button></li>)}</ul>

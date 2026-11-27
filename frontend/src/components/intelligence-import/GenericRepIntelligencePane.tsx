@@ -11,6 +11,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api';
+import { ConfirmDialog, Skeleton, TableSkeleton } from '../kit';
 import { useImportDetailLink } from './useImportDetailLink';
 import { formatDate } from '../../lib/pipelineFormat';
 import type {
@@ -138,9 +139,12 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
     return () => { active = false; };
   }, [detailId]);
 
-  const handleDelete = async () => {
+  // UX-14: delete confirms through the kit ConfirmDialog (danger).
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const handleDelete = () => { if (detail) setConfirmDelete(true); };
+  const performDelete = async () => {
+    setConfirmDelete(false);
     if (!detail) return;
-    if (!window.confirm(`Delete import "${detail.file_name}"? This removes its rows and the technology records it currently owns. Manual and other-source records are kept.`)) return;
     setDeleting(true);
     setError(null);
     try {
@@ -164,17 +168,26 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
 
   return (
     <div data-testid="rep-intel">
+      <ConfirmDialog
+        open={confirmDelete && !!detail}
+        title={detail ? `Delete import "${detail.file_name}"?` : 'Delete import?'}
+        consequence="This removes its rows and the technology records it currently owns. Manual and other-source records are kept."
+        confirmLabel="Delete import"
+        confirmVariant="danger"
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => { void performDelete(); }}
+      />
       <p style={{ color: 'var(--neutral-500)', margin: '0 0 16px', fontSize: '0.9rem' }}>
         Upload account intelligence you collected (.csv). Rows are matched to customers you can access by customer name or alias (case-insensitive); problem rows are skipped and reported while the rest import. No customers are created. Imported technologies are recorded as unverified rep observations.
       </p>
 
       {error && (
-        <div role="alert" aria-live="assertive" data-testid="rep-intel-error" style={{ padding: '10px 14px', background: 'var(--status-negative-soft)', color: 'var(--status-negative)', borderLeft: '4px solid var(--status-negative)', marginBottom: '16px', fontWeight: 500 }}>
+        <div role="alert" aria-live="assertive" data-testid="rep-intel-error" style={{ padding: '10px 14px', background: 'var(--status-negative-soft)', color: 'var(--status-negative-on-soft)', borderLeft: '4px solid var(--status-negative)', marginBottom: '16px', fontWeight: 500 }}>
           {error}
         </div>
       )}
       {notice && (
-        <div role="status" aria-live="polite" data-testid="rep-intel-notice" style={{ padding: '10px 14px', background: 'var(--status-positive-soft)', color: 'var(--status-positive)', borderLeft: '4px solid var(--status-positive)', marginBottom: '16px', fontWeight: 500 }}>
+        <div role="status" aria-live="polite" data-testid="rep-intel-notice" style={{ padding: '10px 14px', background: 'var(--status-positive-soft)', color: 'var(--status-positive-on-soft)', borderLeft: '4px solid var(--status-positive)', marginBottom: '16px', fontWeight: 500 }}>
           {notice}
         </div>
       )}
@@ -183,7 +196,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' }}>
           <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--neutral-700)' }}>CSV columns</h3>
           <button
-            role="button"
+           
             aria-label="Download template"
             data-testid="rep-intel-template"
             disabled={downloading}
@@ -229,7 +242,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
           <button
-            role="button"
+           
             aria-label="Import"
             data-testid="rep-intel-submit"
             disabled={!file || uploading}
@@ -262,7 +275,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
       <section style={cardStyle} data-testid="rep-intel-history" aria-label="Import history">
         <h3 style={{ margin: '0 0 8px', fontSize: '1rem', color: 'var(--neutral-700)' }}>Import history</h3>
         {!loaded ? (
-          <div role="status" style={{ color: 'var(--neutral-500)' }}>Loading import history…</div>
+          <div role="status" aria-label="Loading import history"><TableSkeleton columns={5} /></div>
         ) : history.length === 0 ? (
           <p data-testid="rep-intel-history-empty" style={{ margin: 0, color: 'var(--neutral-500)' }}>No imports yet.</p>
         ) : (
@@ -301,7 +314,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
                     <td style={numStyle}>{h.technologies_created + h.technologies_refreshed}</td>
                     <td style={tdStyle}>
                       <button
-                        role="button"
+                       
                         aria-label={`Open import ${h.file_name}`}
                         style={linkBtn}
                         onClick={(e) => { e.stopPropagation(); setDetailId(h.import_id); }}
@@ -317,7 +330,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
         )}
       </section>
 
-      {detailLoading && <div role="status" style={{ color: 'var(--neutral-500)' }}>Loading import detail…</div>}
+      {detailLoading && <div role="status" aria-label="Loading import detail" style={{ display: 'grid', gap: '8px', marginBottom: '16px' }}><Skeleton height={20} width="40%" /><Skeleton height={120} /></div>}
 
       {detail && (
         <div data-testid="rep-intel-detail">
@@ -329,7 +342,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
               {detail.can_manage && (
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button
-                    role="button"
+                   
                     aria-label="Download source file"
                     data-testid="rep-intel-source"
                     disabled={downloading}
@@ -339,7 +352,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
                     Download source
                   </button>
                   <button
-                    role="button"
+                   
                     aria-label="Download issue report"
                     data-testid="rep-intel-issues-download"
                     disabled={downloading}
@@ -349,7 +362,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
                     Download issue report
                   </button>
                   <button
-                    role="button"
+                   
                     aria-label="Delete import"
                     data-testid="rep-intel-delete"
                     disabled={deleting}
@@ -378,7 +391,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
                   <li key={m.customer_id} data-testid={`rep-intel-customer-${m.customer_id}`} style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid var(--neutral-100)', fontSize: '0.85rem' }}>
                     <span>{m.customer_name}</span>
                     {onOpenCustomer && (
-                      <button role="button" aria-label={`Open ${m.customer_name}`} style={linkBtn} onClick={() => onOpenCustomer(m.customer_name)}>
+                      <button aria-label={`Open ${m.customer_name}`} style={linkBtn} onClick={() => onOpenCustomer(m.customer_name)}>
                         open →
                       </button>
                     )}

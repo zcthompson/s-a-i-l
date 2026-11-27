@@ -244,7 +244,7 @@ export const CustomerProjections: React.FC<CustomerProjectionsProps> = ({
         <strong>Error:</strong> {error}
         <br />
         <button
-          role="button"
+         
           aria-label="Retry loading projections"
           onClick={loadProjection}
           style={{ marginTop: '10px', padding: '6px 12px', background: 'var(--status-negative)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer' }}
@@ -269,7 +269,7 @@ export const CustomerProjections: React.FC<CustomerProjectionsProps> = ({
           <div style={{ display: 'flex', gap: '8px' }}>
             {projection && (
               <button
-                role="button"
+               
                 aria-label="Clear projection"
                 onClick={handleClear}
                 style={{ padding: '8px 16px', background: 'var(--status-negative)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}
@@ -278,7 +278,7 @@ export const CustomerProjections: React.FC<CustomerProjectionsProps> = ({
               </button>
             )}
             <button
-              role="button"
+             
               aria-label="Generate business impact projection"
               onClick={handleGenerate}
               disabled={generating}

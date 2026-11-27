@@ -129,7 +129,7 @@ export function BulkScore({ onBack, selectedCustomerId, selectedCustomerName, ai
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '24px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <div>
-          <button role="button" aria-label="Back to assessments" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontWeight: 600, marginBottom: '8px' }}>
+          <button aria-label="Back to assessments" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontWeight: 600, marginBottom: '8px' }}>
             {'←'} Back
           </button>
         </div>
@@ -210,15 +210,15 @@ export function BulkScore({ onBack, selectedCustomerId, selectedCustomerName, ai
               ) : (
                 <>
                   <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
-                    <button role="button" aria-label="Select all use cases" onClick={selectAll} disabled={scorable.length === 0} style={{ padding: '6px 16px', background: 'var(--brand-50)', color: 'var(--brand-700)', border: '1px solid var(--brand-500)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}>
+                    <button aria-label="Select all use cases" onClick={selectAll} disabled={scorable.length === 0} style={{ padding: '6px 16px', background: 'var(--brand-50)', color: 'var(--brand-700)', border: '1px solid var(--brand-500)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}>
                       Select All
                     </button>
                     {unscored.length > 0 && (
-                      <button role="button" aria-label="Select all unscored use cases" onClick={selectAllUnscored} style={{ padding: '6px 16px', background: 'var(--neutral-100)', color: 'var(--neutral-500)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}>
+                      <button aria-label="Select all unscored use cases" onClick={selectAllUnscored} style={{ padding: '6px 16px', background: 'var(--neutral-100)', color: 'var(--neutral-500)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}>
                         Select Unscored Only
                       </button>
                     )}
-                    <button role="button" aria-label="Deselect all use cases" onClick={deselectAll} style={{ padding: '6px 16px', background: 'var(--neutral-100)', color: 'var(--neutral-500)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}>
+                    <button aria-label="Deselect all use cases" onClick={deselectAll} style={{ padding: '6px 16px', background: 'var(--neutral-100)', color: 'var(--neutral-500)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}>
                       Deselect All
                     </button>
                     <span style={{ padding: '6px 0', fontSize: '0.85rem', color: 'var(--neutral-500)' }}>{selectedIds.size} selected</span>
@@ -307,7 +307,7 @@ export function BulkScore({ onBack, selectedCustomerId, selectedCustomerName, ai
                     </div>
                   )}
 
-                  <button role="button" aria-label="Bulk score selected use cases"
+                  <button aria-label="Bulk score selected use cases"
                     onClick={handleBulkScore}
                     disabled={!canScore || selectedIds.size === 0 || scoring}
                     style={{

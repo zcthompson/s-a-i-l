@@ -293,7 +293,7 @@ function CustomerIntelligenceConstellationInner({
               {results.slice(0, 12).map((n) => (
                 <li key={n.id} role="option" aria-selected={selectedId === n.id}>
                   <button
-                    role="button"
+                   
                     onClick={() => { setSelectedId(n.id); setHoveredId(null); }}
                     style={{ width: '100%', textAlign: 'left', padding: '6px 8px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.82rem', color: 'var(--ink)', borderRadius: '4px' }}
                   >
@@ -339,12 +339,12 @@ function CustomerIntelligenceConstellationInner({
         </div>
 
         <div style={{ display: 'flex', gap: '6px' }} role="group" aria-label="View controls">
-          <button role="button" aria-label="Reset view" onClick={() => canvasRef.current?.resetView()}
+          <button aria-label="Reset view" onClick={() => canvasRef.current?.resetView()}
             style={{ padding: '4px 12px', fontSize: '0.78rem', fontWeight: 600, background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--neutral-600)' }}>
             Reset
           </button>
           {(selectedId || hoveredId) && (
-            <button role="button" aria-label="Clear focus" onClick={() => { setSelectedId(null); setHoveredId(null); }}
+            <button aria-label="Clear focus" onClick={() => { setSelectedId(null); setHoveredId(null); }}
               style={{ padding: '4px 12px', fontSize: '0.78rem', fontWeight: 600, background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--neutral-600)' }}>
               Clear Focus
             </button>
@@ -410,7 +410,7 @@ function CustomerIntelligenceConstellationInner({
                         <div style={{ fontSize: 14, fontWeight: 500, marginTop: 2, color: MOBIUS_SURFACE.textPrimary }}>{sel.label}</div>
                       </div>
                       <button
-                        role="button"
+                       
                         aria-label="Close details"
                         onClick={() => setSelectedId(null)}
                         style={{ background: 'none', border: 'none', cursor: 'pointer', color: MOBIUS_SURFACE.textMuted, fontSize: 16, lineHeight: 1, padding: 0 }}
@@ -441,7 +441,7 @@ function CustomerIntelligenceConstellationInner({
                     </dl>
                     {selLink && onNavigate && (
                       <button
-                        role="button"
+                       
                         onClick={() => onNavigate(selLink.target)}
                         style={{ marginTop: 14, width: '100%', padding: '8px 12px', fontSize: '0.82rem', fontWeight: 600, background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer' }}
                       >
@@ -497,9 +497,9 @@ function CustomerIntelligenceConstellationInner({
         {sparse && (
           <p style={{ margin: '10px 0 0', fontSize: '0.82rem', color: 'var(--neutral-600)', background: 'var(--neutral-50)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', padding: '10px 12px' }}>
             This account has little recorded intelligence yet, so the constellation is intentionally sparse — it never invents nodes to fill space.
-            Add to it from the customer areas: <button role="button" onClick={() => onNavigate?.('technology-inventory')} style={{ padding: 0, background: 'none', border: 'none', color: 'var(--brand-700)', fontWeight: 600, cursor: 'pointer', fontSize: '0.82rem' }}>Technology Inventory</button>
-            {' · '}<button role="button" onClick={() => onNavigate?.('sales-notes')} style={{ padding: 0, background: 'none', border: 'none', color: 'var(--brand-700)', fontWeight: 600, cursor: 'pointer', fontSize: '0.82rem' }}>Sales Notes</button>
-            {' · '}<button role="button" onClick={() => onNavigate?.('use-cases')} style={{ padding: 0, background: 'none', border: 'none', color: 'var(--brand-700)', fontWeight: 600, cursor: 'pointer', fontSize: '0.82rem' }}>Use Cases</button>.
+            Add to it from the customer areas: <button onClick={() => onNavigate?.('technology-inventory')} style={{ padding: 0, background: 'none', border: 'none', color: 'var(--brand-700)', fontWeight: 600, cursor: 'pointer', fontSize: '0.82rem' }}>Technology Inventory</button>
+            {' · '}<button onClick={() => onNavigate?.('sales-notes')} style={{ padding: 0, background: 'none', border: 'none', color: 'var(--brand-700)', fontWeight: 600, cursor: 'pointer', fontSize: '0.82rem' }}>Sales Notes</button>
+            {' · '}<button onClick={() => onNavigate?.('use-cases')} style={{ padding: 0, background: 'none', border: 'none', color: 'var(--brand-700)', fontWeight: 600, cursor: 'pointer', fontSize: '0.82rem' }}>Use Cases</button>.
           </p>
         )}
       </div>

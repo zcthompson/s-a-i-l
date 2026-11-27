@@ -140,7 +140,7 @@ export function CustomerOwnership({ onOpenCustomer }: CustomerOwnershipProps) {
                         {item.name}
                         {onOpenCustomer && (
                           <button
-                            role="button"
+                           
                             aria-label={`Open ${item.name}`}
                             onClick={() => onOpenCustomer(item.name)}
                             style={{ marginLeft: '8px', background: 'none', border: 'none', color: 'var(--brand-700)', cursor: 'pointer', fontSize: '0.8rem', textDecoration: 'underline' }}
@@ -168,7 +168,7 @@ export function CustomerOwnership({ onOpenCustomer }: CustomerOwnershipProps) {
                     </td>
                     <td style={{ ...cellStyle, textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <button
-                        role="button"
+                       
                         aria-label={`Resolve ownership for ${item.name}`}
                         onClick={() => void resolve(item)}
                         disabled={!choice[item.customer_id] || busy === item.customer_id}

@@ -104,7 +104,7 @@ function OpportunityCard({ op, customerId, onExplore, canPromote, allowDeals, on
         )}
         {onExplore && (
           <button
-            role="button"
+           
             aria-label={`Explore opportunity ${op.title}`}
             onClick={onExplore}
             style={{ padding: '4px 12px', margin: 0, background: 'var(--neutral-0)', color: 'var(--brand-700)', border: '1px solid var(--brand-500)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 600 }}
@@ -156,7 +156,7 @@ export function OpportunitiesPanel({ customerId, onExplore, userRole, allowDeals
         </h3>
         {onExplore && (
           <button
-            role="button"
+           
             aria-label="Generate a persona-driven sales evaluation for this customer"
             onClick={onExplore}
             style={{ padding: '8px 16px', margin: 0, background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}

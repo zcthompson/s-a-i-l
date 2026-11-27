@@ -2,7 +2,10 @@ import { ActionButton } from '../components/ActionButton';
 import { SectionIcon } from '../components/SectionIcon';
 import { useDialogFocus } from '../lib/useDialogFocus';
 import { useRef } from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import type { ReactNode } from 'react';
+import { ConfirmDialog, TableSkeleton, toast } from '../components/kit';
+import { EmptyState, SegmentedNav } from '../components/workspacePrimitives';
 import { createPortal } from 'react-dom';
 import { api } from '../lib/api';
 import { getAuthUsername } from '../lib/auth';
@@ -19,6 +22,38 @@ interface AdminPageProps {
   // stale tab stuck (sidebar All Users -> Pending did nothing). The parent
   // view is the single source of truth; the in-page tabs drive it back.
   activeView?: AdminView;
+}
+
+/** UX-46: wide admin tables scroll inside their own container (never the
+ *  page); an edge fade marks the side that still has hidden columns. */
+export function TableScrollFrame({ children, label }: { children: ReactNode; label: string }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: false, end: false });
+  const measure = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setEdges({ start: el.scrollLeft > 1, end: max > 1 && el.scrollLeft < max - 1 });
+  }, []);
+  useEffect(() => {
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [measure]);
+  const fade = (side: 'left' | 'right') => ({
+    position: 'absolute' as const, top: 0, bottom: 0, [side]: 0, width: 24, pointerEvents: 'none' as const, zIndex: 3,
+    background: `linear-gradient(to ${side === 'left' ? 'right' : 'left'}, var(--surface-card), transparent)`,
+  });
+  return (
+    <div data-ui="admin-table-frame" style={{ position: 'relative', minWidth: 0, maxWidth: '100%' }}>
+      <div ref={scroller} data-ui="admin-table-scroll" role="region" aria-label={label} tabIndex={0} onScroll={measure}
+        style={{ overflowX: 'auto', overflowY: 'visible', minWidth: 0, maxWidth: '100%', overscrollBehaviorX: 'contain' }}>
+        {children}
+      </div>
+      {edges.start && <div aria-hidden="true" data-ui="admin-table-fade-start" style={fade('left')} />}
+      {edges.end && <div aria-hidden="true" data-ui="admin-table-fade-end" style={fade('right')} />}
+    </div>
+  );
 }
 
 const ROLE_STYLES: Record<string, { bg: string; color: string; label: string }> = {
@@ -186,11 +221,17 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
     }
   };
 
-  const handleSetActive = async (user: UserResponse, active: boolean) => {
+  // UX-14: activate/deactivate/delete confirm through the kit ConfirmDialog.
+  const [pendingConfirm, setPendingConfirm] = useState<
+    | { kind: 'active'; user: UserResponse; active: boolean }
+    | { kind: 'delete'; user: UserResponse }
+    | null
+  >(null);
+  const handleSetActive = (user: UserResponse, active: boolean) => setPendingConfirm({ kind: 'active', user, active });
+  const handleDelete = (user: UserResponse) => setPendingConfirm({ kind: 'delete', user });
+
+  const performSetActive = async (user: UserResponse, active: boolean) => {
     const verb = active ? 'activate' : 'deactivate';
-    if (!window.confirm(`${active ? 'Activate' : 'Deactivate'} account "${user.username}"?`)) {
-      return;
-    }
     setActionLoading(`${verb}-${user.id}`);
     setError(null);
     try {
@@ -200,6 +241,7 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
         await api.deactivateUser(user.id);
       }
       await loadUsers();
+      toast(`Account "${user.username}" ${active ? 'activated' : 'deactivated'}.`, { tone: 'success' });
     } catch (err: any) {
       setError(err.message || 'Action failed');
     } finally {
@@ -207,15 +249,13 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
     }
   };
 
-  const handleDelete = async (user: UserResponse) => {
-    if (!window.confirm(`Delete user "${user.username}"? This removes the account and its customer access.`)) {
-      return;
-    }
+  const performDelete = async (user: UserResponse) => {
     setActionLoading(`delete-${user.id}`);
     setError(null);
     try {
       await api.deleteUser(user.id);
       await loadUsers();
+      toast(`User "${user.username}" deleted.`, { tone: 'success' });
     } catch (err: any) {
       setError(err.message || 'Delete failed');
     } finally {
@@ -283,16 +323,6 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
     return matchesSearch;
   });
 
-  const tabButtonStyle = (active: boolean): React.CSSProperties => ({
-    padding: '10px 20px',
-    background: active ? 'var(--brand-500)' : 'var(--neutral-100)',
-    color: active ? 'var(--neutral-0)' : 'var(--neutral-500)',
-    border: 'none',
-    borderRadius: 'var(--radius)',
-    cursor: 'pointer',
-    fontSize: '0.9rem',
-    fontWeight: 600,
-  });
 
 
   const modalOverlayStyle: React.CSSProperties = {
@@ -317,59 +347,54 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
   };
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto' }}>
+    <div style={{ padding: 'clamp(10px, 3vw, 24px)', maxWidth: '1400px', minWidth: 0, margin: '0 auto', boxSizing: 'border-box' }}>
       <div style={{ marginBottom: '24px' }}>
         <h1 style={{ margin: '0 0 4px 0', fontSize: '1.8rem', color: 'var(--ink)' }}><SectionIcon name="🛡️" /> Admin Dashboard</h1>
-        <p style={{ margin: 0, color: 'var(--neutral-500)', fontSize: '0.95rem' }}>Manage users, roles, and account status</p>
+        <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--text-16)' }}>Manage users, roles, and account status</p>
       </div>
 
       {/* View Tabs — drive the parent view (?view= param is the single
           source of truth), so sidebar nav, in-page tabs, refresh, and
           back/forward all agree on the active tab. */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '24px' }}>
-        <button role="button" aria-label="Switch to Pending Approvals tab"
-          onClick={() => onNavigate?.('admin-pending')}
-          style={tabButtonStyle(activeView === 'pending')}
-        >
-          Pending Approvals ({pendingUsers.length})
-        </button>
-        <button role="button" aria-label="Switch to All Users tab"
-          onClick={() => onNavigate?.('admin-users')}
-          style={tabButtonStyle(activeView === 'all-users')}
-        >
-          All Users ({allUsers.length})
-        </button>
-      </div>
+      <SegmentedNav
+        variant="primary"
+        ariaLabel="User administration views"
+        items={[
+          { id: 'pending', label: `Pending Approvals (${pendingUsers.length})` },
+          { id: 'all-users', label: `All Users (${allUsers.length})` },
+        ]}
+        activeId={activeView}
+        onChange={(id) => { if (id !== activeView) onNavigate?.(id === 'pending' ? 'admin-pending' : 'admin-users'); }}
+      />
 
       {loading ? (
-        <div role="status" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading users…</div>
+        <div role="status" aria-live="polite" aria-label="Loading users" style={{ marginBottom: '16px' }}><TableSkeleton columns={7} /></div>
       ) : error ? (
         <div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', marginBottom: '16px' }}>
-          <span aria-hidden="true">⚠️ </span><span style={{ color: 'var(--status-negative)', fontWeight: 500 }}>{error}</span>
-          <button role="button" aria-label="Retry loading users" onClick={loadUsers} style={{ marginLeft: '16px', background: 'var(--neutral-0)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', cursor: 'pointer' }}>Retry</button>
+          <span aria-hidden="true">⚠️ </span><span style={{ color: 'var(--status-negative-on-soft)', fontWeight: 500 }}>{error}</span>
+          <button aria-label="Retry loading users" onClick={loadUsers} style={{ marginLeft: '16px', background: 'var(--neutral-0)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', cursor: 'pointer' }}>Retry</button>
         </div>
       ) : null}
       {success && (
-        <div role="status" aria-live="polite" style={{ padding: '10px 14px', background: 'var(--status-positive-soft)', color: 'var(--status-positive)', borderLeft: '4px solid var(--status-positive)', marginBottom: '16px', fontWeight: 500 }}>
+        <div role="status" aria-live="polite" style={{ padding: '10px 14px', background: 'var(--status-positive-soft)', color: 'var(--status-positive-on-soft)', borderLeft: '4px solid var(--status-positive)', marginBottom: '16px', fontWeight: 500 }}>
           {success}
         </div>
       )}
 
       {/* Pending Approvals View */}
       {activeView === 'pending' && (
-        <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', border: '1px solid var(--divider)', overflow: 'hidden' }}>
+        <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', border: '1px solid var(--divider)', overflow: 'hidden', minWidth: 0 }}>
           <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--divider)' }}>
             <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--neutral-700)' }}>
               Pending User Approvals
             </h3>
           </div>
           {pendingFiltered.length === 0 ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>
-              <p style={{ margin: 0, fontSize: '1rem' }}>No pending users</p>
-              <p style={{ margin: '8px 0 0 0', fontSize: '0.85rem' }}>All registrations have been processed</p>
+            <div style={{ padding: '16px' }}>
+              <EmptyState title="No pending users" explanation="All registrations have been processed." actionLabel="View all users" onAction={() => onNavigate?.('admin-users')} />
             </div>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
+            <TableScrollFrame label="Pending user approvals">
             <table style={{ width: '100%', minWidth: '1130px', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid var(--divider)' }}>
@@ -440,7 +465,7 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
                 })}
               </tbody>
             </table>
-            </div>
+            </TableScrollFrame>
           )}
         </div>
       )}
@@ -479,25 +504,25 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
               <option value="ps_admin">PS Admin</option>
             </select>
             {(searchTerm || statusFilter !== 'all' || roleFilter !== 'all') && (
-              <ActionButton variant="quiet" role="button" aria-label="Clear filters"
+              <ActionButton variant="quiet" aria-label="Clear filters"
                 onClick={() => { setSearchTerm(''); setStatusFilter('all'); setRoleFilter('all'); }}
               >
                 Clear
               </ActionButton>
             )}
-            <ActionButton variant="primary" role="button" aria-label="Add user" onClick={openCreate}>
+            <ActionButton variant="primary" aria-label="Add user" onClick={openCreate}>
               + Add User
             </ActionButton>
           </div>
 
           {/* User Table */}
-          <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', border: '1px solid var(--divider)', overflow: 'hidden' }}>
+          <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', border: '1px solid var(--divider)', overflow: 'hidden', minWidth: 0 }}>
             {filteredAllUsers.length === 0 ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>
-                <p style={{ margin: 0, fontSize: '1rem' }}>No users found</p>
+              <div style={{ padding: '16px' }}>
+                <EmptyState title="No users found" explanation="No user matches the current search and filters." actionLabel="Clear filters" onAction={() => { setSearchTerm(''); setStatusFilter('all'); setRoleFilter('all'); }} />
               </div>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
+              <TableScrollFrame label="All users">
                 <table style={{ width: '100%', minWidth: '900px', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr style={{ borderBottom: '2px solid var(--divider)' }}>
@@ -567,7 +592,7 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScrollFrame>
             )}
           </div>
         </div>
@@ -633,12 +658,12 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
               <option value="auditor">Auditor</option>
             </select>
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <ActionButton variant="quiet" role="button" aria-label="Cancel edit"
+              <ActionButton variant="quiet" aria-label="Cancel edit"
                 disabled={actionLoading !== null} onClick={() => setEditingUser(null)}
               >
                 Cancel
               </ActionButton>
-              <ActionButton variant="primary" busy={actionLoading === `edit-${editingUser.id}`} role="button" aria-label="Save changes"
+              <ActionButton variant="primary" busy={actionLoading === `edit-${editingUser.id}`} aria-label="Save changes"
                 onClick={saveEdit}
                 disabled={actionLoading === `edit-${editingUser.id}`}
               >
@@ -654,7 +679,7 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
         <div data-ui="admin-dialog" ref={dialogRef} tabIndex={-1} style={modalOverlayStyle} role="dialog" aria-modal="true" aria-label="Add user">
           <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '24px', width: '460px', maxWidth: '90vw', maxHeight: '90vh', overflowY: 'auto', boxShadow: 'var(--shadow-raised)' }}>
             <h3 style={{ margin: '0 0 16px', fontSize: '1.1rem', color: 'var(--ink)' }}><SectionIcon name="👥" /> Add User</h3>
-            {createError && <div role="alert" style={{ padding: '10px 12px', marginBottom: '12px', color: 'var(--status-negative)', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)' }}>{createError}</div>}
+            {createError && <div role="alert" style={{ padding: '10px 12px', marginBottom: '12px', color: 'var(--status-negative-on-soft)', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)' }}>{createError}</div>}
             <label htmlFor="create-username" style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--neutral-700)' }}>Username</label>
             <input id="create-username" aria-label="New user username" value={createUsername} onChange={e => setCreateUsername(e.target.value)} style={modalInputStyle} />
             <label htmlFor="create-display-name" style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--neutral-700)' }}>Display Name</label>
@@ -703,12 +728,12 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
               style={modalInputStyle}
             />
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <ActionButton variant="quiet" role="button" aria-label="Cancel password reset"
+              <ActionButton variant="quiet" aria-label="Cancel password reset"
                 disabled={actionLoading !== null} onClick={() => setResetUser(null)}
               >
                 Cancel
               </ActionButton>
-              <ActionButton variant="primary" busy={actionLoading === `reset-${resetUser.id}`} role="button" aria-label="Confirm password reset"
+              <ActionButton variant="primary" busy={actionLoading === `reset-${resetUser.id}`} aria-label="Confirm password reset"
                 onClick={saveReset}
                 disabled={!newPassword || actionLoading === `reset-${resetUser.id}`}
               >
@@ -719,6 +744,27 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
         </div>,
         document.body
       )}
+      <ConfirmDialog
+        open={pendingConfirm !== null}
+        title={pendingConfirm?.kind === 'delete'
+          ? `Delete user "${pendingConfirm.user.username}"?`
+          : pendingConfirm ? `${pendingConfirm.active ? 'Activate' : 'Deactivate'} account "${pendingConfirm.user.username}"?` : ''}
+        consequence={pendingConfirm?.kind === 'delete'
+          ? 'This removes the account and its customer access.'
+          : pendingConfirm?.kind === 'active' && !pendingConfirm.active
+            ? 'The user will no longer be able to sign in until the account is activated again.'
+            : 'The user will be able to sign in.'}
+        confirmLabel={pendingConfirm?.kind === 'delete' ? 'Delete user' : pendingConfirm?.kind === 'active' && pendingConfirm.active ? 'Activate' : 'Deactivate'}
+        confirmVariant={pendingConfirm?.kind === 'active' && pendingConfirm.active ? 'primary' : 'danger'}
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={() => {
+          const action = pendingConfirm;
+          setPendingConfirm(null);
+          if (!action) return;
+          if (action.kind === 'delete') void performDelete(action.user);
+          else void performSetActive(action.user, action.active);
+        }}
+      />
     </div>
   );
 }

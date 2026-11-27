@@ -200,7 +200,7 @@ export const CustomerTeam: React.FC<CustomerTeamProps> = ({ customerName, custom
         </div>
         {isAdmin && (
           <button
-            role="button"
+           
             aria-label="Add a user to the customer team"
             onClick={() => setShowAddModal(true)}
             style={styles.addButton}
@@ -215,7 +215,7 @@ export const CustomerTeam: React.FC<CustomerTeamProps> = ({ customerName, custom
         <div style={styles.error}>
           <p style={{ fontSize: '0.875rem' }}>{error}</p>
           <button
-            role="button"
+           
             aria-label="Retry loading users"
             onClick={() => loadUsers()}
             style={styles.retryButton}
@@ -262,7 +262,7 @@ export const CustomerTeam: React.FC<CustomerTeamProps> = ({ customerName, custom
                       />
                       {user.role !== 'owner' && (
                         <button
-                          role="button"
+                         
                           aria-label={`Remove ${user.username}`}
                           onClick={() => handleRemoveUser(user)}
                           style={{ color: 'var(--status-negative)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.875rem' }}
@@ -334,7 +334,7 @@ export const CustomerTeam: React.FC<CustomerTeamProps> = ({ customerName, custom
 
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
               <button
-                role="button"
+               
                 aria-label="Cancel adding user"
                 onClick={() => setShowAddModal(false)}
                 style={{ padding: '0.5rem 1rem', color: 'var(--neutral-700)', border: 'none', background: 'none', cursor: 'pointer' }}
@@ -342,7 +342,7 @@ export const CustomerTeam: React.FC<CustomerTeamProps> = ({ customerName, custom
                 Cancel
               </button>
               <button
-                role="button"
+               
                 aria-label="Add user to the team"
                 onClick={handleAddUser}
                 style={{ ...styles.addButton, borderRadius: 'var(--radius-sm)' }}

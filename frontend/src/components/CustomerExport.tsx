@@ -88,7 +88,7 @@ export function CustomerExport({ customer, useCases, onBack }: CustomerExportPro
     <div style={{ maxWidth: '600px', margin: '0 auto', padding: '24px' }}>
       {/* Back button */}
       <div style={{ marginBottom: '16px' }}>
-        <ActionButton variant="quiet" role="button" aria-label="Back to customer dashboard"
+        <ActionButton variant="quiet" aria-label="Back to customer dashboard"
           onClick={onBack}
         >
           ← Back to {customer.name}

@@ -269,7 +269,7 @@ export function ActionMenu({ label, items, variant = 'ghost', ariaLabel, title, 
     <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
       <button
         ref={triggerRef}
-        role="button"
+       
         aria-label={ariaLabel || `Open ${label} menu`}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -397,7 +397,7 @@ export function SummaryCard({ label, value, sub, tone = 'neutral', onCardClick, 
   if (onCardClick) {
     return (
       <button
-        role="button"
+       
         data-ui="summary-action"
         aria-label={`${label}: ${typeof value === 'string' || typeof value === 'number' ? value : 'details'} — open details`}
         onClick={onCardClick}
@@ -445,7 +445,7 @@ export function EmptyState({ title, explanation, actionLabel, onAction, actionDi
       <p style={{ margin: '0 auto', maxWidth: '420px', color: 'var(--neutral-500)', fontSize: '0.85rem', lineHeight: 1.5 }}>{explanation}</p>
       {actionLabel && onAction && (
         <button
-          role="button"
+         
           aria-label={actionLabel}
           disabled={actionDisabled}
           onClick={onAction}
