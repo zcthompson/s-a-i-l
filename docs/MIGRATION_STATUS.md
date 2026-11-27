@@ -7,6 +7,12 @@
   unpushed (push only on owner authorization). Plan of record:
   `docs/UX_PLAN.md` — read its §5 waves, §6 validation log, §8 owner
   decisions.
+- **Archive cleanup (2026-11-27):** the predecessor source archive and the
+  repo-local private migration workspace are gone from this workspace —
+  the workspace (handoff notes, name lists, scan outputs) is archived
+  outside the repository on the owner's machine. Local history was
+  rewritten to reword one commit message that named the predecessor's
+  internal codename — the next push of this branch must be a force-push.
 - **Next action:** W4 (architecture parity + polish) with LOW-effort
   workers (owner directive 2026-11-26: low effort only for Claude/Codex —
   see the DELEGATION POLICY line below and AGENTS.md). Ruled W4 scope
@@ -48,8 +54,8 @@
   keeps architecture decisions, reviews the actual worker diffs, and runs
   primary validation (full suites + live-browser acceptance); workers get
   bounded briefs with explicit file ownership (no overlap), acceptance
-  criteria, and privacy limits (never open `.private-migration/`,
-  `s-i-l-t.tar`, `.env`, `.denylist`, `data/`, `sail.db`); commits are
+  criteria, and privacy limits (never open the private migration
+  material, `.env`, `.denylist`, `data/`, or `sail.db`); commits are
   human-voiced, no co-author trailers; browser work is text-first (the
   local model has no vision — use DOM/computed styles, screenshots are
   user evidence only); real `mousedown` dispatch is required to test
@@ -68,9 +74,9 @@
   default`/long-block scan) before committing and repaired the first
   complete copy of each file. Keep that check in every wave.
 
-Restart point tag: `w2-complete-2026-11-27` (local). Read
-`AGENTS.md` first. Private working notes live in the ignored
-`.private-migration/HANDOFF.md`.
+Restart point tag: `w3-complete-2026-11-27` (local). Read
+`AGENTS.md` first. Private working notes from the migration are
+archived outside the repository on the owner's machine.
 
 **UX phase (2026-11-26):** end-to-end analysis + professional-interface
 redesign planning complete — see `docs/UX_PLAN.md` (three independent
@@ -297,5 +303,6 @@ deliberately NOT started in W2; API-only features UX-47…49 — W4 scope).
 
 ## Remaining (priority order)
 1. Owner's final human review pass (agent review above states its coverage
-   and limits; private name lists remain in `.private-migration/`).
+   and limits; private name lists and scan outputs are archived outside
+   the repository on the owner's machine).
 2. Push only when the user authorizes it (local is ahead of origin).

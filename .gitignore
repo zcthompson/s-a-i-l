@@ -4,7 +4,6 @@
 *.tgz
 *.zip
 /.private-migration/
-/s-i-l-t/
 
 # Secrets and local configuration (examples must contain placeholders only)
 .env

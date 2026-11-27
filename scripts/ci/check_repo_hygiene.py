@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FORBIDDEN_DIRS = re.compile(
     r"(^|/)(\.hermes|\.claude|\.codex|\.cursor|\.aider[^/]*|\.continue|\.windsurf|"
     r"\.roo|\.cline|\.gemini|\.qwen|\.agents?|\.ai|\.private-migration|local-import|"
-    r"uploads|logs|node_modules|\.venv|venv|s-i-l-t)/"
+    r"uploads|logs|node_modules|\.venv|venv)/"
 )
 FORBIDDEN_FILES = re.compile(
     r"(^|/)(\.env(\.[^/]*)?|[^/]*\.(pem|key|p12|pfx|db|db-[a-z]+|sqlite3?|dump|sql\.gz|"
