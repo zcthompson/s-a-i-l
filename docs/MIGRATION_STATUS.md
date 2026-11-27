@@ -6,22 +6,23 @@
   navigation, IA) complete. Working tree clean, unpushed (push only on
   owner authorization). Plan of record: `docs/UX_PLAN.md` — read its §5
   waves, §6 validation log, §8 owner decisions.
-- **Next action:** W3 (states & a11y) with LOW-effort workers (owner
-  directive 2026-11-26: low effort only for Claude/Codex — see the
-  DELEGATION POLICY line below and AGENTS.md). W3 scope is in
-  `docs/UX_PLAN.md` §5: loading/empty/error/success contracts applied
-  screen by screen (UX-18 toast/skeleton contracts now exist in the kit),
-  contrast fixes, dialog keyboard lifecycle, the login overhaul (W0 left
-  the login labels/autocomplete + weak bootstrap password threads here),
-  mobile overflow table items.
-- **Owner decisions still open:** `docs/UX_PLAN.md` §8 items 4–5 —
-  orphaned global views (UX-20; W2 deliberately shipped WITHOUT it — the
-  eight URL-only views still render; if the ruling is "surface the four
-  portfolio-grade ones as a Portfolio Analytics nav group and remove the
-  four that duplicate in-customer features," it is a small W3 follow-up)
-  and which API-only features (UX-47…49: score governance, Jira, team
-  ops, tech dependency CRUD + admin project settings) to surface vs
-  deprecate (W4 scope).
+- **Next action:** the W2 UX-20 follow-up slice (Portfolio Analytics nav
+  group + removing the four duplicate URL-only views) is the first
+  post-W2 work per the 2026-11-27 ruling; then W3 (states & a11y) with
+  LOW-effort workers (owner directive 2026-11-26: low effort only for
+  Claude/Codex — see the DELEGATION POLICY line below and AGENTS.md).
+  W3 scope is in `docs/UX_PLAN.md` §5: loading/empty/error/success
+  contracts applied screen by screen (UX-18 toast/skeleton contracts now
+  exist in the kit), contrast fixes, dialog keyboard lifecycle, the login
+  overhaul (W0 left the login labels/autocomplete + weak bootstrap
+  password threads here), mobile overflow table items.
+- **Owner decisions:** all §8 items RESOLVED 2026-11-27. Items 4–5
+  (orphaned views, API-only features) were ruled after W2 shipped:
+  UX-20 = surface the four portfolio-grade views as a "Portfolio
+  Analytics" nav group + remove the four in-customer duplicates
+  (W2 follow-up slice); UX-47…49 = surface score governance only,
+  hide/deprecate Jira / team-ops / admin project config / tech
+  dependency CRUD in W4.
 - **Live dev environment (if still running after the Hermes update):**
   uvicorn on 127.0.0.1:8097 (`SERVE_FRONTEND=1`, SQLite `./sail.db` with
   the full multi-user demo seed — 33 users, 32 ownership junctions; admin

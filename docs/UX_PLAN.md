@@ -356,10 +356,15 @@ test + a live-browser pass on the touched surfaces):
 - **W3 — States & a11y.** Loading/empty/error/success contracts applied
   screen by screen, contrast fixes, dialog keyboard lifecycle, login
   overhaul, mobile overflow table items.
-- **W4 — Architecture parity + polish.** Owner-decided surface/deprecate
-  work (UX-47…UX-50), bundle split (UX-29), the icon-set replacement of
-  the emoji (deferred from W2 per owner ruling 2026-11-26), compact-mode
-  zoom removal once paddings are tokenized, P2 batch.
+- **W4 — Architecture parity + polish.** Ruled scope (owner 2026-11-27):
+  surface score governance (review/approve-reject scores + dimension
+  config); hide/deprecate Jira ticket creation + its config section,
+  team-ops actions (membership grants, ownership transfer), admin project
+  config (app name, maintenance mode, category CRUD) and tech dependency
+  CRUD (UX-47…UX-50 per the §8 ruling); bundle split (UX-29), the
+  icon-set replacement of the emoji (deferred from W2 per owner ruling
+  2026-11-26), compact-mode zoom removal once paddings are tokenized, P2
+  batch.
 
 Waves W0–W1 are prerequisites for the visual redesign; W2/W3 can interleave
 per-screen once the kit exists. Delegation per `AGENTS.md` (Claude
@@ -429,14 +434,24 @@ primary validation.
 3. **Icons** — RESOLVED 2026-11-26 (owner): keep the current emoji
    iconography for now; revisit later (deferred to W4 polish; the emoji
    census in §3 item 1 stays on the record for that pass).
-4. **Orphaned views (UX-20)**: add a Portfolio Analytics nav group, or
-   remove the unreachable views.
-5. **API-only features (UX-47…UX-49)**: which to surface (score governance?
-   Jira? ownership transfer?) and which to deprecate.
+4. **Orphaned views (UX-20)** — RESOLVED 2026-11-27 (owner): surface the
+   four portfolio-grade ones (Impact Matrix, Department Comparison,
+   Trends/Readiness Insights, Business Impact) as a "Portfolio Analytics"
+   nav group; remove the four that duplicate in-customer features (Bulk
+   Scoring, Templates, Score History, Export Excel). Legacy `?view=`
+   aliases redirect the removed four to their in-customer equivalents.
+5. **API-only features (UX-47…UX-49)** — RESOLVED 2026-11-27 (owner):
+   surface SCORE GOVERNANCE only (review/approve-reject scores +
+   dimension config — use-case detail + Admin). NOT surfaced (hide/
+   deprecate in W4): Jira ticket creation (drop the Jira config section
+   with it), team-ops actions (membership grants, ownership transfer),
+   admin project config (app name, maintenance mode, category CRUD) and
+   tech dependency CRUD.
 6. **Wave selection**: which wave to start (recommendation: W0 — all P0,
    ~1–2 weeks of worker time).
 
-Status: **W0 + W1 + W2 complete (2026-11-26/27).** W3–W4 open; tip updated
-after the W2 commits. Next start = W3 (states & a11y, low-effort workers)
-plus the remaining §8 rulings (orphaned views UX-20, API-only features
-UX-47…49).
+Status: **W0 + W1 + W2 complete (2026-11-26/27); all §8 owner rulings
+resolved (2026-11-27).** W3–W4 open; tip updated after the W2 commits.
+Next start = the W2 UX-20 follow-up slice (Portfolio Analytics nav group
++ removing the four duplicate URL-only views), then W3 (states & a11y,
+low-effort workers).
