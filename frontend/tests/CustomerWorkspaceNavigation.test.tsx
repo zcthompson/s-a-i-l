@@ -67,6 +67,8 @@ const { useCase, customer } = vi.hoisted(() => {
 // sales-admin pin flips it (reset in afterEach).
 const { authState } = vi.hoisted(() => ({ authState: { salesRole: null as string | null, permission: 'owner', caseCustomerId: 7 } }));
 
+const { customerMutation } = vi.hoisted(() => ({ customerMutation: { update: vi.fn(), remove: vi.fn(), deleteUseCase: vi.fn() } }));
+
 const { apiStub } = vi.hoisted(() => {
   const statsShape = {
     total_use_cases: 0,
@@ -77,6 +79,10 @@ const { apiStub } = vi.hoisted(() => {
     top_use_cases: [],
   };
   const methods: Record<string, (...args: any[]) => Promise<any>> = {
+    getWorkspaceActions: () => Promise.resolve({ customer_id: customer.id, capabilities: { use_case: true } }),
+    updateCustomer: customerMutation.update,
+    deleteCustomer: customerMutation.remove,
+    deleteUseCase: customerMutation.deleteUseCase,
     aggregateStats: () => Promise.resolve(statsShape),
     impactMatrix: () => Promise.resolve({ points: [], quadrants: {} }),
     deptComparison: () => Promise.resolve({ departments: [] }),
@@ -167,6 +173,9 @@ vi.mock('../src/components/MobiusGraphCanvas', async () => {
 });
 
 afterEach(() => {
+  customerMutation.update.mockReset();
+  customerMutation.remove.mockReset();
+  customerMutation.deleteUseCase.mockReset();
   authState.salesRole = null;
   authState.permission = 'owner';
   authState.caseCustomerId = 7;
@@ -531,3 +540,93 @@ it('embedded customer analytics and business impact preserve the workspace h1/ti
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(heading);
   expect(document.title).toBe(title);
 }, 15000);
+
+
+describe('W3 customer settings dialog contracts', () => {
+  it('portals, associates fields, traps Tab, and restores the persistent settings opener on Escape', async () => {
+    const view = render(<MemoryRouter><CustomerDashboard onNavigate={vi.fn()} selectedCustomerName="Energy Test Company" /></MemoryRouter>);
+    await screen.findByRole('button', { name: 'Customer settings' });
+    const opener = screen.getByRole('button', { name: 'Customer settings' });
+    opener.focus();
+    fireEvent.click(opener);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit Customer' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit customer' });
+    expect(view.container.contains(dialog)).toBe(false);
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(within(dialog).getByLabelText('Description').tagName).toBe('TEXTAREA');
+    expect(within(dialog).getByLabelText('Vertical').tagName).toBe('SELECT');
+    const first = within(dialog).getByRole('button', { name: 'Close' });
+    const last = within(dialog).getByRole('button', { name: 'Cancel customer settings' });
+    last.focus();
+    fireEvent.keyDown(last, { key: 'Tab' });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(last);
+    fireEvent.keyDown(last, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Edit customer' })).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('canceling removal preserves the customer and workspace', async () => {
+    render(<MemoryRouter><CustomerDashboard onNavigate={vi.fn()} selectedCustomerName="Energy Test Company" initialAction="remove" /></MemoryRouter>);
+    const dialog = await screen.findByRole('dialog', { name: 'Remove customer' });
+    expect(within(dialog).getByText(/This cannot be undone/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog', { name: 'Remove customer' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Navigate to Overview' })).toBeTruthy();
+    expect(customerMutation.remove).not.toHaveBeenCalled();
+  });
+
+  it('wires save errors to the description field', async () => {
+    customerMutation.update.mockRejectedValue(new Error('Unable to save customer'));
+    render(<MemoryRouter><CustomerDashboard onNavigate={vi.fn()} selectedCustomerName="Energy Test Company" initialAction="edit" /></MemoryRouter>);
+    const dialog = await screen.findByRole('dialog', { name: 'Edit customer' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save customer settings' }));
+    await within(dialog).findByText('Unable to save customer');
+    const field = within(dialog).getByLabelText('Description');
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toBe('Unable to save customer');
+  });
+
+  it('removes the customer only after explicit confirmation', async () => {
+    customerMutation.remove.mockResolvedValue(undefined);
+    const onNavigate = vi.fn();
+    render(<MemoryRouter><CustomerDashboard onNavigate={onNavigate} selectedCustomerName="Energy Test Company" initialAction="remove" /></MemoryRouter>);
+    const dialog = await screen.findByRole('dialog', { name: 'Remove customer' });
+    expect(customerMutation.remove).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm remove' }));
+    await screen.findByText('Customer removed.');
+    expect(customerMutation.remove).toHaveBeenCalledWith('Energy Test Company');
+    expect(onNavigate).toHaveBeenCalledWith('customers');
+  });
+
+  it('keeps use cases on cancel and deletes only on confirmation', async () => {
+    customerMutation.deleteUseCase.mockResolvedValue(undefined);
+    render(<MemoryRouter initialEntries={['/?area=use-cases']}><CustomerDashboard onNavigate={vi.fn()} selectedCustomerName="Energy Test Company" /></MemoryRouter>);
+    const openDelete = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: `Actions for use case ${useCase.title}` }));
+      fireEvent.click(screen.getByRole('menuitem', { name: `Delete use case ${useCase.title}` }));
+      return screen.findByRole('dialog', { name: 'Delete use case?' });
+    };
+    let dialog = await openDelete();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(customerMutation.deleteUseCase).not.toHaveBeenCalled();
+    dialog = await openDelete();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete use case' }));
+    await screen.findByText('Use case deleted.');
+    expect(customerMutation.deleteUseCase).toHaveBeenCalledWith(useCase.id);
+  });
+
+  it('shows a static scroll affordance when tab rails overflow', async () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    const content = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(800);
+    try {
+      render(<MemoryRouter><CustomerDashboard onNavigate={vi.fn()} selectedCustomerName="Energy Test Company" /></MemoryRouter>);
+      expect(await screen.findByText(/Swipe to see more sections/)).toBeTruthy();
+      const rail = screen.getByRole('tablist', { name: 'Customer areas' });
+      expect(rail.style.overflowX).toBe('auto');
+      fireEvent.keyDown(within(rail).getByRole('tab', { selected: true }), { key: 'ArrowRight' });
+      expect(within(rail).getByRole('tab', { selected: true }).textContent).toBe('Relationships');
+    } finally { width.mockRestore(); content.mockRestore(); }
+  });
+});

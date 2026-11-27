@@ -1,3 +1,5 @@
+import { Banner, ConfirmDialog, TableSkeleton, toast } from './kit';
+import { EmptyState } from './workspacePrimitives';
 import { ActionButton } from './ActionButton';
 import { SectionIcon } from './SectionIcon';
 import { useAccountListState } from '../lib/useAccountListState';
@@ -12,7 +14,7 @@ import { SavedViewsMenu } from './SavedViewsMenu';
  * The dashboard supplies section write permissions; backend policy remains
  * authoritative for all mutations and version conflicts.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, getAuthUsername } from '../lib/api';
 import { localInputToUtcIso, renderDue } from '../lib/engagement';
 import type { Task } from '../types/engagement';
@@ -53,7 +55,8 @@ export function TasksPanel({ customerId, userRole, assigneeHints, assignees = []
   const [saveError, setSaveError] = useState<string | null>(null);
   const [reassignId, setReassignId] = useState<number | null>(null);
   const [reassignTo, setReassignTo] = useState('');
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
+  const [taskToReload, setTaskToReload] = useState<Task | null>(null);
 
   const canEdit = (allowCreate ?? true) && userRole !== 'auditor' && userRole !== 'none';
   void assigneeHints; // Legacy callers may supply hints; never treat a display name as a username.
@@ -82,6 +85,8 @@ export function TasksPanel({ customerId, userRole, assigneeHints, assignees = []
     setTasks([]);
     setFormOpen(false);
     setReassignId(null);
+    setTaskToDelete(null);
+    setTaskToReload(null);
     setError(null);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,6 +116,7 @@ export function TasksPanel({ customerId, userRole, assigneeHints, assignees = []
       };
       if (editingTask) await api.updateTask(editingTask.id, { ...payload, expected_version: editingTask.version });
       else await api.createTask(customerId, payload);
+      toast(editingTask ? 'Task saved.' : 'Task created.', { tone: 'success' });
       setEditingTask(null);
       setFormOpen(false);
       setForm(emptyForm());
@@ -129,6 +135,7 @@ export function TasksPanel({ customerId, userRole, assigneeHints, assignees = []
     setError(null);
     try {
       await api.updateTask(t.id, { expected_version: t.version, ...patch });
+      toast(patch.assignee ? 'Task reassigned.' : 'Task status updated.', { tone: 'success' });
       setReassignId(null);
       setReassignTo('');
       await load();
@@ -139,10 +146,11 @@ export function TasksPanel({ customerId, userRole, assigneeHints, assignees = []
   };
 
   const doDelete = async (t: Task) => {
-    setConfirmDeleteId(null);
+    setTaskToDelete(null);
     setError(null);
     try {
       await api.deleteTask(t.id, t.version);
+      toast('Task deleted.', { tone: 'success' });
       await load();
     } catch (e: any) {
       setError(e?.message || 'Failed to delete task');
@@ -150,9 +158,30 @@ export function TasksPanel({ customerId, userRole, assigneeHints, assignees = []
     }
   };
 
+  const reloadTask = async (task: Task) => {
+    setTaskToReload(null);
+    try {
+      const row = await api.getTask(task.id);
+      setEditingTask(row);
+      setForm({ title: row.title, detail: row.detail ?? '', assignee: row.assignee ?? '', due_at: row.due_at?.slice(0, 16) ?? '', due_date: row.due_date ?? '' });
+      setEditConflict(false);
+      setSaveError(null);
+    } catch {
+      setSaveError('Task could not be reloaded. Retry or cancel editing.');
+    }
+  };
+
+  const openNew = useCallback(() => {
+    setEditConflict(false);
+    setEditingTask(null);
+    setForm(emptyForm());
+    setSaveError(null);
+    setFormOpen(true);
+  }, []);
+
   useEffect(() => {
-    if (createRequest && canEdit) { setEditConflict(false); setEditingTask(null); setForm(emptyForm()); setSaveError(null); setFormOpen(true); }
-  }, [createRequest, canEdit]);
+    if (createRequest && canEdit) openNew();
+  }, [createRequest, canEdit, openNew]);
 
   return (
     <div data-testid="tasks-panel">
@@ -169,16 +198,24 @@ export function TasksPanel({ customerId, userRole, assigneeHints, assignees = []
           </div>
         </div>
         {canEdit && (
-          <ActionButton variant="primary" icon={<SectionIcon name="➕" size={16} />} aria-label="Add task" onClick={() => { setEditConflict(false); setEditingTask(null); setForm(emptyForm()); setSaveError(null); setFormOpen(true); }}>
+          <ActionButton variant="primary" icon={<SectionIcon name="➕" size={16} />} aria-label="Add task" onClick={openNew}>
               Add Task
             </ActionButton>
         )}
       </div>
 
       {error && (
-        <div role="alert" style={{ padding: '10px 14px', background: 'rgba(220,53,69,0.1)', color: 'var(--status-negative)', borderRadius: 'var(--radius)', marginBottom: '12px', fontSize: '0.85rem' }}>
+        <Banner tone="error">
           <div data-testid="tasks-error">{error}</div><ActionButton variant="quiet" density="compact" onClick={() => void load()}>Retry tasks</ActionButton>
-        </div>
+        </Banner>
+      )}
+      {taskToDelete && (
+        <ConfirmDialog open title="Delete task?" consequence={`“${taskToDelete.title}” will be permanently deleted.`}
+          confirmLabel="Delete task" confirmVariant="danger" onCancel={() => setTaskToDelete(null)} onConfirm={() => void doDelete(taskToDelete)} />
+      )}
+      {taskToReload && (
+        <ConfirmDialog open title="Reload task?" consequence="Reloading this task will discard your unsaved changes."
+          confirmLabel="Discard changes and reload" confirmVariant="danger" onCancel={() => setTaskToReload(null)} onConfirm={() => void reloadTask(taskToReload)} />
       )}
 
       {formOpen && (
@@ -187,13 +224,9 @@ export function TasksPanel({ customerId, userRole, assigneeHints, assignees = []
             <h3 style={{ margin: 0, fontSize: '1rem' }}>{editingTask ? 'Edit Task' : 'Add Task'}</h3>
             <button aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
           </div>
-          {editConflict && <ActionButton variant="secondary" density="compact" onClick={async () => {
-            if (!editingTask || !window.confirm('Reload this task and discard your unsaved changes?')) return;
-            try { const row = await api.getTask(editingTask.id); setEditingTask(row); setForm({ title: row.title, detail: row.detail ?? '', assignee: row.assignee ?? '', due_at: row.due_at?.slice(0, 16) ?? '', due_date: row.due_date ?? '' }); setEditConflict(false); setSaveError(null); }
-            catch { setSaveError('Task could not be reloaded. Retry or cancel editing.'); }
-          }}>Reload task</ActionButton>}
+          {editConflict && <ActionButton variant="secondary" density="compact" onClick={() => setTaskToReload(editingTask)}>Reload task</ActionButton>}
           {saveError && (
-            <div role="alert" data-testid="task-save-error" style={{ padding: '8px 12px', background: 'rgba(220,53,69,0.1)', color: 'var(--status-negative)', borderRadius: 'var(--radius)', marginBottom: '12px', fontSize: '0.85rem' }}>{saveError}</div>
+            <Banner tone="error"><span data-testid="task-save-error">{saveError}</span></Banner>
           )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '12px' }}>
             <Field label="Title *"><input autoFocus aria-label="Task title" style={inputStyle} value={form.title} onChange={(e) => set('title', e.target.value)} /></Field>
@@ -221,13 +254,13 @@ export function TasksPanel({ customerId, userRole, assigneeHints, assignees = []
       <label>Show tasks <select aria-label="Task view" value={view} onChange={event => setView(event.target.value)}>
         <option value="all">All tasks</option><option value="open">Open tasks</option><option value="overdue">Overdue tasks</option><option value="mine">Assigned to me</option>
       </select></label>
-      {!loading && tasks.length > 0 && visibleTasks.length === 0 && <p>No tasks match this view. <ActionButton variant="quiet" density="compact" onClick={() => setView('all')}>Show all tasks</ActionButton></p>}
       {loading ? (
-        <div style={{ padding: '24px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading…</div>
-      ) : error && tasks.length === 0 ? <p>Task records unavailable.</p> : tasks.length === 0 ? (
-        <div style={{ padding: '24px', textAlign: 'center', color: 'var(--neutral-500)', background: 'var(--neutral-0)', borderRadius: 'var(--radius)' }}>
-          No tasks yet.
-        </div>
+        <div role="status" aria-label="Loading tasks"><TableSkeleton /></div>
+      ) : tasks.length === 0 ? (
+        error ? null : <EmptyState compact title="No tasks yet." explanation={canEdit ? 'Add a task to track the next action.' : 'Tasks will appear here when they are added.'}
+          actionLabel="Add first task" onAction={canEdit && !formOpen ? openNew : undefined} />
+      ) : visibleTasks.length === 0 ? (
+        <EmptyState compact title="No tasks match this view." explanation="Show all tasks to see the full list." actionLabel="Show all tasks" onAction={() => setView('all')} />
       ) : (
         visibleTasks.map((t) => {
           const active = t.status === 'open' || t.status === 'in_progress';
@@ -273,11 +306,7 @@ export function TasksPanel({ customerId, userRole, assigneeHints, assignees = []
                       <ActionButton variant="quiet" density="compact" aria-label="Cancel reassign" onClick={() => setReassignId(null)}>Back</ActionButton>
                     </>
                   )}
-                  {confirmDeleteId === t.id ? (
-                    <ActionButton variant="danger" density="compact" aria-label="Confirm delete" onClick={() => doDelete(t)}>Confirm delete?</ActionButton>
-                  ) : (
-                    <ActionButton variant="secondary" data-tone="danger" density="compact" aria-label={`Delete task ${t.title}`} onClick={() => setConfirmDeleteId(t.id)}>Delete</ActionButton>
-                  )}
+                  <ActionButton variant="secondary" data-tone="danger" density="compact" aria-label={`Delete task ${t.title}`} onClick={() => setTaskToDelete(t)}>Delete</ActionButton>
                 </div>
               )}
             </div>

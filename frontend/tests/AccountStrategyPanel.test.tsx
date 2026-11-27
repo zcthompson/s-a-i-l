@@ -126,7 +126,7 @@ describe('AccountStrategyPanel', () => {
     expect(apiMock.updateAccountStrategy.mock.calls[0][1].expected_version).toBe(0);
   });
 
-  it('409 conflict renders the server message verbatim inline (role=status)', async () => {
+  it('409 conflict renders the server message verbatim in the inline error banner', async () => {
     apiMock.getAccountStrategy.mockResolvedValue(view({ plan: plan() }));
     apiMock.updateAccountStrategy.mockRejectedValue(Object.assign(new Error(CONFLICT), { status: 409 }));
     render(<AccountStrategyPanel customerId={5} userRole="owner" />);
@@ -135,7 +135,7 @@ describe('AccountStrategyPanel', () => {
     fireEvent.click(screen.getByTestId('account-strategy-save'));
 
     const err = await screen.findByTestId('account-strategy-error');
-    expect(err.getAttribute('role')).toBe('status');
+    expect(screen.getByRole('alert').contains(err)).toBe(true);
     expect(err.textContent).toBe(CONFLICT);
   });
 
@@ -205,7 +205,6 @@ describe('AccountStrategyPanel', () => {
     apiMock.listStrategySnapshots
       .mockResolvedValueOnce({ snapshots: [snap()] })
       .mockResolvedValue({ snapshots: [snap({ id: 42, plan_number: 2, note: 'second' }), snap()] });
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<AccountStrategyPanel customerId={5} userRole="owner" />);
 
     fireEvent.change(await screen.findByTestId('account-strategy-snapshot-note'), { target: { value: 'second' } });
@@ -222,23 +221,23 @@ describe('AccountStrategyPanel', () => {
     expect(content.textContent).toContain('Renewal risk\n  line two');
 
     fireEvent.click(screen.getByTestId('account-strategy-restore-1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Restore snapshot' }));
     await waitFor(() => expect(apiMock.restoreStrategySnapshot).toHaveBeenCalledWith(41, 2));
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
   });
 
   it('restore is not sent when the confirm is cancelled; a 422 restore error shows verbatim', async () => {
     apiMock.getAccountStrategy.mockResolvedValue(view({ plan: null }));
     apiMock.listStrategySnapshots.mockResolvedValue({ snapshots: [snap()] });
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     apiMock.restoreStrategySnapshot.mockRejectedValue(Object.assign(new Error(CONFLICT), { status: 409 }));
     render(<AccountStrategyPanel customerId={5} userRole="member" />);
 
     fireEvent.click(await screen.findByTestId('account-strategy-restore-1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(apiMock.restoreStrategySnapshot).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId('account-strategy-restore-1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Restore snapshot' }));
     await waitFor(() => expect(apiMock.restoreStrategySnapshot).toHaveBeenCalledWith(41, 0));
     expect((await screen.findByTestId('account-strategy-error')).textContent).toBe(CONFLICT);
-    expect(confirmSpy).toHaveBeenCalledTimes(2);
   });
 });

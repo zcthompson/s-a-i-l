@@ -186,7 +186,8 @@ describe('customer view resiliency', () => {
     // Navigate the two-level nav: Assessments area, then the
     // Rounds secondary (it is the default rail item).
     fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Value' }));
-    await screen.findByText("No assessment rounds yet. Create a discovery or AI readiness round to organize this customer's needs and use cases.");
+    await screen.findByText("No assessment rounds yet.");
+    expect(screen.getByText("Create a discovery or AI readiness round to organize this customer's needs and use cases.")).toBeTruthy();
     fireEvent.click(screen.getByText('New assessment round', { selector: 'summary' }));
     fireEvent.change(screen.getByPlaceholderText('Round name (e.g. Q4 2026)'), { target: { value: 'Q4 2026' } });
     // the round type is an explicit choice (no silent default).

@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { api } from '../lib/api';
 import { scopedId, useScopedView } from '../lib/useScopedView';
 import { getAuthToken } from '../lib/auth';
-import { RowActions } from './workspacePrimitives';
+import { EmptyState, RowActions } from './workspacePrimitives';
+import { ActionButton } from './ActionButton';
+import { Banner, ConfirmDialog, Dialog, Field, Skeleton, TableSkeleton, toast } from './kit';
 import type {
   CustomerKnowledgeEntry,
   KnowledgeEnrichmentItem,
@@ -96,7 +97,12 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [contentError, setContentError] = useState<string | null>(null);
+  const [itemsError, setItemsError] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   // Document-detail / normalized-content modal state
   const [detailEntry, setDetailEntry] = useState<CustomerKnowledgeEntry | null>(null);
   const [contentMarkdown, setContentMarkdown] = useState<string | null>(null);
@@ -128,9 +134,12 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
     const seq = ++listSeq.current;
     try {
       const result = await api.listCustomerKnowledge(customerId);
-      if (customerRef.current === requestedCustomer && listSeq.current === seq) setEntries(result || []);
+      if (customerRef.current === requestedCustomer && listSeq.current === seq) {
+        setEntries(result || []);
+        setListError(null);
+      }
     } catch (err: any) {
-      if (customerRef.current === requestedCustomer && listSeq.current === seq) setError(err.message || 'Failed to load knowledge entries');
+      if (customerRef.current === requestedCustomer && listSeq.current === seq) setListError(err.message || 'Failed to load knowledge entries');
     } finally {
       if (customerRef.current === requestedCustomer && listSeq.current === seq) setLoading(false);
     }
@@ -143,6 +152,9 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
     setContentMarkdown(null);
     setEnrichmentItems([]);
     setUploadOpen(false);
+    setDeleteId(null);
+    setListError(null);
+    setUploadError(null);
     setError(null);
     fetchEntries();
     return () => { listSeq.current += 1; };
@@ -172,45 +184,40 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
     };
   }, [anyProcessing, fetchEntries, entries]);
 
-  // Esc closes the upload dialog (UX audit #5 — it is a real dialog now).
-  useEffect(() => {
-    if (!uploadOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setUploadOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [uploadOpen]);
-
   const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!allowWrite) return;
     const file = event.target.files?.[0];
     if (!file) return;
     try {
       setUploading(true);
+      setUploadError(null);
       const result = await api.uploadCustomerKnowledge(file, customerId, uploadCategory || undefined);
-      setNotice(
-        `${file.name} uploaded — processing started. ${result?.classified_type ? `Type: ${result.classified_type}.` : ''} The application LLM will analyze it automatically once parsing completes.`
+      if (customerRef.current !== customerId) return;
+      toast(
+        `${file.name} uploaded — processing started. ${result?.classified_type ? `Type: ${result.classified_type}.` : ''} The application LLM will analyze it automatically once parsing completes.`,
+        { tone: 'success' },
       );
       // The upload returns once the original is stored + processing
       // initiated; refresh to show the PROCESSING row (polling then follows).
       await fetchEntries();
-      event.target.value = '';
     } catch (err: any) {
-      setError(err.message || 'Failed to upload file');
+      if (customerRef.current === customerId) setUploadError(err.message || 'Failed to upload file');
     } finally {
+      event.target.value = '';
       setUploading(false);
     }
   };
 
   const handleDelete = async (id: number) => {
     if (!allowWrite) return;
-    if (!window.confirm('Are you sure you want to delete this knowledge entry?')) return;
+    setDeleteId(null);
     try {
       await api.deleteCustomerKnowledge(id);
+      if (customerRef.current !== customerId) return;
+      toast('Knowledge entry deleted.', { tone: 'success' });
       await fetchEntries();
     } catch (err: any) {
-      setError(err.message || 'Failed to delete entry');
+      if (customerRef.current === customerId) setError(err.message || 'Failed to delete entry');
     }
   };
 
@@ -219,10 +226,11 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
     setReprocessing(true);
     try {
       await api.reprocessKnowledge(id);
-      setNotice('Reprocessing started — the document will be re-parsed and re-analyzed by the LLM.');
+      if (customerRef.current !== customerId) return;
+      toast('Reprocessing started — the document will be re-parsed and re-analyzed by the LLM.', { tone: 'success' });
       await fetchEntries();
     } catch (err: any) {
-      setError(err.message || 'Failed to start reprocess');
+      if (customerRef.current === customerId) setError(err.message || 'Failed to start reprocess');
     } finally {
       setReprocessing(false);
     }
@@ -233,15 +241,18 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
   const handleRetryEnrichment = async (id: number) => {
     if (!allowWrite) return;
     setRetryingEnrichment(true);
+    const seq = detailSeq.current;
     try {
       await api.retryKnowledgeEnrichment(id);
+      if (customerRef.current !== customerId) return;
+      toast('LLM analysis restarted.', { tone: 'success' });
       await fetchEntries();
       // Refetch items for the open detail (if any) once the poll lands.
-      if (detailEntry && detailEntry.id === id) {
+      if (detailEntry?.id === id && detailSeq.current === seq) {
         await fetchItems(id);
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to retry analysis');
+      if (customerRef.current === customerId) setError(err.message || 'Failed to retry analysis');
     } finally {
       setRetryingEnrichment(false);
     }
@@ -250,11 +261,15 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
   const fetchItems = async (knowledgeId: number) => {
     const seq = detailSeq.current;
     setItemsLoading(true);
+    setItemsError(null);
     try {
       const items = await api.listKnowledgeItems(knowledgeId);
       if (seq === detailSeq.current) setEnrichmentItems(items || []);
     } catch {
-      if (seq === detailSeq.current) setEnrichmentItems([]);
+      if (seq === detailSeq.current) {
+        setEnrichmentItems([]);
+        setItemsError('Failed to load extracted intelligence.');
+      }
     } finally {
       if (seq === detailSeq.current) setItemsLoading(false);
     }
@@ -264,6 +279,10 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
     const seq = ++detailSeq.current;
     setDetailEntry(entry);
     setRawView(false);
+    setContentError(null);
+    setContentLoading(false);
+    setItemsLoading(false);
+    setItemsError(null);
     if (entry.processing_status === 'READY' && entry.normalized_content_present) {
       setContentMarkdown(null);
       setContentLoading(true);
@@ -273,7 +292,7 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
         .catch((err: any) => {
           if (seq === detailSeq.current) {
             setContentMarkdown(null);
-            setError(err.message || 'Failed to load normalized content');
+            setContentError(err.message || 'Failed to load normalized content');
           }
         })
         .finally(() => { if (seq === detailSeq.current) setContentLoading(false); });
@@ -341,7 +360,9 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
         a.remove();
         URL.revokeObjectURL(a.href);
       })
-      .catch((err: any) => setError(err.message || 'Failed to download original'));
+      .catch((err: any) => {
+        if (customerRef.current === customerId) setError(err.message || 'Failed to download original');
+      });
   };
 
   const getTypeLabel = (type: string) => {
@@ -371,7 +392,12 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
   }, [contentMarkdown]);
 
   if (loading) {
-    return <div style={{ padding: '20px' }}>Loading knowledge entries...</div>;
+    return (
+      <div style={{ padding: 'var(--space-5)' }}>
+        <p role="status">Loading knowledge entries…</p>
+        <TableSkeleton columns={5} />
+      </div>
+    );
   }
 
   return (
@@ -382,7 +408,7 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
           {/* UX audit #5: upload is now on-demand — the entries list is the
               default view on first visit. */}
           <button
-            role="button"
+           
             aria-label="Upload Knowledge File"
             disabled={!allowWrite}
             onClick={() => setUploadOpen(true)}
@@ -392,7 +418,7 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
           </button>
           {onClose && (
             <button
-              role="button"
+             
               aria-label="Close knowledge base"
               onClick={onClose}
               style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer' }}
@@ -403,103 +429,80 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
         </div>
       </div>
 
-      {!loading && !error && selectedKnowledgeId !== null && !entries.some((entry) => entry.id === selectedKnowledgeId && (customerId === undefined || entry.customer_id === customerId)) && <p role="alert">Knowledge entry not found or unavailable.</p>}
-      {error && (
-        <div style={{ padding: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', marginBottom: '16px', color: 'var(--status-negative)' }}>
+      {!listError && selectedKnowledgeId !== null && !entries.some((entry) => entry.id === selectedKnowledgeId && (customerId === undefined || entry.customer_id === customerId)) && <p role="alert">Knowledge entry not found or unavailable.</p>}
+      {listError && (
+        <Banner tone="error" style={{ marginBottom: 'var(--space-4)' }}>
+          <p style={{ margin: '0 0 var(--space-2)' }}>{listError}</p>
+          <ActionButton variant="secondary" onClick={fetchEntries}>Retry loading knowledge entries</ActionButton>
+        </Banner>
+      )}
+      {error && !detailEntry && (
+        <Banner tone="error" style={{ marginBottom: 'var(--space-4)' }} onDismiss={() => setError(null)}>
           {error}
-          <button
-            role="button"
-            aria-label="Dismiss error"
-            onClick={() => setError(null)}
-            style={{ marginLeft: '12px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--status-negative)' }}
-          >
-            ✕
-          </button>
-        </div>
-      )}
-      {notice && (
-        <div style={{ padding: '12px', background: 'var(--brand-50)', borderRadius: 'var(--radius)', marginBottom: '16px', color: 'var(--brand-700)', display: 'flex', gap: '12px' }}>
-          <span>{notice}</span>
-          <button role="button" aria-label="Dismiss notice" onClick={() => setNotice(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--brand-700)' }}>✕</button>
-        </div>
+        </Banner>
       )}
 
-      {/* Upload dialog (UX audit #5: on-demand + real dialog semantics) */}
-      {uploadOpen && allowWrite && createPortal(
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Upload Knowledge File"
-          style={{
-            position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(0,0,0,0.45)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px',
-          }}
-          onClick={() => setUploadOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: 'var(--neutral-0)', borderRadius: 'var(--radius)', maxWidth: '560px', width: '100%',
-              boxShadow: 'var(--shadow-card)', padding: '20px 24px',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '1rem' }}>Upload Knowledge File</h3>
-              <button role="button" aria-label="Close upload dialog" onClick={() => setUploadOpen(false)} style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: 'var(--neutral-500)' }}>✕</button>
-            </div>
-            <p style={{ margin: '0 0 12px 0', fontSize: '0.85rem', color: 'var(--neutral-500)' }}>
-              Upload PDF, CSV, DOCX, PPTX, HTML, ODF or images — documents are normalized to Markdown and then
-              analyzed automatically by the application LLM to extract customer intelligence. Markdown files are stored directly.
-            </p>
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-              <label style={{ display: 'inline-block', padding: '8px 16px', background: 'var(--brand-500)', color: 'var(--neutral-0)', borderRadius: 'var(--radius)', cursor: uploading ? 'not-allowed' : 'pointer', opacity: uploading ? 0.6 : 1 }}>
-                {uploading ? 'Uploading...' : 'Choose File'}
-                <input
-                  type="file"
-                  accept=".pdf,.csv,.tsv,.txt,.md,.markdown,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.html,.htm,.png,.jpg,.jpeg,.tif,.tiff"
-                  onChange={handleUpload}
-                  disabled={uploading}
-                  style={{ display: 'none' }}
-                />
-              </label>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.75rem', color: 'var(--neutral-600)' }}>
-                <span>Knowledge Category (optional — the LLM can classify it)</span>
-                <select
-                  aria-label="Knowledge category"
-                  value={uploadCategory}
-                  onChange={(e) => setUploadCategory(e.target.value)}
-                  disabled={uploading}
-                  style={{ padding: '7px 10px', borderRadius: 'var(--radius)', border: '1px solid var(--divider)', background: 'var(--neutral-0)', fontSize: '0.8rem', minWidth: '260px' }}
-                >
-                  <option value="">Auto (let the LLM decide)</option>
-                  {KNOWLEDGE_CATEGORIES.map((c) => (
-                    <option key={c.value} value={c.value}>{c.label}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </div>
-        </div>,
-        document.body,
+      {uploadError && !uploadOpen && (
+        <Banner tone="error" style={{ marginBottom: 'var(--space-4)' }} onDismiss={() => setUploadError(null)}>
+          {uploadError}
+        </Banner>
       )}
 
-      {/* Entries Table */}
-      <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-card)' }}>
-        {entries.length === 0 ? (
-          <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>
-            No knowledge entries found.{allowWrite ? ' Upload files to get started.' : ''}
-            <div style={{ marginTop: '14px' }}>
-              <button
-                role="button"
-                aria-label="Upload your first knowledge file"
-                disabled={!allowWrite}
-            onClick={() => setUploadOpen(true)}
-                style={{ padding: '8px 18px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
-              >
-                ⬆ Upload Knowledge File
-              </button>
-            </div>
-          </div>
+      <Dialog open={uploadOpen && allowWrite} onClose={() => setUploadOpen(false)}
+        label="Upload Knowledge File" closeLabel="Close upload dialog"
+      >
+        <p style={{ margin: '0 0 var(--space-3)', fontSize: 'var(--text-14)', color: 'var(--text-muted)' }}>
+          Upload PDF, CSV, DOCX, PPTX, HTML, ODF or images — documents are normalized to Markdown and then
+          analyzed automatically by the application LLM to extract customer intelligence. Markdown files are stored directly.
+        </p>
+        {uploadError && <Banner tone="error" style={{ marginBottom: 'var(--space-3)' }}>{uploadError}</Banner>}
+        <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          <ActionButton variant="primary" busy={uploading} onClick={() => fileInput.current?.click()}>
+            {uploading ? 'Uploading...' : 'Choose File'}
+          </ActionButton>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".pdf,.csv,.tsv,.txt,.md,.markdown,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.html,.htm,.png,.jpg,.jpeg,.tif,.tiff"
+            onChange={handleUpload}
+            disabled={uploading}
+            hidden
+          />
+          <Field label="Knowledge Category (optional — the LLM can classify it)">
+            <select
+              aria-label="Knowledge category"
+              value={uploadCategory}
+              onChange={(e) => setUploadCategory(e.target.value)}
+              disabled={uploading}
+              style={{ padding: 'var(--space-2)', borderRadius: 'var(--radius)', border: '1px solid var(--border-subtle)', background: 'var(--surface-card)', color: 'var(--text-primary)', fontSize: 'var(--text-14)' }}
+            >
+              <option value="">Auto (let the LLM decide)</option>
+              {KNOWLEDGE_CATEGORIES.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+      </Dialog>
+
+      <ConfirmDialog
+        open={deleteId !== null && allowWrite}
+        title="Delete knowledge entry?"
+        consequence="This will remove the knowledge entry."
+        confirmLabel="Delete entry"
+        confirmVariant="danger"
+        onConfirm={() => { if (deleteId !== null) void handleDelete(deleteId); }}
+        onCancel={() => setDeleteId(null)}
+      />
+
+      <div style={{ background: 'var(--surface-card)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-card)' }}>
+        {entries.length === 0 ? !listError && (
+          <EmptyState
+            title="No knowledge entries found."
+            explanation={allowWrite ? 'Upload files to get started.' : 'No files are available in this knowledge base.'}
+            actionLabel={allowWrite ? 'Upload your first knowledge file' : undefined}
+            onAction={() => setUploadOpen(true)}
+          />
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
@@ -593,7 +596,12 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
                         )}
                       </div>
                     </td>
-                    <td style={{ padding: '12px' }}>
+                    <td style={{ padding: '12px' }} onClickCapture={(event) => {
+                      // Menu items unmount on selection. Capture the durable trigger for modal focus restoration.
+                      if (event.target instanceof Element && event.target.closest('[role="menuitem"]')) {
+                        event.currentTarget.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.focus({ preventScroll: true });
+                      }
+                    }}>
                       <RowActions
                         ariaLabel={`Actions for ${entry.file_name}`}
                         items={[
@@ -624,7 +632,7 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
                           {
                             label: 'Delete entry',
                             disabled: !allowWrite,
-                            onClick: () => handleDelete(entry.id),
+                            onClick: () => setDeleteId(entry.id),
                             destructive: true,
                           },
                         ]}
@@ -652,201 +660,192 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
         [data-sail-md] p { margin: 6px 0; }
       `}</style>
 
-      {/* Document details / normalized content modal (item 11) */}
-      {detailEntry && createPortal(
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Details for ${detailEntry.file_name}`}
-          onClick={closeDetails}
-          style={{
-            position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.45)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px',
-          }}
+      {detailEntry && (
+        <Dialog open onClose={closeDetails} label={`Details for ${detailEntry.file_name}`}
+          title={detailEntry.file_name} closeLabel="Close details"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: 'var(--neutral-0)', borderRadius: 'var(--radius)', maxWidth: '860px', width: '100%',
-              maxHeight: '85vh', overflow: 'auto', boxShadow: 'var(--shadow-card)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: '2px solid var(--divider)' }}>
-              <div>
-                <div style={{ fontSize: '1rem', fontWeight: 700 }}>{detailEntry.file_name}</div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--neutral-500)', marginTop: '2px' }}>
-                  {getTypeLabel(detailEntry.knowledge_type)}
-                  {detailEntry.original_content_type ? ` · ${detailEntry.original_content_type}` : ''}
-                  {detailEntry.processor ? ` · processor: ${detailEntry.processor}` : ''}
-                  {detailEntry.processed_at ? ` · ${new Date(detailEntry.processed_at).toLocaleString()}` : ''}
-                </div>
+          <p style={{ margin: '0 0 var(--space-3)', fontSize: 'var(--text-14)', color: 'var(--text-muted)' }}>
+            {getTypeLabel(detailEntry.knowledge_type)}
+            {detailEntry.original_content_type ? ` · ${detailEntry.original_content_type}` : ''}
+            {detailEntry.processor ? ` · processor: ${detailEntry.processor}` : ''}
+            {detailEntry.processed_at ? ` · ${new Date(detailEntry.processed_at).toLocaleString()}` : ''}
+          </p>
+
+          {error && (
+            <Banner tone="error" style={{ marginBottom: 'var(--space-3)' }} onDismiss={() => setError(null)}>
+              {error}
+            </Banner>
+          )}
+
+          {detailEntry.knowledge_type === 'rvtools_report' && detailEntry.processor_version !== 'rvtools-summary/2' && (
+            <p style={{ margin: '14px 20px', color: 'var(--status-warning)' }}>
+              This older report may contain incomplete totals in its original download. Its extracted intelligence and linked records may also reflect those totals and should be reviewed. Use the current VMware Footprint for corrected totals.
+            </p>
+          )}
+
+          {detailEntry.processing_status === 'FAILED' && detailEntry.processing_error && (
+            <div style={{ margin: '14px 20px 0', padding: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', fontSize: '0.85rem' }}>
+              <strong>Processing failed.</strong> {detailEntry.processing_error}
+              <div style={{ marginTop: '8px' }}>
+                <button
+                  onClick={() => handleReprocess(detailEntry.id)}
+                  disabled={!allowWrite || reprocessing}
+                  style={{ padding: '6px 14px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
+                >
+                  {reprocessing ? 'Reprocessing…' : 'Reprocess'}
+                </button>
               </div>
-              <button aria-label="Close details" onClick={closeDetails} style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: 'var(--neutral-500)' }}>✕</button>
             </div>
+          )}
 
-            {detailEntry.knowledge_type === 'rvtools_report' && detailEntry.processor_version !== 'rvtools-summary/2' && (
-              <p style={{ margin: '14px 20px', color: 'var(--status-warning)' }}>
-                This older report may contain incomplete totals in its original download. Its extracted intelligence and linked records may also reflect those totals and should be reviewed. Use the current VMware Footprint for corrected totals.
+          {/* LLM enrichment failure (item 16): separate from the Docling
+              failure — the normalized content below stays available and
+              ONLY the analysis stage is retried. */}
+          {detailEntry.processing_status === 'READY' && detailEntry.enrichment_status === 'FAILED' && (
+            <div style={{ margin: '14px 20px 0', padding: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', fontSize: '0.85rem' }}>
+              <strong>LLM analysis failed.</strong>{' '}
+              {detailEntry.enrichment_error || 'The normalized document is still available — retry the analysis.'}
+              <div style={{ marginTop: '8px' }}>
+                <button
+                  aria-label="Retry LLM analysis"
+                  onClick={() => handleRetryEnrichment(detailEntry.id)}
+                  disabled={!allowWrite || retryingEnrichment}
+                  style={{ padding: '6px 14px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
+                >
+                  {retryingEnrichment ? 'Retrying…' : 'Retry LLM analysis'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {contentLoading && (
+            <div role="status">Loading normalized content…<Skeleton /></div>
+          )}
+
+          {!contentLoading && contentMarkdown !== null && (
+            <div style={{ padding: '16px 20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
+                <button
+                  role="tab"
+                  aria-pressed={rawView}
+                  onClick={() => setRawView((v) => !v)}
+                  style={{ padding: '4px 12px', background: 'var(--neutral-100)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}
+                >
+                  {rawView ? 'Rendered view' : 'Raw Markdown'}
+                </button>
+              </div>
+              {rawView ? (
+                <pre style={{ whiteSpace: 'pre-wrap', fontSize: '0.85rem', color: 'var(--neutral-700)', margin: 0 }}>{contentMarkdown}</pre>
+              ) : (
+                <div data-sail-md dangerouslySetInnerHTML={{ __html: renderedMarkdown }} />
+              )}
+            </div>
+          )}
+
+          {contentError && (
+            <Banner tone="error">
+              <p style={{ margin: '0 0 var(--space-2)' }}>{contentError}</p>
+              <ActionButton variant="secondary" onClick={() => showDetails(detailEntry)}>Retry loading normalized content</ActionButton>
+            </Banner>
+          )}
+
+          {!contentLoading && !contentError && contentMarkdown === null && detailEntry.processing_status === 'READY' && (
+            <EmptyState compact title="No normalized content available yet." explanation="This entry has no normalized document to preview." />
+          )}
+
+          {!contentLoading && contentMarkdown === null && detailEntry.processing_status !== 'READY' && (
+            <div style={{ padding: '20px', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>
+              This document has not reached the Ready state
+              {' '}(<span style={{ color: statusMeta(detailEntry.processing_status).color, fontWeight: 600 }}>{statusMeta(detailEntry.processing_status).label}</span>).
+              {detailEntry.processing_status === 'PROCESSING' && ' Normalized content will be available once processing completes.'}
+            </div>
+          )}
+
+          {/* Extracted customer intelligence (items 4, 6, 13): what the LLM
+              learned from this document — provenance distinguishes what the
+              customer stated from what the AI inferred/suggested. */}
+          {!contentLoading && detailEntry.processing_status === 'READY' && detailEntry.enrichment_status === 'ENRICHED' && (
+            <div style={{ padding: '16px 20px 20px', borderTop: '2px solid var(--divider)', marginTop: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '4px' }}>
+                <h4 style={{ margin: 0, fontSize: '0.9rem' }}>
+                  Extracted intelligence
+                  {detailEntry.enrichment_model ? (
+                    <span style={{ fontWeight: 400, color: 'var(--neutral-500)', fontSize: '0.75rem' }}>
+                      {' '}· model: {detailEntry.enrichment_model}
+                    </span>
+                  ) : null}
+                </h4>
+                <span style={{ fontSize: '0.72rem', color: 'var(--neutral-500)' }}>
+                  {enrichmentItems.length} item{enrichmentItems.length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <p style={{ margin: '0 0 10px 0', fontSize: '0.75rem', color: 'var(--neutral-500)' }}>
+                “Stated” = customer-stated fact · “Inferred” = derived from the document · “Suggested” = AI candidate requiring validation.
               </p>
-            )}
-
-            {detailEntry.processing_status === 'FAILED' && detailEntry.processing_error && (
-              <div style={{ margin: '14px 20px 0', padding: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', fontSize: '0.85rem' }}>
-                <strong>Processing failed.</strong> {detailEntry.processing_error}
-                <div style={{ marginTop: '8px' }}>
-                  <button
-                    onClick={() => handleReprocess(detailEntry.id)}
-                    disabled={!allowWrite || reprocessing}
-                    style={{ padding: '6px 14px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
-                  >
-                    {reprocessing ? 'Reprocessing…' : 'Reprocess'}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* LLM enrichment failure (item 16): separate from the Docling
-                failure — the normalized content below stays available and
-                ONLY the analysis stage is retried. */}
-            {detailEntry.processing_status === 'READY' && detailEntry.enrichment_status === 'FAILED' && (
-              <div style={{ margin: '14px 20px 0', padding: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', fontSize: '0.85rem' }}>
-                <strong>LLM analysis failed.</strong>{' '}
-                {detailEntry.enrichment_error || 'The normalized document is still available — retry the analysis.'}
-                <div style={{ marginTop: '8px' }}>
-                  <button
-                    aria-label="Retry LLM analysis"
-                    onClick={() => handleRetryEnrichment(detailEntry.id)}
-                    disabled={!allowWrite || retryingEnrichment}
-                    style={{ padding: '6px 14px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
-                  >
-                    {retryingEnrichment ? 'Retrying…' : 'Retry LLM analysis'}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {contentLoading && (
-              <div style={{ padding: '20px', color: 'var(--neutral-500)' }}>Loading normalized content…</div>
-            )}
-
-            {!contentLoading && contentMarkdown !== null && (
-              <div style={{ padding: '16px 20px' }}>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
-                  <button
-                    role="tab"
-                    aria-pressed={rawView}
-                    onClick={() => setRawView((v) => !v)}
-                    style={{ padding: '4px 12px', background: 'var(--neutral-100)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}
-                  >
-                    {rawView ? 'Rendered view' : 'Raw Markdown'}
-                  </button>
-                </div>
-                {rawView ? (
-                  <pre style={{ whiteSpace: 'pre-wrap', fontSize: '0.85rem', color: 'var(--neutral-700)', margin: 0 }}>{contentMarkdown}</pre>
-                ) : (
-                  <div data-sail-md dangerouslySetInnerHTML={{ __html: renderedMarkdown }} />
-                )}
-              </div>
-            )}
-
-            {!contentLoading && contentMarkdown === null && detailEntry.processing_status === 'READY' && (
-              <div style={{ padding: '20px', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>
-                No normalized content available yet.
-              </div>
-            )}
-
-            {!contentLoading && contentMarkdown === null && detailEntry.processing_status !== 'READY' && (
-              <div style={{ padding: '20px', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>
-                This document has not reached the Ready state
-                {' '}(<span style={{ color: statusMeta(detailEntry.processing_status).color, fontWeight: 600 }}>{statusMeta(detailEntry.processing_status).label}</span>).
-                {detailEntry.processing_status === 'PROCESSING' && ' Normalized content will be available once processing completes.'}
-              </div>
-            )}
-
-            {/* Extracted customer intelligence (items 4, 6, 13): what the LLM
-                learned from this document — provenance distinguishes what the
-                customer stated from what the AI inferred/suggested. */}
-            {!contentLoading && detailEntry.processing_status === 'READY' && detailEntry.enrichment_status === 'ENRICHED' && (
-              <div style={{ padding: '16px 20px 20px', borderTop: '2px solid var(--divider)', marginTop: '8px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '4px' }}>
-                  <h4 style={{ margin: 0, fontSize: '0.9rem' }}>
-                    Extracted intelligence
-                    {detailEntry.enrichment_model ? (
-                      <span style={{ fontWeight: 400, color: 'var(--neutral-500)', fontSize: '0.75rem' }}>
-                        {' '}· model: {detailEntry.enrichment_model}
-                      </span>
-                    ) : null}
-                  </h4>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--neutral-500)' }}>
-                    {enrichmentItems.length} item{enrichmentItems.length === 1 ? '' : 's'}
-                  </span>
-                </div>
-                <p style={{ margin: '0 0 10px 0', fontSize: '0.75rem', color: 'var(--neutral-500)' }}>
-                  “Stated” = customer-stated fact · “Inferred” = derived from the document · “Suggested” = AI candidate requiring validation.
-                </p>
-                {itemsLoading ? (
-                  <div style={{ padding: '12px', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>Loading intelligence…</div>
-                ) : enrichmentItems.length === 0 ? (
-                  <div style={{ padding: '12px', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>
-                    No structured intelligence was extracted from this document.
-                  </div>
-                ) : (
-                  <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {enrichmentItems.map((item) => {
-                      const pm = provenanceMeta(item.provenance);
-                      return (
-                        <li
-                          key={item.id}
-                          data-provenance={item.provenance}
-                          style={{
-                            padding: '10px 12px', background: 'var(--neutral-50)',
-                            border: '1px solid var(--divider)', borderRadius: 'var(--radius)',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                            <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>{item.name}</span>
-                            <span style={{ fontSize: '0.72rem', color: 'var(--neutral-500)' }}>{itemKindLabel(item.kind)}</span>
-                            <span
-                              style={{
-                                padding: '1px 8px', borderRadius: 'var(--radius)',
-                                fontSize: '0.7rem', fontWeight: 600,
-                                background: pm.bg, color: pm.color,
-                              }}
-                            >
-                              {pm.label}
+              {itemsLoading ? (
+                <div role="status">Loading intelligence…<Skeleton /></div>
+              ) : itemsError ? (
+                <Banner tone="error">
+                  <p style={{ margin: '0 0 var(--space-2)' }}>{itemsError}</p>
+                  <ActionButton variant="secondary" onClick={() => fetchItems(detailEntry.id)}>Retry loading extracted intelligence</ActionButton>
+                </Banner>
+              ) : enrichmentItems.length === 0 ? (
+                <EmptyState compact title="No extracted intelligence" explanation="No structured intelligence was extracted from this document." />
+              ) : (
+                <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {enrichmentItems.map((item) => {
+                    const pm = provenanceMeta(item.provenance);
+                    return (
+                      <li
+                        key={item.id}
+                        data-provenance={item.provenance}
+                        style={{
+                          padding: '10px 12px', background: 'var(--neutral-50)',
+                          border: '1px solid var(--divider)', borderRadius: 'var(--radius)',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>{item.name}</span>
+                          <span style={{ fontSize: '0.72rem', color: 'var(--neutral-500)' }}>{itemKindLabel(item.kind)}</span>
+                          <span
+                            style={{
+                              padding: '1px 8px', borderRadius: 'var(--radius)',
+                              fontSize: '0.7rem', fontWeight: 600,
+                              background: pm.bg, color: pm.color,
+                            }}
+                          >
+                            {pm.label}
+                          </span>
+                          {typeof item.confidence === 'number' && (
+                            <span style={{ fontSize: '0.7rem', color: 'var(--neutral-500)' }}>
+                              confidence {(item.confidence * 100).toFixed(0)}%
                             </span>
-                            {typeof item.confidence === 'number' && (
-                              <span style={{ fontSize: '0.7rem', color: 'var(--neutral-500)' }}>
-                                confidence {(item.confidence * 100).toFixed(0)}%
-                              </span>
-                            )}
-                            {item.applied_status && item.applied_status !== 'skipped' && (
-                              <span
-                                title={`Applied to ${item.applied_object_type || 'customer knowledge'} (${item.applied_status})`}
-                                style={{ fontSize: '0.7rem', color: item.applied_status === 'failed' ? 'var(--status-negative)' : 'var(--status-positive)', fontWeight: 600 }}
-                              >
-                                → {item.applied_object_type || 'knowledge'}: {item.applied_status}
-                              </span>
-                            )}
+                          )}
+                          {item.applied_status && item.applied_status !== 'skipped' && (
+                            <span
+                              title={`Applied to ${item.applied_object_type || 'customer knowledge'} (${item.applied_status})`}
+                              style={{ fontSize: '0.7rem', color: item.applied_status === 'failed' ? 'var(--status-negative)' : 'var(--status-positive)', fontWeight: 600 }}
+                            >
+                              → {item.applied_object_type || 'knowledge'}: {item.applied_status}
+                            </span>
+                          )}
+                        </div>
+                        {item.description && (
+                          <div style={{ fontSize: '0.8rem', color: 'var(--neutral-700)', marginTop: '4px' }}>{item.description}</div>
+                        )}
+                        {item.evidence && (
+                          <div style={{ fontSize: '0.75rem', color: 'var(--neutral-500)', marginTop: '4px', fontStyle: 'italic' }}>
+                            “{item.evidence}”{item.source_reference ? ` — ${item.source_reference}` : ''}
                           </div>
-                          {item.description && (
-                            <div style={{ fontSize: '0.8rem', color: 'var(--neutral-700)', marginTop: '4px' }}>{item.description}</div>
-                          )}
-                          {item.evidence && (
-                            <div style={{ fontSize: '0.75rem', color: 'var(--neutral-500)', marginTop: '4px', fontStyle: 'italic' }}>
-                              “{item.evidence}”{item.source_reference ? ` — ${item.source_reference}` : ''}
-                            </div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            )}
-          </div>
-        </div>,
-        document.body,
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+        </Dialog>
       )}
     </div>
   );

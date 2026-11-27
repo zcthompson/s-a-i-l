@@ -1,3 +1,5 @@
+import { Banner, ConfirmDialog, Skeleton, TableSkeleton, toast } from './kit';
+import { EmptyState } from './workspacePrimitives';
 import { SectionIcon } from './SectionIcon';
 import { ActionButton } from './ActionButton';
 import { BASIS_LABELS, TYPE_LABELS, formatDealAmount, probabilityText, toMinor } from '../lib/deals';
@@ -72,7 +74,7 @@ export function DealsPanel({ customerId, userRole, createRequest = 0, allowCreat
   const [form, setForm] = useState<Form>(emptyForm());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [dealToDelete, setDealToDelete] = useState<Deal | null>(null);
   const [historyFor, setHistoryFor] = useState<number | null>(null);
   const consumedEdit = useRef(0);
   const consumedCreate = useRef(0);
@@ -98,15 +100,15 @@ export function DealsPanel({ customerId, userRole, createRequest = 0, allowCreat
   const resetFilters = () => updateFilters({ stage: '', owner: '', close_from: '', close_to: '' });
   const canEdit = (allowCreate ?? true) && userRole !== 'auditor' && userRole !== 'none';
 
-  const load = async () => {
+  const load = async (preserveError = false) => {
     setLoading(true);
     try {
       const [list, stageList] = await Promise.all([api.listDeals(customerId), api.listPipelineStages()]);
       setDeals(Array.isArray(list) ? list : []);
       setStages(Array.isArray(stageList) ? stageList : []);
-      setError(null);
+      if (!preserveError) setError(null);
     } catch (e: any) {
-      setError(e?.message || 'Failed to load deals');
+      if (!preserveError) setError(e?.message || 'Failed to load deals');
     } finally {
       setLoading(false);
     }
@@ -116,6 +118,7 @@ export function DealsPanel({ customerId, userRole, createRequest = 0, allowCreat
     setDeals([]);
     setEditing(null);
     setHistoryFor(null);
+    setDealToDelete(null);
     setError(null);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the account changes
@@ -150,6 +153,7 @@ export function DealsPanel({ customerId, userRole, createRequest = 0, allowCreat
     try {
       if (editing === 'new') await api.createDeal(customerId, data);
       else if (editing) await api.updateDeal(editing.id, { ...data, expected_version: editing.version });
+      toast(editing === 'new' ? 'Deal created.' : 'Deal saved.', { tone: 'success' });
       setEditing(null);
       await load();
       onChanged?.();
@@ -162,14 +166,15 @@ export function DealsPanel({ customerId, userRole, createRequest = 0, allowCreat
   };
 
   const remove = async (d: Deal) => {
+    setDealToDelete(null);
     setError(null);
     try {
       await api.deleteDeal(d.id, d.version);
-      setConfirmDeleteId(null);
+      toast('Deal deleted.', { tone: 'success' });
       await load();
     } catch (e: any) {
       setError(e?.message || 'Failed to delete');
-      await load();
+      await load(true);
     }
   };
 
@@ -225,7 +230,7 @@ export function DealsPanel({ customerId, userRole, createRequest = 0, allowCreat
       <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
         <ActionButton variant="primary" density="compact" busy={saving} onClick={submit}>{editing === 'new' ? 'Create deal' : 'Save deal'}</ActionButton>
         <ActionButton variant="quiet" density="compact" onClick={() => setEditing(null)}>Cancel</ActionButton>
-        {saveError && <span role="alert" style={{ color: 'var(--status-negative)', fontSize: '0.8rem' }}>{saveError}</span>}
+        {saveError && <Banner tone="error">{saveError}</Banner>}
       </div>
     </div>
   );
@@ -269,12 +274,7 @@ export function DealsPanel({ customerId, userRole, createRequest = 0, allowCreat
                 {onOpenDeal && <ActionButton variant="quiet" density="compact" onClick={() => onOpenDeal(d.id)}>Details & evidence</ActionButton>}
                 {canEdit && <ActionButton variant="secondary" density="compact" onClick={() => { setEditing(d); setForm(formFrom(d)); setSaveError(null); }}>Edit</ActionButton>}
                 <ActionButton variant="quiet" density="compact" aria-expanded={historyFor === d.id} onClick={() => toggleHistory(d)}>History</ActionButton>
-                {canEdit && (confirmDeleteId === d.id ? (
-                  <>
-                    <ActionButton variant="danger" density="compact" onClick={() => remove(d)}>Confirm delete</ActionButton>
-                    <ActionButton variant="quiet" density="compact" onClick={() => setConfirmDeleteId(null)}>Keep</ActionButton>
-                  </>
-                ) : <ActionButton variant="secondary" data-tone="danger" density="compact" onClick={() => setConfirmDeleteId(d.id)}>Delete</ActionButton>)}
+                {canEdit && <ActionButton variant="secondary" data-tone="danger" density="compact" onClick={() => setDealToDelete(d)}>Delete</ActionButton>}
               </div>
               {canEdit && <label style={{ display: 'block', marginTop: 8 }}>Move to stage
                 <select aria-label={`Move ${d.name} to stage`} value={d.stage_id} onChange={event => {
@@ -284,9 +284,9 @@ export function DealsPanel({ customerId, userRole, createRequest = 0, allowCreat
               </label>}
               {historyFor === d.id && (
                 <div>
-                  {historyState === 'loading' && <p role="status">Loading stage history…</p>}
-                  {historyState === 'error' && <p role="alert">Stage history unavailable. <ActionButton variant="quiet" density="compact" onClick={() => { void toggleHistory(d, true); }}>Retry history</ActionButton></p>}
-                  {historyState === 'done' && history.length === 0 && <p>No stage changes recorded.</p>}
+                  {historyState === 'loading' && <div role="status" aria-label="Loading stage history"><Skeleton /></div>}
+                  {historyState === 'error' && <Banner tone="error">Stage history unavailable. <ActionButton variant="quiet" density="compact" onClick={() => void toggleHistory(d, true)}>Retry history</ActionButton></Banner>}
+                  {historyState === 'done' && history.length === 0 && <EmptyState compact title="No stage changes recorded." explanation="Stage changes will appear here." />}
                   <ol data-testid={`deal-history-${d.id}`} style={{ ...muted, margin: '8px 0 0', paddingLeft: '18px' }}>
                   {history.map((h, i) => (
                     <li key={i}>{h.at.slice(0, 10)} · {h.from_stage ? `${h.from_stage} → ` : ''}{h.to_stage} · {h.actor}{h.note ? ` · ${h.note}` : ''}</li>
@@ -305,7 +305,11 @@ export function DealsPanel({ customerId, userRole, createRequest = 0, allowCreat
         {canEdit && editing === null && stages.length > 0 && <ActionButton variant="primary" density="compact" icon={<SectionIcon name="➕" size={16} />} onClick={openNew}>New deal</ActionButton>}
       </div>
       <p style={{ ...muted, margin: '0 0 12px' }}>Rep-maintained deals. Imported vendor pipeline and opportunity cards stay separate and are never added in.</p>
-      {error && <div role="alert" style={{ color: 'var(--status-negative)', fontSize: '0.85rem', marginBottom: '8px' }}>{error} <ActionButton variant="quiet" density="compact" onClick={() => void load()}>Retry deals</ActionButton></div>}
+      {error && <Banner tone="error">{error} <ActionButton variant="quiet" density="compact" onClick={() => void load()}>Retry deals</ActionButton></Banner>}
+      {dealToDelete && (
+        <ConfirmDialog open title="Delete deal?" consequence={`“${dealToDelete.name}” will be permanently deleted.`}
+          confirmLabel="Delete deal" confirmVariant="danger" onCancel={() => setDealToDelete(null)} onConfirm={() => void remove(dealToDelete)} />
+      )}
       {(getAuthIsAdmin() || getAuthSalesRole() === 'sales_admin') && <details className="crm-disclosure"><summary>Pipeline stage settings</summary><PipelineStageSettings onChanged={() => void load()} /></details>}
       <SavedViewsMenu surface="account_deals" customerId={customerId} currentParams={{ customer_id: String(customerId), ...filters }} onApply={params => {
         if (params.customer_id === String(customerId)) updateFilters(Object.fromEntries(Object.entries(params).filter(([key]) => key !== 'customer_id').map(([key, value]) => [key, value ?? ''])));
@@ -320,11 +324,16 @@ export function DealsPanel({ customerId, userRole, createRequest = 0, allowCreat
         <ActionButton variant="quiet" density="compact" onClick={resetFilters}>Clear deal filters</ActionButton>
       </div>
       {editing !== null && form_}
-      {loading ? <div role="status" style={muted}>Loading deals…</div> : error && deals.length === 0 ? <p>Deal records unavailable.</p> : deals.length === 0 && layout !== 'board' ? (
-        <div data-testid="deals-empty" style={muted}>No deals recorded for this account yet.</div>
-      ) : (
+      {loading ? <div role="status" aria-label="Loading deals"><TableSkeleton columns={4} /></div> : error && deals.length === 0 ? null : (
         <>
-          {visibleDeals.length === 0 && <p>No deals match these filters. <ActionButton variant="quiet" density="compact" onClick={resetFilters}>Clear deal filters</ActionButton></p>}
+          {deals.length === 0 ? (
+            <div data-testid="deals-empty">
+              <EmptyState compact title="No deals recorded for this account yet." explanation={canEdit ? 'Add a deal to start tracking the pipeline.' : 'Deals will appear here when they are recorded.'}
+                actionLabel="Add first deal" onAction={canEdit && editing === null && stages.length > 0 ? openNew : undefined} />
+            </div>
+          ) : visibleDeals.length === 0 && (
+            <EmptyState compact title="No deals match these filters." explanation="Clear the filters to see all deals." actionLabel="Clear deal filters" onAction={resetFilters} />
+          )}
           {layout === 'board' ? <div className="crm-board" role="region" aria-label="Deal pipeline board" tabIndex={0}>
             {columns.map(stage => <section key={stage.id} className="crm-board-column" aria-label={`${stage.label} deals`}>
               <h4>{stage.label} ({visibleDeals.filter(deal => deal.stage_id === stage.id).length})</h4>

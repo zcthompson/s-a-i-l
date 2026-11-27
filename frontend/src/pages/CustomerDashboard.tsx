@@ -34,7 +34,8 @@ import { DepartmentManager } from '../components/DepartmentManager';
 import { CustomerHeader } from '../components/CustomerHeader';
 import { CustomerAliasesField } from '../components/CustomerAliasesField';
 import { CustomerSalesTeam } from '../components/CustomerSalesTeam';
-import { Breadcrumbs, RowActions, SegmentedNav } from '../components/workspacePrimitives';
+import { Dialog, ConfirmDialog, Field, Skeleton, TableSkeleton, toast } from '../components/kit';
+import { Breadcrumbs, EmptyState, RowActions, SegmentedNav } from '../components/workspacePrimitives';
 import { WORKSPACE_GROUPS, groupOf, type WorkspaceArea } from '../lib/workspaceGroups';
 import { OpportunitiesPanel } from '../components/OpportunitiesPanel';
 import { DealsPanel } from '../components/DealsPanel';
@@ -47,6 +48,20 @@ import { activeFilterSummary, filterRows, isFiltered, sortRows } from '../lib/po
 import type { NavDefaults, PortfolioNavRow, SortKey } from '../lib/portfolioNav';
 import { paginateNav, usePortfolioNavState } from '../lib/usePortfolioNavState';
 import { useCustomerArea } from '../lib/useCustomerArea';
+
+function WorkspaceNavOverflow({ children }: { children: React.ReactNode }) {
+  const wrapper = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  useEffect(() => {
+    const measure = () => setOverflow(Array.from(wrapper.current?.querySelectorAll<HTMLElement>('[role="tablist"]') ?? []).some(bar => bar.scrollWidth > bar.clientWidth));
+    measure();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    if (wrapper.current) observer?.observe(wrapper.current);
+    window.addEventListener('resize', measure);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
+  }, [children]);
+  return <div ref={wrapper}>{children}{overflow && <p data-ui="workspace-scroll-hint" style={{ margin: '0 0 var(--space-3)', color: 'var(--text-muted)', fontSize: 'var(--text-12)' }}>Swipe to see more sections, or use the arrow keys on a tab.</p>}</div>;
+}
 
 const ThirdPartyServices = lazy(() => import('../components/ThirdPartyServices'));
 
@@ -161,6 +176,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
   const [newUcDesc, setNewUcDesc] = useState('');
   const [newUcDept, setNewUcDept] = useState('');
   const [newUcStatus, setNewUcStatus] = useState('draft');
+  const [deleteUseCase, setDeleteUseCase] = useState<UseCase | null>(null);
   const [ucBusy, setUcBusy] = useState(false);
   const [ucError, setUcError] = useState<string | null>(null);
   const [ucStatus, setUcStatus] = useState<string | null>(null);
@@ -199,6 +215,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
     setNewRoundType(null);
     setNewRoundPurpose('');
     setSettingsDialog(null);
+    setDeleteUseCase(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- pre-existing dependency list; change only with UI verification
   }, [selectedCustomer?.id]);
 
@@ -551,7 +568,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
       // the edit form is a settings-menu overlay — close it on
       // successful save (the header metadata updates in place).
       setSettingsDialog(null);
-      setMutationStatus('Customer saved.');
+      toast('Customer saved.', { tone: 'success' });
     } catch (err) {
       setMutationError(err instanceof Error ? err.message : 'Failed to update customer');
     } finally { setMutationBusy(false); }
@@ -559,11 +576,11 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
 
   const removeCustomer = async () => {
     if (!selectedCustomer) return;
-    // the removal overlay IS the confirmation
-    // surface — no second window.confirm on top of it.
+    // The kit confirmation is the removal guard.
     setMutationBusy(true); setMutationError(null);
     try {
       await api.deleteCustomer(selectedCustomer.name);
+      toast('Customer removed.', { tone: 'success' });
       setSettingsDialog(null);
       setSelectedCustomer(null); setCustomerUseCases([]); setDepartmentObjects([]);
       // F5: clear the URL-synced selection (the customer no longer exists).
@@ -643,9 +660,6 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
   // the use case's comments, score history, and AI predictions).
   const handleDeleteUseCase = async (useCase: UseCase) => {
     if (ucBusy) return;
-    if (!window.confirm(
-      `Permanently delete use case "${useCase.title}"? Its comments, scores, and predictions are removed too.`
-    )) return;
     setUcBusy(true);
     setUcError(null);
     setUcStatus(null);
@@ -782,7 +796,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
   // Widening past the breakpoint drops the drawer state.
   useEffect(() => { if (!narrowViewport) setCustomerDrawerOpen(false); }, [narrowViewport]);
 
-  if (loading) return <div role="status" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading...</div>;
+  if (loading) return <div role="status" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }} aria-label="Loading customer workspace"><Skeleton height={40} /><TableSkeleton columns={4} /></div>;
 
   // The master list content renders unchanged in the fixed 340px column
   // (desktop) or inside the drawer (<=900px).
@@ -837,14 +851,14 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                 </p>
               )}
               <div style={{ display: 'flex', gap: '8px' }}>
-                <button role="button" aria-label="Create customer"
+                <button aria-label="Create customer"
                   onClick={handleCreateCustomer}
                   disabled={creating || !newCustomerName.trim()}
                   style={{ flex: 1, padding: '8px', background: newCustomerName.trim() && !creating ? 'var(--brand-500)' : 'var(--neutral-400)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: newCustomerName.trim() && !creating ? 'pointer' : 'not-allowed', fontSize: '0.85rem', fontWeight: 600 }}
                 >
                   {creating ? 'Creating...' : 'Create'}
                 </button>
-                <button role="button" aria-label="Cancel creating customer"
+                <button aria-label="Cancel creating customer"
                   onClick={() => setShowNewCustomerForm(false)}
                   style={{ padding: '8px 12px', background: 'var(--neutral-100)', color: 'var(--neutral-500)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}
                 >
@@ -856,7 +870,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
 
           <div style={{ padding: '12px', flex: 1, overflowY: 'auto' }}>
             {customers.length === 0 ? (
-              <p style={{ margin: '0', color: 'var(--neutral-500)', fontSize: '0.9rem', textAlign: 'center', padding: '20px 0' }}>No customers yet</p>
+              <EmptyState compact title="No customers yet" explanation="Add a customer to begin your workspace." actionLabel="New customer" onAction={() => setShowNewCustomerForm(true)} />
             ) : shownSideRows.length === 0 ? (
               <div data-testid="no-matches" style={{ textAlign: 'center', padding: '20px 0' }}>
                 <p style={{ margin: '0 0 8px', color: 'var(--neutral-500)', fontSize: '0.9rem' }}>{activeFilterSummary(nav)}</p>
@@ -943,7 +957,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
         {error && (
           <div role="alert" aria-live="assertive" style={{ padding: '12px 24px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
             <span style={{ color: 'var(--status-negative)', fontSize: '0.9rem', fontWeight: 500 }}><span aria-hidden="true">⚠️ </span>{error}</span>
-            <button role="button" aria-label="Retry loading customer dashboard"
+            <button aria-label="Retry loading customer dashboard"
               onClick={retryLoad}
               style={{ padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600, whiteSpace: 'nowrap' }}
             >
@@ -957,17 +971,20 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
             <p>Choose a customer from the left panel to view their assessments and analytics.</p>
           </div>
         ) : userLoading || accessCustomer !== selectedCustomer.name ? (
-          <div style={{ padding: '40px', textAlign: 'center' }}>Checking access...</div>
+          <div style={{ padding: '40px', textAlign: 'center' }} role="status" aria-label="Checking access"><Skeleton height={80} /></div>
         ) : userAccessError ? (
           <div role="alert" style={{ padding: '40px', textAlign: 'center', color: 'var(--status-negative)' }}>
             <h2 style={{ margin: '0 0 12px 0', color: 'var(--status-negative)' }}>Access Check Failed</h2>
-            <p>The access check could not be completed.</p>
+            <p>The access check could not be completed. Retry here, or contact your administrator if it continues.</p>
+            <button type="button" onClick={() => onNavigate('customers')}>Back to customers</button>
             <button onClick={() => setAccessRetry(count => count + 1)}>Retry</button>
           </div>
         ) : !userAccess ? (
           <div style={{ padding: '40px', textAlign: 'center', color: 'var(--status-negative)' }}>
             <h2 style={{ margin: '0 0 12px 0', color: 'var(--status-negative)' }}>No Access</h2>
             <p>You do not have access to view this customer's data.</p>
+            <p>Contact the customer owner or your administrator to arrange access.</p>
+            <button type="button" onClick={() => onNavigate('customers')}>Back to customers</button>
           </div>
         ) : (
           <div className="crm-workspace" style={{ padding: '24px', minWidth: 0 }}>
@@ -1036,6 +1053,8 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                 // transient surfaces opened from this menu — never primary
                 // navigation areas. 'team' stays a real area (rail default).
                 if (target === 'edit' || target === 'remove') {
+                  // The menu item unmounts; restore focus to its persistent opener.
+                  document.querySelector<HTMLButtonElement>('button[aria-label="Customer settings"]')?.focus();
                   setSettingsDialog(target);
                 } else {
                   setArea(target);
@@ -1067,7 +1086,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                 per-area secondary rail. The use-case detail is a
                 transient secondary of the Value group (it is only
                 reached from the Use Cases table). */}
-            <SegmentedNav
+            <WorkspaceNavOverflow><SegmentedNav
               panelId={workspacePanelId}
               variant="primary"
               ariaLabel="Customer areas"
@@ -1086,6 +1105,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
               />
             )}
 
+            </WorkspaceNavOverflow>
             <section id={workspacePanelId} role="tabpanel" aria-label={`${PRIMARY_AREAS.find(item => item.id === primaryActive)?.label || primaryActive} content`} tabIndex={0}>
             {customerRecord.record && <SelectedCustomerRecord onChanged={() => setRecordRefresh(value => value + 1)} customerName={selectedCustomer.name} onOpenRecord={customerRecord.select} key={`${customerRecord.record.customerId}-${customerRecord.record.module}-${customerRecord.record.id}-${recordRefresh}`} onEditDeal={id => setQuickCreate(previous => ({ customer: selectedCustomer.id, target: 'deal-edit', request: (previous?.request ?? 0) + 1, id }))} selection={customerRecord.record} onClose={customerRecord.clear} />}
 
@@ -1156,7 +1176,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                       {/* UX audit #9: the disabled reason was only in `title`
                           (not announced to screen readers) — mirror it into
                           aria-label so SR users learn WHY the control is off. */}
-                      <button role="button"
+                      <button
                         aria-label={!canAddUseCase ? 'Add use case — read-only access: adding use cases requires account edit permission' : 'Add use case'}
                         disabled={!canAddUseCase || ucBusy}
                         title={!canAddUseCase ? 'Read-only access: adding use cases requires account edit permission' : undefined}
@@ -1202,14 +1222,14 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                         </select>
                       </div>
                       <div style={{ display: 'flex', gap: '8px' }}>
-                        <button role="button" aria-label="Create use case"
+                        <button aria-label="Create use case"
                           disabled={ucBusy || !newUcTitle.trim()}
                           onClick={handleCreateUseCase}
                           style={{ padding: '8px 16px', background: ucBusy || !newUcTitle.trim() ? 'var(--neutral-400)' : 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: ucBusy || !newUcTitle.trim() ? 'not-allowed' : 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
                         >
                           {ucBusy ? 'Saving…' : 'Create use case'}
                         </button>
-                        <button role="button" aria-label="Cancel add use case"
+                        <button aria-label="Cancel add use case"
                           onClick={() => { setShowNewUcForm(false); setNewUcTitle(''); setNewUcDesc(''); setNewUcDept(''); setNewUcStatus('draft'); }}
                           style={{ padding: '8px 16px', background: 'var(--neutral-0)', color: 'var(--neutral-500)', border: '1px solid var(--neutral-400)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}
                         >
@@ -1219,10 +1239,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                     </div>
                   )}
                   {customerUseCases.length === 0 ? (
-                    <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>
-                      <p>No use cases for this customer yet.</p>
-                      <p style={{ fontSize: '0.85rem', color: 'var(--neutral-500)' }}>Use "Add Use Case" above to create the first one.</p>
-                    </div>
+                    <EmptyState title="No use cases for this customer yet." explanation="Create the first use case to begin discovery." actionLabel={canAddUseCase ? 'Add Use Case' : undefined} onAction={canAddUseCase ? () => setShowNewUcForm(true) : undefined} />
                   ) : (
                     <div style={{ overflowX: 'auto' }}>
                       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -1242,8 +1259,8 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                                 <span style={{
                                   padding: '4px 10px',
                                   borderRadius: 'var(--radius)',
-                                  background: `${uc.status === 'active' ? 'var(--status-positive)' : uc.status === 'completed' ? 'var(--brand-500)' : 'var(--status-warning)'}20`,
-                                  color: uc.status === 'active' ? 'var(--status-positive)' : uc.status === 'completed' ? 'var(--brand-700)' : 'var(--status-warning)',
+                                  background: uc.status === 'active' ? 'var(--status-positive-soft)' : uc.status === 'completed' ? 'var(--status-info-soft)' : 'var(--status-warning-soft)',
+                                  color: uc.status === 'active' ? 'var(--status-positive-on-soft)' : uc.status === 'completed' ? 'var(--status-info-on-soft)' : 'var(--status-warning-on-soft)',
                                   fontSize: '0.8rem',
                                   fontWeight: 600,
                                   textTransform: 'capitalize',
@@ -1271,7 +1288,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                                     ariaLabel={`Actions for use case ${uc.title}`}
                                     items={[{
                                       label: `Delete use case ${uc.title}`,
-                                      onClick: () => handleDeleteUseCase(uc),
+                                      onClick: () => { if (!ucBusy) setDeleteUseCase(uc); },
                                       destructive: true,
                                       disabled: ucBusy,
                                     }]}
@@ -1293,28 +1310,19 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                 edit/remove deep links) as a transient overlay on top of the
                 current area — no more edit/remove nav areas, no more
                 confirmation-less direct remove. */}
-            {((settingsDialog === 'edit' && (canManageCustomer || canManageAliases)) || (settingsDialog === 'remove' && canManageCustomer)) && createPortal(
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={settingsDialog === 'edit' ? 'Edit customer' : 'Remove customer'}
-                style={{ position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}
-              >
-                {settingsDialog === 'edit' ? (
-                  <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '24px', boxShadow: 'var(--shadow-card)', maxWidth: '720px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-                    <h2 style={{ margin: '0 0 20px', color: 'var(--ink)' }}>Edit customer</h2>
+            <Dialog open={settingsDialog === 'edit' && (canManageCustomer || canManageAliases)} label="Edit customer" onClose={() => { setSettingsDialog(null); setMutationStatus(null); }}>
                     <div style={{ marginBottom: '18px' }}><div style={{ fontWeight: 600, color: 'var(--neutral-700)' }}>Name</div><div style={{ padding: '10px 0', color: 'var(--neutral-500)' }}>{selectedCustomer.name}</div><div style={{ fontSize: '0.82rem', color: 'var(--neutral-500)' }}>The name is fixed because use cases and projections reference it.</div></div>
                     {/* Description + vertical are customer metadata (owner/admin);
                         a sales admin opens this dialog for the Aliases only. */}
                     {canManageCustomer && (
                       <>
-                        <label style={{ display: 'block', fontWeight: 600, color: 'var(--neutral-700)', marginBottom: '8px' }}>Description</label>
-                        <textarea value={editDescription} onChange={(e) => setEditDescription(e.target.value)} rows={6} style={{ width: '100%', boxSizing: 'border-box', padding: '12px', border: '1px solid var(--neutral-400)', borderRadius: 'var(--radius)', font: 'inherit', resize: 'vertical' }} />
-                        <label style={{ display: 'block', fontWeight: 600, color: 'var(--neutral-700)', margin: '18px 0 8px' }}>Vertical</label>
+                        <Field label="Description" error={mutationError || undefined}>
+                        <textarea value={editDescription} onChange={(e) => setEditDescription(e.target.value)} rows={6} style={{ width: '100%', boxSizing: 'border-box', padding: '12px', border: '1px solid var(--neutral-400)', borderRadius: 'var(--radius)', font: 'inherit', resize: 'vertical' }} /></Field>
+                        <Field label="Vertical" help="Choose the customer's industry, or leave it unset.">
                         <select value={editVertical} onChange={(e) => setEditVertical(e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', border: '1px solid var(--neutral-400)', borderRadius: 'var(--radius)', font: 'inherit', background: 'var(--neutral-0)' }}>
                           <option value="">— None —</option>
                           {verticals.map(v => <option key={v} value={v}>{v}</option>)}
-                        </select>
+                        </select></Field>
                       </>
                     )}
                     {/* aliases are edited here,
@@ -1330,22 +1338,14 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                       }}
                     />
                     {mutationStatus && <div role="status" style={{ color: 'var(--status-positive)', marginTop: '12px' }}>{mutationStatus}</div>}
-                    {mutationError && <div role="alert" style={{ color: 'var(--status-negative)', marginTop: '12px' }}>{mutationError}</div>}
-                    <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>{canManageCustomer && <button role="button" aria-label="Save customer settings" disabled={mutationBusy} onClick={saveCustomer} style={{ padding: '10px 20px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: mutationBusy ? 'not-allowed' : 'pointer' }}>{mutationBusy ? 'Saving…' : 'Save'}</button>}<button role="button" aria-label="Cancel customer settings" onClick={() => { setSettingsDialog(null); setMutationStatus(null); }} style={{ padding: '10px 20px', background: 'var(--neutral-0)', color: 'var(--neutral-500)', border: '1px solid var(--neutral-400)', borderRadius: 'var(--radius)', cursor: 'pointer' }}>{canManageCustomer ? 'Cancel' : 'Close'}</button></div>
-                  </div>
-                ) : (
-                  <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '24px', boxShadow: 'var(--shadow-card)', maxWidth: '720px', width: '100%', border: '1px solid var(--status-negative)' }}>
-                    <h2 style={{ margin: '0 0 14px', color: 'var(--status-negative)' }}>Remove customer?</h2>
-                    <p style={{ color: 'var(--neutral-700)' }}>Removing <strong>{selectedCustomer.name}</strong> will permanently delete:</p>
-                    <ul style={{ color: 'var(--neutral-500)', lineHeight: 1.8 }}><li>{customerUseCases.length} use cases</li><li>{departmentObjects.length} departments</li><li>{assessments.length} assessment rounds</li><li>All projections</li><li>All rep-owned deals, stage history and evidence links</li><li>All team assignments (owner/member/auditor junction rows)</li><li>All notifications</li></ul>
-                    <p style={{ fontWeight: 700, color: 'var(--status-negative)' }}>This action is permanent and cannot be undone.</p>
-                    {mutationError && <div role="alert" style={{ color: 'var(--status-negative)', marginBottom: '12px' }}>{mutationError}</div>}
-                    <div style={{ display: 'flex', gap: '10px' }}><button role="button" aria-label="Confirm removing customer" disabled={mutationBusy} onClick={removeCustomer} style={{ padding: '10px 20px', background: 'var(--status-negative)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: mutationBusy ? 'not-allowed' : 'pointer', fontWeight: 600 }}>{mutationBusy ? 'Removing…' : 'Confirm remove'}</button><button role="button" aria-label="Cancel removing customer" onClick={() => { setSettingsDialog(null); setMutationError(null); }} style={{ padding: '10px 20px', background: 'var(--neutral-0)', color: 'var(--neutral-500)', border: '1px solid var(--neutral-400)', borderRadius: 'var(--radius)', cursor: 'pointer' }}>Cancel</button></div>
-                  </div>
-                )}
-              </div>,
-              document.body,
-            )}
+                    <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>{canManageCustomer && <button aria-label="Save customer settings" disabled={mutationBusy} onClick={saveCustomer} style={{ padding: '10px 20px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: mutationBusy ? 'not-allowed' : 'pointer' }}>{mutationBusy ? 'Saving…' : 'Save'}</button>}<button aria-label="Cancel customer settings" onClick={() => { setSettingsDialog(null); setMutationStatus(null); }} style={{ padding: '10px 20px', background: 'var(--neutral-0)', color: 'var(--neutral-500)', border: '1px solid var(--neutral-400)', borderRadius: 'var(--radius)', cursor: 'pointer' }}>{canManageCustomer ? 'Cancel' : 'Close'}</button></div>
+            </Dialog>
+            <ConfirmDialog open={settingsDialog === 'remove' && canManageCustomer} title="Remove customer" confirmLabel="Confirm remove" confirmVariant="danger" busy={mutationBusy}
+              onCancel={() => { setSettingsDialog(null); setMutationError(null); }} onConfirm={() => { void removeCustomer(); }}
+              consequence={<><span>Removing {selectedCustomer.name} permanently deletes {customerUseCases.length} use cases, {departmentObjects.length} departments, {assessments.length} assessment rounds, all projections, rep-owned deals, stage history, evidence links, team assignments and notifications. This cannot be undone.</span>{mutationError && <p role="alert">{mutationError}</p>}</>} />
+            <ConfirmDialog open={deleteUseCase !== null} title="Delete use case?" confirmLabel="Delete use case" confirmVariant="danger"
+              consequence={`Permanently delete use case "${deleteUseCase?.title ?? ''}"? Its comments, scores, and predictions are removed too. This cannot be undone.`}
+              onCancel={() => setDeleteUseCase(null)} onConfirm={() => { const target = deleteUseCase; setDeleteUseCase(null); if (target) void handleDeleteUseCase(target); }} />
 
             {area === 'assessments' && (
               <div>
@@ -1356,14 +1356,14 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                   </p>
                   <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', margin: '0 0 16px' }}>
                     {[
-                      ['Active rounds', roundsLoading ? 'Loading…' : roundsLoadError ? 'Unavailable' : assessments.filter((round) => round.status === 'active').length],
-                      ['Customer use cases', loading ? 'Loading…' : error ? 'Unavailable' : customerUseCases.length],
-                      ['AI use cases scored', loading || roundsLoading ? 'Loading…' : error || roundsLoadError ? 'Unavailable' : customerUseCases.filter((useCase) => !genericRoundIds.has(useCase.assessment_id ?? -1) && useCase.overall_score != null).length],
-                      ['Draft use cases', loading ? 'Loading…' : error ? 'Unavailable' : customerUseCases.filter((useCase) => useCase.status === 'draft').length],
+                      ['Active rounds', roundsLoading ? null : roundsLoadError ? 'Unavailable' : assessments.filter((round) => round.status === 'active').length],
+                      ['Customer use cases', loading ? null : error ? 'Unavailable' : customerUseCases.length],
+                      ['AI use cases scored', loading || roundsLoading ? null : error || roundsLoadError ? 'Unavailable' : customerUseCases.filter((useCase) => !genericRoundIds.has(useCase.assessment_id ?? -1) && useCase.overall_score != null).length],
+                      ['Draft use cases', loading ? null : error ? 'Unavailable' : customerUseCases.filter((useCase) => useCase.status === 'draft').length],
                     ].map(([label, value]) => (
                       <div key={label} style={{ padding: '16px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)' }}>
                         <dt style={{ color: 'var(--neutral-500)', fontSize: '0.85rem' }}>{label}</dt>
-                        <dd style={{ margin: '6px 0 0', color: 'var(--ink)', fontSize: '1.6rem', fontWeight: 600 }}>{value}</dd>
+                        <dd style={{ margin: '6px 0 0', color: 'var(--ink)', fontSize: '1.6rem', fontWeight: 600 }}>{value == null ? <Skeleton height={32} /> : value}</dd>
                       </div>
                     ))}
                   </dl>
@@ -1405,7 +1405,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                         value={newRoundName}
                         onChange={(e) => setNewRoundName(e.target.value)}
                         style={{ padding: '8px 12px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: '0.9rem' }} />
-                      <button role="button" aria-label="Create assessment round"
+                      <button aria-label="Create assessment round"
                         disabled={roundsBusy || !newRoundName.trim() || !newRoundType}
                         onClick={handleCreateRound}
                         style={{ padding: '8px 16px', background: roundsBusy || !newRoundName.trim() || !newRoundType ? 'var(--neutral-400)' : 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}>
@@ -1446,10 +1446,10 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                       <span aria-hidden="true">⚠️ </span>{roundError}
                     </div>
                   )}
-                  {roundsLoading ? <p role="status">Loading assessment rounds…</p> : roundsLoadError ? (
+                  {roundsLoading ? <div role="status" aria-label="Loading assessment rounds"><TableSkeleton columns={5} /></div> : roundsLoadError ? (
                     <div role="alert">Assessment rounds unavailable. <button type="button" onClick={() => void loadAssessments()}>Retry rounds</button></div>
                   ) : assessments.length === 0 ? (
-                    <p style={{ color: 'var(--neutral-500)', fontSize: '0.9rem', margin: 0 }}>No assessment rounds yet. Create a discovery or AI readiness round to organize this customer's needs and use cases.</p>
+                    <EmptyState title="No assessment rounds yet." explanation="Create a discovery or AI readiness round to organize this customer's needs and use cases." actionLabel={canAddUseCase ? 'New assessment round' : undefined} onAction={canAddUseCase ? () => { const input = document.querySelector<HTMLInputElement>('input[aria-label="New round name"]'); const disclosure = input?.closest('details'); if (disclosure) disclosure.open = true; input?.focus(); } : undefined} />
                   ) : (
                     <div role="region" aria-label="Assessment rounds" tabIndex={0} style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                       <thead>
@@ -1766,7 +1766,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
               />
             )}
 
-            {area === 'detail' && detailLoading && <div role="status">Loading use case…</div>}
+            {area === 'detail' && detailLoading && <div role="status" aria-label="Loading use case"><Skeleton height={160} /></div>}
             {area === 'detail' && detailError && <div role="alert">{detailError} <button type="button" onClick={() => setArea('use-cases')}>Return to use cases</button></div>}
             {area === 'detail' && !detailLoading && selectedUseCase && selectedUseCase.id === detailId && selectedUseCase.customer_id === selectedCustomer.id && (!selectedCustomerName || selectedCustomer.name === selectedCustomerName) && (
               // (F6): the shared detail component — this
@@ -1781,7 +1781,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                 busy={scoreLoading}
                 scoringUnavailableReason={isGenericRoundUseCase(selectedUseCase) ? AI_SCORING_REQUIRES_AI_ASSESSMENT : null}
                 onEdit={(uc) => (onEditUseCase ? onEditUseCase(uc) : onNavigate('assessment-create'))}
-                onDelete={canDeleteUseCase ? handleDeleteUseCase : undefined}
+                onDelete={canDeleteUseCase ? (target) => { if (!ucBusy) setDeleteUseCase(target); } : undefined}
                 onScore={(uc) => handleScore(uc.id)}
                 onOpenScoring={(uc) => (onOpenScoring ? onOpenScoring(uc) : onNavigate('scoring-dashboard'))}
                 onOpenDrilldown={(uc) => (onOpenDrilldown ? onOpenDrilldown(uc) : onNavigate('scoring-drilldown'))}

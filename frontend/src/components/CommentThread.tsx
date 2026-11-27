@@ -1,4 +1,7 @@
-import { useState, useEffect } from 'react';
+import { Banner, ConfirmDialog, Skeleton, toast } from './kit';
+import { EmptyState } from './workspacePrimitives';
+import { ActionButton } from './ActionButton';
+import { useState, useEffect, useRef } from 'react';
 import { api, getAuthUsername, getAuthIsAdmin } from '../lib/api';
 import { Comment } from '../types/use_case';
 
@@ -36,6 +39,8 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editContent, setEditContent] = useState('');
   const [busy, setBusy] = useState(false);
+  const [commentToDelete, setCommentToDelete] = useState<Comment | null>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const username = getAuthUsername();
   const isAdmin = getAuthIsAdmin();
 
@@ -47,6 +52,7 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
   const fetchComments = async () => {
     try {
       setLoading(true);
+      setError(null);
       const data = await api.getComments(useCaseId);
       setComments(data);
     } catch (err) {
@@ -57,6 +63,7 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
   };
 
   useEffect(() => {
+    setCommentToDelete(null);
     fetchComments();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- pre-existing dependency list; change only with UI verification
   }, [useCaseId]);
@@ -67,6 +74,7 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
 
     try {
       await api.createComment(useCaseId, newComment);
+      toast('Comment posted.', { tone: 'success' });
       setNewComment('');
       await fetchComments();
     } catch (err) {
@@ -90,6 +98,7 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
     setBusy(true);
     try {
       await api.updateComment(commentId, editContent);
+      toast('Comment saved.', { tone: 'success' });
       cancelEdit();
       await fetchComments();
     } catch (err) {
@@ -100,10 +109,11 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
   };
 
   const handleDelete = async (comment: Comment) => {
-    if (!window.confirm('Delete this comment? This cannot be undone.')) return;
+    setCommentToDelete(null);
     setBusy(true);
     try {
       await api.deleteComment(comment.id);
+      toast('Comment deleted.', { tone: 'success' });
       if (editingId === comment.id) cancelEdit();
       await fetchComments();
     } catch (err) {
@@ -120,7 +130,7 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
           💬 Comments &amp; Collaboration{useCaseTitle ? <> — {useCaseTitle}</> : null}
         </h3>
         {onBack && (
-          <button role="button" aria-label="Back to use case detail"
+          <button aria-label="Back to use case detail"
             onClick={onBack}
             style={{
               padding: '8px 16px',
@@ -142,14 +152,14 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
           : 'Not signed in'}
       </div>
       <form onSubmit={handleSubmit} style={{ marginBottom: '1.5rem' }}>
-        <textarea aria-label="Type a comment... Use @username for mentions"
+        <textarea ref={composer} aria-label="Type a comment... Use @username for mentions"
           placeholder="Type a comment... Use @username for mentions"
           value={newComment}
           onChange={e => setNewComment(e.target.value)}
           rows={3}
           style={{ width: '100%', padding: '12px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', resize: 'vertical', fontFamily: 'inherit', background: 'var(--neutral-0)', color: 'var(--ink)' }}
         />
-        <button role="button" aria-label="Post comment"
+        <button aria-label="Post comment"
           type="submit"
           disabled={!newComment.trim()}
           style={{ marginTop: '0.5rem', padding: '8px 16px', background: (!newComment.trim()) ? 'var(--neutral-400)' : 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: (!newComment.trim()) ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}
@@ -158,15 +168,16 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
         </button>
       </form>
       {error && (
-        <div role="alert" aria-live="assertive" style={{ padding: '0.75rem', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', marginBottom: '1rem' }}>
-          <span aria-hidden="true">⚠️ </span>{error}
-          <button role="button" aria-label="Retry loading comments" onClick={fetchComments} style={{ marginLeft: '12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer' }}>Retry</button>
-        </div>
+        <Banner tone="error">{error} <ActionButton variant="quiet" density="compact" aria-label="Retry loading comments" onClick={() => void fetchComments()}>Retry</ActionButton></Banner>
+      )}
+      {commentToDelete && (
+        <ConfirmDialog open title="Delete comment?" consequence="This comment will be permanently deleted."
+          confirmLabel="Delete comment" confirmVariant="danger" onCancel={() => setCommentToDelete(null)} onConfirm={() => void handleDelete(commentToDelete)} />
       )}
       {loading ? (
-        <div role="status" aria-live="polite" style={{ textAlign: 'center', padding: '2rem', color: 'var(--neutral-500)' }}>Loading comments…</div>
+        <div role="status" aria-label="Loading comments"><Skeleton height="var(--space-6)" /></div>
       ) : comments.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--neutral-500)', fontStyle: 'italic' }}>No comments yet. Start the conversation!</div>
+        error ? null : <EmptyState compact title="No comments yet." explanation="Start the conversation." actionLabel="Write a comment" onAction={() => composer.current?.focus()} />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {comments.map((comment) => (
@@ -176,14 +187,14 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
                 <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   {canModify(comment) && (
                     <>
-                      <button role="button" aria-label={`Edit comment by ${comment.user_name}`}
+                      <button aria-label={`Edit comment by ${comment.user_name}`}
                         onClick={() => startEdit(comment)}
                         style={editBtnStyle}
                       >
                         ✏️ Edit
                       </button>
-                      <button role="button" aria-label={`Delete comment by ${comment.user_name}`}
-                        onClick={() => handleDelete(comment)}
+                      <button aria-label={`Delete comment by ${comment.user_name}`}
+                        disabled={busy} onClick={() => setCommentToDelete(comment)}
                         style={deleteBtnStyle}
                       >
                         🗑 Delete
@@ -203,14 +214,14 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
                     style={{ width: '100%', padding: '12px', border: '1px solid var(--neutral-400)', borderRadius: 'var(--radius)', resize: 'vertical', fontFamily: 'inherit', background: 'var(--neutral-0)', color: 'var(--ink)', marginBottom: '0.5rem' }}
                   />
                   <div style={{ display: 'flex', gap: '8px' }}>
-                    <button role="button" aria-label="Save comment edit"
+                    <button aria-label="Save comment edit"
                       onClick={() => handleSaveEdit(comment.id)}
                       disabled={busy || !editContent.trim()}
                       style={{ padding: '6px 14px', background: (busy || !editContent.trim()) ? 'var(--neutral-400)' : 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: (busy || !editContent.trim()) ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}
                     >
                       Save
                     </button>
-                    <button role="button" aria-label="Cancel comment edit"
+                    <button aria-label="Cancel comment edit"
                       onClick={cancelEdit}
                       style={{ padding: '6px 14px', background: 'var(--divider)', color: 'var(--neutral-700)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer' }}
                     >

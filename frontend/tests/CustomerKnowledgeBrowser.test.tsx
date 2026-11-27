@@ -13,7 +13,7 @@
  * initial fetch with advanceTimersByTimeAsync(0) first.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, act, within } from '@testing-library/react';
 import { CustomerKnowledgeBrowser } from '../src/components/CustomerKnowledgeBrowser';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 
@@ -259,13 +259,14 @@ describe('CustomerKnowledgeBrowser — processing status UI', () => {
     apiMock.listCustomerKnowledge.mockResolvedValue([
       base({ file_name: 'j.pdf', processing_status: 'READY', normalized_content_present: true }),
     ]);
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<CustomerKnowledgeBrowser allowWrite={true} customerId={5} />);
     await screen.findByText('Ready');
     openMenu('j.pdf');
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete entry' }));
+    const confirmation = screen.getByRole('dialog', { name: 'Delete knowledge entry?' });
+    expect(apiMock.deleteCustomerKnowledge).not.toHaveBeenCalled();
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'Delete entry' }));
     await waitFor(() => expect(apiMock.deleteCustomerKnowledge).toHaveBeenCalledWith(1));
-    expect(confirmSpy).toHaveBeenCalled();
   });
 
   it('polls while a row is PROCESSING', async () => {
@@ -361,7 +362,7 @@ describe('CustomerKnowledgeBrowser — LLM enrichment (PLAN_CUSTOMER_ENRICHMENT)
     const dialog = await screen.findByRole('dialog', { name: 'Upload Knowledge File' });
     expect(dialog).toBeTruthy();
     // Esc closes it (keyboard users were previously stuck in the overlay).
-    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.keyDown(within(dialog).getByRole('button', { name: 'Close upload dialog' }), { key: 'Escape' });
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Upload Knowledge File' })).toBeNull(),
     );

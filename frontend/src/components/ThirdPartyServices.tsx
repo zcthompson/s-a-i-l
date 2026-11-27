@@ -81,10 +81,10 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function statusColors(status: string): { bg: string; fg: string } {
   switch (status) {
-    case 'active': return { bg: 'var(--status-positive)', fg: 'white' };
+    case 'active': return { bg: 'var(--status-positive)', fg: 'var(--on-positive)' };
     case 'planned':
-    case 'pending': return { bg: 'var(--status-warning)', fg: '#1f2937' };
-    case 'cancelled': return { bg: 'var(--status-negative)', fg: 'white' };
+    case 'pending': return { bg: 'var(--status-warning)', fg: 'var(--on-warning)' };
+    case 'cancelled': return { bg: 'var(--status-negative)', fg: 'var(--on-danger)' };
     default: return { bg: 'var(--neutral-200)', fg: 'var(--neutral-700)' };
   }
 }
@@ -342,7 +342,7 @@ export function ThirdPartyServices({ customerId, userRole }: Props) {
           </div>
         </div>
         {canEdit && (
-          <button role="button" aria-label="Add third-party service" onClick={startCreate}
+          <button aria-label="Add third-party service" onClick={startCreate}
             style={{ padding: '10px 18px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
             ➕ Add Service
           </button>
@@ -367,7 +367,7 @@ export function ThirdPartyServices({ customerId, userRole }: Props) {
         <div role="dialog" aria-label={editingId === null ? 'Add third-party service' : 'Edit third-party service'} style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '16px', boxShadow: 'var(--shadow-card)', marginBottom: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>{editingId === null ? 'Add Third-Party Service' : 'Edit Third-Party Service'}</h3>
-            <button role="button" aria-label="Close third-party service form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
+            <button aria-label="Close third-party service form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
           </div>
           {saveError && <div role="alert" style={{ padding: '8px 12px', background: 'rgba(220,53,69,0.1)', color: 'var(--status-negative)', borderRadius: 'var(--radius)', marginBottom: '12px', fontSize: '0.85rem' }}>{saveError}</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
@@ -388,8 +388,8 @@ export function ThirdPartyServices({ customerId, userRole }: Props) {
             <Field label="Notes"><textarea aria-label="Service notes" rows={2} style={inputStyle} value={form.notes} onChange={(event) => set('notes', event.target.value)} /></Field>
           </div>
           <div style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
-            <button role="button" aria-label="Save third-party service" disabled={saving} onClick={submit} style={{ padding: '10px 18px', background: saving ? 'var(--neutral-300)' : 'var(--brand-500)', color: saving ? 'var(--neutral-700)' : 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: saving ? 'not-allowed' : 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>{saving ? 'Saving…' : editingId === null ? 'Add Service' : 'Save Changes'}</button>
-            <button role="button" aria-label="Cancel third-party service form" onClick={() => setFormOpen(false)} style={{ padding: '10px 18px', background: 'var(--neutral-0)', color: 'var(--neutral-600)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem' }}>Cancel</button>
+            <button aria-label="Save third-party service" disabled={saving} onClick={submit} style={{ padding: '10px 18px', background: saving ? 'var(--neutral-300)' : 'var(--brand-500)', color: saving ? 'var(--neutral-700)' : 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: saving ? 'not-allowed' : 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>{saving ? 'Saving…' : editingId === null ? 'Add Service' : 'Save Changes'}</button>
+            <button aria-label="Cancel third-party service form" onClick={() => setFormOpen(false)} style={{ padding: '10px 18px', background: 'var(--neutral-0)', color: 'var(--neutral-600)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem' }}>Cancel</button>
           </div>
         </div>
       )}
@@ -424,8 +424,8 @@ export function ThirdPartyServices({ customerId, userRole }: Props) {
                   ].map(([label, value]) => <div key={label}><div style={{ color: 'var(--neutral-500)', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.3px' }}>{label}</div><div style={{ color: 'var(--ink)', whiteSpace: 'pre-wrap' }}>{value}</div></div>)}
                 </div>
                 {canEdit && <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
-                  <button role="button" aria-label="Edit third-party service" onClick={() => startEdit(service)} style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--brand-700)', border: '1px solid var(--brand-500)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>✏️ Edit</button>
-                  {confirmDeleteId === service.id ? <button role="button" aria-label="Confirm delete third-party service" onClick={() => deleteService(service.id)} style={{ padding: '6px 14px', background: 'var(--status-negative)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>Confirm delete?</button> : <button role="button" aria-label="Delete third-party service" onClick={() => setConfirmDeleteId(service.id)} style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--status-negative)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}>🗑️ Delete</button>}
+                  <button aria-label="Edit third-party service" onClick={() => startEdit(service)} style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--brand-700)', border: '1px solid var(--brand-500)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>✏️ Edit</button>
+                  {confirmDeleteId === service.id ? <button aria-label="Confirm delete third-party service" onClick={() => deleteService(service.id)} style={{ padding: '6px 14px', background: 'var(--status-negative)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>Confirm delete?</button> : <button aria-label="Delete third-party service" onClick={() => setConfirmDeleteId(service.id)} style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--status-negative)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}>🗑️ Delete</button>}
                 </div>}
 
                 <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--divider)' }}>
@@ -435,14 +435,14 @@ export function ThirdPartyServices({ customerId, userRole }: Props) {
                     <Field label="Document type *"><select aria-label="Document type" style={inputStyle} value={documentForm.document_type} onChange={(event) => setDocumentForm((current) => ({ ...current, document_type: event.target.value }))}><option value="">Select…</option>{DOCUMENT_TYPES.map((type) => <option key={type} value={type}>{formatDocumentType(type)}</option>)}</select></Field>
                     <Field label="Title"><input aria-label="Document title" style={inputStyle} value={documentForm.title} onChange={(event) => setDocumentForm((current) => ({ ...current, title: event.target.value }))} /></Field>
                     <Field label="File *"><input aria-label="Third-party service document file" type="file" style={inputStyle} onChange={(event) => setDocumentForm((current) => ({ ...current, file: event.target.files?.[0] || null }))} /></Field>
-                    <button role="button" aria-label="Upload third-party service document" disabled={documentBusy} onClick={() => uploadDocument(service.id)} style={{ padding: '9px 14px', background: documentBusy ? 'var(--neutral-300)' : 'var(--brand-500)', color: documentBusy ? 'var(--neutral-700)' : 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: documentBusy ? 'not-allowed' : 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>{documentBusy ? 'Uploading…' : 'Upload'}</button>
+                    <button aria-label="Upload third-party service document" disabled={documentBusy} onClick={() => uploadDocument(service.id)} style={{ padding: '9px 14px', background: documentBusy ? 'var(--neutral-300)' : 'var(--brand-500)', color: documentBusy ? 'var(--neutral-700)' : 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: documentBusy ? 'not-allowed' : 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>{documentBusy ? 'Uploading…' : 'Upload'}</button>
                   </div>}
                   {documentsLoadingId === service.id ? <div role="status" style={{ color: 'var(--neutral-500)', padding: '8px 0' }}>Loading documents…</div> : serviceDocuments.length === 0 ? <div style={{ color: 'var(--neutral-500)', padding: '8px 0' }}>No documents uploaded.</div> : serviceDocuments.map((document) => <div key={document.id} style={{ display: 'flex', gap: '10px', alignItems: 'center', padding: '8px 0', borderTop: '1px solid var(--divider)', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: '0.68rem', color: 'var(--neutral-0)', background: 'var(--brand-700)', borderRadius: '10px', padding: '2px 8px', fontWeight: 600 }}>{formatDocumentType(document.document_type)}</span>
                     <span style={{ color: 'var(--ink)', fontWeight: 600 }}>{document.file_name}</span>
                     <span style={{ color: 'var(--neutral-500)', flex: '1 1 160px' }}>{document.title || '—'}</span>
-                    <button role="button" aria-label={`Download ${document.file_name}`} onClick={() => downloadDocument(document)} style={{ padding: 0, background: 'none', border: 'none', color: 'var(--brand-700)', cursor: 'pointer', fontSize: '0.8rem', textDecoration: 'underline' }}>Download</button>
-                    {canEdit && (confirmDocumentDeleteId === document.id ? <button role="button" aria-label={`Confirm delete document ${document.file_name}`} disabled={documentBusy} onClick={() => deleteDocument(service.id, document.id)} style={{ padding: '5px 10px', background: 'var(--status-negative)', border: 'none', borderRadius: 'var(--radius)', color: 'var(--neutral-0)', cursor: 'pointer', fontSize: '0.75rem' }}>Confirm delete?</button> : <button role="button" aria-label={`Delete document ${document.file_name}`} onClick={() => setConfirmDocumentDeleteId(document.id)} style={{ padding: '5px 10px', background: 'var(--neutral-0)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', cursor: 'pointer', fontSize: '0.75rem' }}>Delete</button>)}
+                    <button aria-label={`Download ${document.file_name}`} onClick={() => downloadDocument(document)} style={{ padding: 0, background: 'none', border: 'none', color: 'var(--brand-700)', cursor: 'pointer', fontSize: '0.8rem', textDecoration: 'underline' }}>Download</button>
+                    {canEdit && (confirmDocumentDeleteId === document.id ? <button aria-label={`Confirm delete document ${document.file_name}`} disabled={documentBusy} onClick={() => deleteDocument(service.id, document.id)} style={{ padding: '5px 10px', background: 'var(--status-negative)', border: 'none', borderRadius: 'var(--radius)', color: 'var(--neutral-0)', cursor: 'pointer', fontSize: '0.75rem' }}>Confirm delete?</button> : <button aria-label={`Delete document ${document.file_name}`} onClick={() => setConfirmDocumentDeleteId(document.id)} style={{ padding: '5px 10px', background: 'var(--neutral-0)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', cursor: 'pointer', fontSize: '0.75rem' }}>Delete</button>)}
                   </div>)}
                 </div>
               </div>

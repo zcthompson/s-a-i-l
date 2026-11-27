@@ -3,13 +3,14 @@
  * (synthetic fixtures; api mocked with the vi.hoisted pattern).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor, createEvent } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, createEvent, act, within } from '@testing-library/react';
 import { ActivitiesPanel } from '../src/components/ActivitiesPanel';
 import { TasksPanel } from '../src/components/TasksPanel';
 import { PromoteTaskButton } from '../src/components/PromoteTaskButton';
 import { MyTasksBlock } from '../src/components/MyTasksBlock';
+import { dismissToast } from '../src/components/kit';
 
-afterEach(() => cleanup());
+afterEach(() => { act(() => dismissToast()); cleanup(); });
 
 const ts = '2026-10-01T00:00:00Z';
 const CONFLICT = 'Task changed since you loaded it; reload and retry';
@@ -170,8 +171,10 @@ describe('TasksPanel', () => {
   it('delete sends the version after confirmation; auditors see no write actions', async () => {
     const { unmount } = render(<TasksPanel customerId={5} userRole="member" />);
     fireEvent.click(await screen.findByLabelText('Delete task Send quote'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
     expect(apiMock.deleteTask).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByLabelText('Confirm delete'));
+    fireEvent.click(screen.getByLabelText('Delete task Send quote'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete task' }));
     await waitFor(() => expect(apiMock.deleteTask).toHaveBeenCalledWith(3, 4));
     unmount();
     render(<TasksPanel customerId={5} userRole="auditor" />);
@@ -296,7 +299,6 @@ it('blocks a stale task edit until the user explicitly reloads the current versi
   apiMock.listTasks.mockResolvedValue([task()]);
   apiMock.updateTask.mockRejectedValue(Object.assign(new Error('Task changed since you loaded it'), { status: 409 }));
   apiMock.getTask.mockResolvedValue(task({ version: 8, title: 'Server task title' }));
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
   render(<TasksPanel customerId={5} userRole="owner" />);
   fireEvent.click(await screen.findByLabelText('Edit task Send quote'));
   fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'My stale draft' } });
@@ -305,6 +307,11 @@ it('blocks a stale task edit until the user explicitly reloads the current versi
   expect((screen.getByLabelText('Save task') as HTMLButtonElement).disabled).toBe(true);
   expect((screen.getByLabelText('Task title') as HTMLInputElement).value).toBe('My stale draft');
   fireEvent.click(screen.getByText('Reload task'));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+  expect(apiMock.getTask).not.toHaveBeenCalled();
+  expect((screen.getByLabelText('Task title') as HTMLInputElement).value).toBe('My stale draft');
+  fireEvent.click(screen.getByText('Reload task'));
+  fireEvent.click(screen.getByRole('button', { name: 'Discard changes and reload' }));
   await waitFor(() => expect((screen.getByLabelText('Task title') as HTMLInputElement).value).toBe('Server task title'));
   expect((screen.getByLabelText('Save task') as HTMLButtonElement).disabled).toBe(false);
 });

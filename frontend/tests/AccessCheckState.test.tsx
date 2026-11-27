@@ -12,13 +12,16 @@ vi.mock('../src/lib/api', () => ({ api: new Proxy({}, { get: (_t, prop) => {
 vi.mock('../src/lib/websocket', () => ({ ws: { connect: vi.fn(), disconnect: vi.fn(), subscribe: () => vi.fn() } }));
 vi.mock('../src/components/CustomerHeader', () => ({ CustomerHeader: (props: any) => <div><h1>{props.name}</h1><span>Role: {props.userRole}</span>{props.userRole === 'owner' && <button>Owner controls</button>}</div> }));
 afterEach(() => { cleanup(); checkAccess.mockReset(); });
-function dashboard(name = 'A') { return <MemoryRouter><CustomerDashboard onNavigate={vi.fn()} selectedCustomerName={name} /></MemoryRouter>; }
+const onNavigate = vi.fn();
+function dashboard(name = 'A') { return <MemoryRouter><CustomerDashboard onNavigate={onNavigate} selectedCustomerName={name} /></MemoryRouter>; }
 describe('customer access checks', () => {
   it('fails closed and recovers on retry', async () => {
     checkAccess.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ has_access: true, permission_level: null });
     render(dashboard());
     await screen.findByRole('heading', { name: 'Access Check Failed' });
     expect(screen.queryByText('Owner controls')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back to customers' })).toBeTruthy();
+    expect(screen.getByText(/Retry here, or contact your administrator/)).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'A' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await screen.findByText('Role: member');
@@ -41,6 +44,9 @@ describe('customer access checks', () => {
     render(dashboard());
     expect(await screen.findByRole('heading', { name: 'No Access' })).toBeTruthy();
     expect(screen.getByText("You do not have access to view this customer's data.")).toBeTruthy();
+    expect(screen.getByText(/Contact the customer owner/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to customers' }));
+    expect(onNavigate).toHaveBeenCalledWith('customers');
   });
   it.each([null, undefined])('defaults a granted %s role to member', async permission_level => {
     checkAccess.mockResolvedValue({ has_access: true, permission_level });

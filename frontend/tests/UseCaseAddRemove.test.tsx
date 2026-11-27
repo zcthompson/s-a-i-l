@@ -23,7 +23,7 @@
  * affordances do not exist, so the presence/flow assertions below fail.
  */
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { Home } from '../src/pages/Home';
 
@@ -34,9 +34,6 @@ beforeAll(() => {
   if (typeof Element !== 'undefined' && !Element.prototype.scrollTo) {
     Element.prototype.scrollTo = function () { return undefined; };
   }
-  // The delete affordance gates on window.confirm (consequence-stated
-  // dialog). Auto-accept so the flow runs to the API call.
-  vi.stubGlobal('confirm', vi.fn(() => true));
 });
 
 afterAll(() => {
@@ -242,6 +239,9 @@ describe('Use-case add/remove in the customer Overview', () => {
     await openOverview();
     fireEvent.click(screen.getByRole('button', { name: `Actions for use case ${useCase.title}` }));
     fireEvent.click(screen.getByRole('menuitem', { name: `Delete use case ${useCase.title}` }));
+    const confirmation = await screen.findByRole('dialog', { name: 'Delete use case?' });
+    expect(state.deleteCalls).toEqual([]);
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'Delete use case' }));
     // The list refresh lands on the empty state (the customer has the one
     // seeded use case only) — proves the state was updated, not just the DOM.
     await screen.findByText('No use cases for this customer yet.');

@@ -149,7 +149,7 @@ export function ActivitiesPanel({ customerId, userRole, createRequest = 0, allow
           </div>
         </div>
         {canEdit && (
-          <button role="button" aria-label="Add activity" onClick={() => { setForm(emptyForm()); setSaveError(null); setFormOpen(true); }}
+          <button aria-label="Add activity" onClick={() => { setForm(emptyForm()); setSaveError(null); setFormOpen(true); }}
             style={{ padding: '10px 18px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
             ➕ Add Activity
           </button>
@@ -166,7 +166,7 @@ export function ActivitiesPanel({ customerId, userRole, createRequest = 0, allow
         <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '16px', boxShadow: 'var(--shadow-card)', marginBottom: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>Add Activity</h3>
-            <button role="button" aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
+            <button aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
           </div>
           {saveError && (
             <div role="alert" data-testid="activity-save-error" style={{ padding: '8px 12px', background: 'rgba(220,53,69,0.1)', color: 'var(--status-negative)', borderRadius: 'var(--radius)', marginBottom: '12px', fontSize: '0.85rem' }}>{saveError}</div>
@@ -209,11 +209,11 @@ export function ActivitiesPanel({ customerId, userRole, createRequest = 0, allow
             )}
           </fieldset>
           <div style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
-            <button role="button" aria-label="Save activity" disabled={saving} onClick={submit}
+            <button aria-label="Save activity" disabled={saving} onClick={submit}
               style={{ padding: '10px 18px', background: saving ? 'var(--neutral-300)' : 'var(--brand-500)', color: saving ? 'var(--neutral-700)' : 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: saving ? 'not-allowed' : 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
               {saving ? 'Saving…' : 'Add Activity'}
             </button>
-            <button role="button" aria-label="Cancel" onClick={() => setFormOpen(false)}
+            <button aria-label="Cancel" onClick={() => setFormOpen(false)}
               style={{ padding: '10px 18px', background: 'var(--neutral-0)', color: 'var(--neutral-600)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem' }}>
               Cancel
             </button>
@@ -247,12 +247,12 @@ export function ActivitiesPanel({ customerId, userRole, createRequest = 0, allow
             {canEdit && (
               <div style={{ marginTop: '8px' }}>
                 {confirmDeleteId === a.id ? (
-                  <button role="button" aria-label="Confirm delete" onClick={() => doDelete(a.id)}
+                  <button aria-label="Confirm delete" onClick={() => doDelete(a.id)}
                     style={{ padding: '6px 14px', background: 'var(--status-negative)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>
                     Confirm delete?
                   </button>
                 ) : (
-                  <button role="button" aria-label="Delete activity" onClick={() => setConfirmDeleteId(a.id)}
+                  <button aria-label="Delete activity" onClick={() => setConfirmDeleteId(a.id)}
                     style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--status-negative)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}>
                     🗑️ Delete
                   </button>

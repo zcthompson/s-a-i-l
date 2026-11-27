@@ -1,6 +1,6 @@
 import { ActionButton } from './ActionButton';
 import { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { Banner, ConfirmDialog, Skeleton, toast } from './kit';
 import type { UseCase, UseCaseCreate, Customer } from '../types/use_case';
 import { api } from '../lib/api';
 import { loadTemplates, TemplateData } from '../lib/templates';
@@ -93,6 +93,7 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
     impactCategory, impactDescription, estimatedSavings, estimatedRevenue, timeline,
   }) !== initialDraft.current;
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [showEstimationRequirements, setShowEstimationRequirements] = useState(false);
 
   // FE-12: surface the dirty flag to the parent (sidebar navigation guard).
   useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
@@ -118,12 +119,7 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
   useEffect(() => {
     loadCustomers();
     api.listVerticals().then((v) => setVerticals(v.verticals)).catch(() => setVerticals([]));
-    if (!editMode) {
-      loadTemplates()
-        .then((t) => { setTemplates(t); setTemplatesError(null); })
-        .catch(() => setTemplatesError('Failed to load templates'))
-        .finally(() => setTemplatesLoading(false));
-    }
+    if (!editMode) fetchTemplates();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- pre-existing dependency list; change only with UI verification
   }, []);
 
@@ -162,7 +158,21 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
   // eslint-disable-next-line react-hooks/exhaustive-deps -- pre-existing dependency list; change only with UI verification
   }, [editMode, initialData, customers]);
 
+  const fetchTemplates = async () => {
+    setTemplatesLoading(true);
+    setTemplatesError(null);
+    try {
+      setTemplates(await loadTemplates());
+    } catch {
+      setTemplatesError('Failed to load templates');
+    } finally {
+      setTemplatesLoading(false);
+    }
+  };
+
   const loadCustomers = async () => {
+    setLoading(true);
+    setLoadError(null);
     try {
       const data = await api.listCustomers();
       setCustomers(data);
@@ -266,6 +276,7 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
       } else {
         await onSubmit(data);
       }
+      toast(editMode ? 'Assessment updated.' : 'Assessment created.', { tone: 'success' });
       // FE-12: a successful save is no longer a dirty draft — reset the
       // baseline so the (subsequent) navigation does not prompt.
       initialDraft.current = JSON.stringify({
@@ -306,10 +317,15 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
           <h3 style={{ margin: '0 0 12px 0', color: 'var(--neutral-700)' }}>Select a Template</h3>
           <p style={{ margin: '0 0 20px 0', color: 'var(--neutral-500)', fontSize: '0.9rem' }}>Choose a pre-built assessment template or start blank.</p>
           {templatesLoading && (
-            <div role="status" aria-live="polite" style={{ padding: '16px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading templates…</div>
+            <div role="status" style={{ marginBottom: 'var(--space-3)' }}>
+              Loading templates…<Skeleton height={48} />
+            </div>
           )}
           {templatesError && (
-            <div role="alert" style={{ padding: '12px 16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', marginBottom: '12px', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)' }}>{templatesError}</div>
+            <Banner tone="error" style={{ marginBottom: 'var(--space-3)' }}>
+              <p style={{ margin: '0 0 var(--space-2)' }}>{templatesError}</p>
+              <ActionButton variant="secondary" onClick={fetchTemplates}>Retry loading templates</ActionButton>
+            </Banner>
           )}
           <div style={{ display: 'grid', gap: '12px' }}>
             {templates.map((template) => (
@@ -360,7 +376,7 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
             ))}
           </div>
           <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--divider)' }}>
-            <button role="button" aria-label="Start a blank assessment"
+            <button aria-label="Start a blank assessment"
               onClick={() => {
                 setSelectedTemplate(null);
                 setSelectedTemplateChoice('none');
@@ -427,7 +443,7 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
                 onChange={e => setNewCustomerDesc(e.target.value)}
                 disabled={creatingCustomer}
               />
-              <button role="button" aria-label="Create a new customer"
+              <button aria-label="Create a new customer"
                 onClick={createCustomer}
                 disabled={creatingCustomer || !newCustomerName.trim()}
                 style={{
@@ -530,11 +546,11 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
               <span style={{ color: 'var(--brand-700)', fontWeight: 600, minWidth: 20 }}>{i + 1}.</span>
               <input aria-label={`Goal ${i + 1}`} style={{ ...inputStyle, flex: 1 }} value={g} onChange={e => updateGoal(i, e.target.value)} placeholder={`Goal ${i + 1}`} />
               {goals.length > 1 && (
-                <button role="button" aria-label={`Remove goal ${i + 1}`} onClick={() => removeGoal(i)} style={{ background: 'var(--status-negative-soft)', border: 'none', borderRadius: 'var(--radius-sm)', padding: '4px 8px', cursor: 'pointer', color: 'var(--status-negative)', fontSize: '0.8rem' }}>X</button>
+                <button aria-label={`Remove goal ${i + 1}`} onClick={() => removeGoal(i)} style={{ background: 'var(--status-negative-soft)', border: 'none', borderRadius: 'var(--radius-sm)', padding: '4px 8px', cursor: 'pointer', color: 'var(--status-negative)', fontSize: '0.8rem' }}>X</button>
               )}
             </div>
           ))}
-          <button role="button" aria-label="Add a goal" onClick={addGoal} style={{ padding: '8px 16px', background: 'var(--neutral-100)', border: '1px dashed var(--neutral-400)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>+ Add Goal</button>
+          <button aria-label="Add a goal" onClick={addGoal} style={{ padding: '8px 16px', background: 'var(--neutral-100)', border: '1px dashed var(--neutral-400)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>+ Add Goal</button>
         </div>
       );
       case 'challenges': return (
@@ -546,11 +562,11 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
               <span style={{ color: 'var(--brand-700)', fontWeight: 600, minWidth: 20 }}>{i + 1}.</span>
               <input aria-label={`Challenge ${i + 1}`} style={{ ...inputStyle, flex: 1 }} value={c} onChange={e => updateChallenge(i, e.target.value)} placeholder={`Challenge ${i + 1}`} />
               {challenges.length > 1 && (
-                <button role="button" aria-label={`Remove challenge ${i + 1}`} onClick={() => removeChallenge(i)} style={{ background: 'var(--status-negative-soft)', border: 'none', borderRadius: 'var(--radius-sm)', padding: '4px 8px', cursor: 'pointer', color: 'var(--status-negative)', fontSize: '0.8rem' }}>X</button>
+                <button aria-label={`Remove challenge ${i + 1}`} onClick={() => removeChallenge(i)} style={{ background: 'var(--status-negative-soft)', border: 'none', borderRadius: 'var(--radius-sm)', padding: '4px 8px', cursor: 'pointer', color: 'var(--status-negative)', fontSize: '0.8rem' }}>X</button>
               )}
             </div>
           ))}
-          <button role="button" aria-label="Add a challenge" onClick={addChallenge} style={{ padding: '8px 16px', background: 'var(--neutral-100)', border: '1px dashed var(--neutral-400)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>+ Add Challenge</button>
+          <button aria-label="Add a challenge" onClick={addChallenge} style={{ padding: '8px 16px', background: 'var(--neutral-100)', border: '1px dashed var(--neutral-400)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>+ Add Challenge</button>
         </div>
       );
       case 'painpoints': return (
@@ -562,11 +578,11 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
               <span style={{ color: 'var(--brand-700)', fontWeight: 600, minWidth: 20 }}>{i + 1}.</span>
               <input aria-label={`Pain Point ${i + 1}`} style={{ ...inputStyle, flex: 1 }} value={p} onChange={e => updatePainPoint(i, e.target.value)} placeholder={`Pain Point ${i + 1}`} />
               {painPoints.length > 1 && (
-                <button role="button" aria-label={`Remove pain point ${i + 1}`} onClick={() => removePainPoint(i)} style={{ background: 'var(--status-negative-soft)', border: 'none', borderRadius: 'var(--radius-sm)', padding: '4px 8px', cursor: 'pointer', color: 'var(--status-negative)', fontSize: '0.8rem' }}>X</button>
+                <button aria-label={`Remove pain point ${i + 1}`} onClick={() => removePainPoint(i)} style={{ background: 'var(--status-negative-soft)', border: 'none', borderRadius: 'var(--radius-sm)', padding: '4px 8px', cursor: 'pointer', color: 'var(--status-negative)', fontSize: '0.8rem' }}>X</button>
               )}
             </div>
           ))}
-          <button role="button" aria-label="Add a pain point" onClick={addPainPoint} style={{ padding: '8px 16px', background: 'var(--neutral-100)', border: '1px dashed var(--neutral-400)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>+ Add Pain Point</button>
+          <button aria-label="Add a pain point" onClick={addPainPoint} style={{ padding: '8px 16px', background: 'var(--neutral-100)', border: '1px dashed var(--neutral-400)', borderRadius: 'var(--radius)', cursor: 'pointer', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>+ Add Pain Point</button>
         </div>
       );
       case 'impact': return (
@@ -591,10 +607,10 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
               <p style={{ margin: '0 0 8px 0', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>
                 Deterministic keyword-based estimation of savings, revenue, and timeline based on your use case details, goals, and challenges.
               </p>
-              <button role="button" aria-label="Estimate business impact"
+              <button aria-label="Estimate business impact"
                 onClick={() => {
                   if (!title || !description) {
-                    alert('Please enter a title and description first.');
+                    setShowEstimationRequirements(true);
                     return;
                   }
                   setSubmitting(true);
@@ -723,7 +739,11 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
         {renderStep()}
       </div>
 
-      {loading && <div role="status" aria-live="polite" style={{ padding: '16px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading form options…</div>}
+      {loading && (
+        <div role="status" style={{ padding: 'var(--space-4)' }}>
+          Loading form options…<Skeleton />
+        </div>
+      )}
       {submitting && <div role="status" aria-live="polite" style={{ padding: '12px', textAlign: 'center', color: 'var(--neutral-500)' }}>Saving assessment…</div>}
       {submitError && (
         <div role="alert" aria-live="assertive" style={{ padding: '12px 16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', margin: '16px 0', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)' }}>
@@ -736,7 +756,7 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
           <span>{loadError}</span>
           <ActionButton variant="primary"
             aria-label="Retry loading customers"
-            onClick={() => { setLoadError(null); loadCustomers(); }}
+            onClick={loadCustomers}
           >
             Retry
           </ActionButton>
@@ -745,56 +765,49 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
 
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 20, gap: 12, flexWrap: 'wrap' }}>
         {isFirstStep ? (
-          <button role="button" aria-label="Cancel assessment" onClick={handleCancel}
+          <button aria-label="Cancel assessment" onClick={handleCancel}
             style={{ padding: '10px 20px', background: 'var(--neutral-100)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', color: 'var(--neutral-500)' }}>
             Cancel
           </button>
         ) : (
-          <button role="button" aria-label="Go to previous step" onClick={() => setStep(templateSteps[Math.max(0, currentIdx - 1)] as Step)}
+          <button aria-label="Go to previous step" onClick={() => setStep(templateSteps[Math.max(0, currentIdx - 1)] as Step)}
             style={{ padding: '10px 20px', background: 'var(--neutral-100)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', color: 'var(--neutral-500)' }}>
             ← Previous
           </button>
         )}
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           {isLastStep ? (
-            <button role="button" aria-label="Submit assessment" onClick={submit} disabled={submitting || !title.trim()}
+            <button aria-label="Submit assessment" onClick={submit} disabled={submitting || !title.trim()}
               style={{ padding: '10px 24px', background: !title.trim() ? 'var(--neutral-400)' : 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: !title.trim() ? 'not-allowed' : 'pointer', fontSize: '0.9rem', fontWeight: 'bold', opacity: submitting ? 0.7 : 1, minWidth: '160px' }}>
               {submitting ? 'Submitting...' : editMode ? 'Save Changes' : 'Submit Assessment'}
             </button>
           ) : (
-            <ActionButton variant="primary" role="button" aria-label="Go to next step" onClick={() => setStep(templateSteps[Math.min(currentIdx + 1, templateSteps.length - 1)] as Step)}>
+            <ActionButton variant="primary" aria-label="Go to next step" onClick={() => setStep(templateSteps[Math.min(currentIdx + 1, templateSteps.length - 1)] as Step)}>
               Next
             </ActionButton>
           )}
         </div>
       </div>
 
-      {/* FE-12: discard guard — warn before abandoning a dirty draft. Stay
-          keeps the current step/fields; Discard navigates once. A clean form
-          (or a successful save) never shows this. */}
-      {confirmDiscard && createPortal(
-        <div role="dialog" aria-modal="true" aria-label="Discard unsaved changes?"
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: 16 }}>
-          <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-card)', maxWidth: 440, width: '100%', padding: 24 }}>
-            <h2 style={{ margin: '0 0 8px', fontSize: '1.1rem', color: 'var(--ink)' }}>Discard unsaved changes?</h2>
-            <p style={{ margin: '0 0 20px', color: 'var(--neutral-500)', fontSize: '0.9rem' }}>
-              This assessment has changes that have not been saved. If you leave, they will be lost.
-            </p>
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button role="button" aria-label="Stay and keep editing"
-                onClick={() => setConfirmDiscard(false)}
-                style={{ padding: '10px 18px', background: 'var(--neutral-100)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', color: 'var(--neutral-700)', fontWeight: 600 }}>
-                Stay
-              </button>
-              <ActionButton variant="danger" role="button" aria-label="Discard and leave"
-                onClick={() => { setConfirmDiscard(false); onCancel(); }}>
-                Discard
-              </ActionButton>
-            </div>
-          </div>
-        </div>,
-        document.body,
-      )}
+      <ConfirmDialog
+        open={confirmDiscard}
+        title="Discard unsaved changes?"
+        consequence="This assessment has changes that have not been saved. If you leave, they will be lost."
+        cancelLabel="Stay and keep editing"
+        confirmLabel="Discard and leave"
+        confirmVariant="danger"
+        onCancel={() => setConfirmDiscard(false)}
+        onConfirm={() => { setConfirmDiscard(false); onCancel(); }}
+      />
+      <ConfirmDialog
+        open={showEstimationRequirements}
+        title="Title and description required"
+        consequence="Please enter a title and description first."
+        confirmLabel="OK"
+        cancelLabel="Close"
+        onConfirm={() => setShowEstimationRequirements(false)}
+        onCancel={() => setShowEstimationRequirements(false)}
+      />
     </div>
   );
 }

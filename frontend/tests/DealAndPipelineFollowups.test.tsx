@@ -23,20 +23,24 @@ it('creates pipeline stages and reviews same-class retirement', async () => {
   const stage = { id: 1, key: 'discovery', label: 'Discovery', stage_class: 'open', position: 10, active: true, default_probability: null };
   mockApi.listPipelineStages.mockResolvedValue([stage, { ...stage, id: 2, key: 'proposal', label: 'Proposal' }]);
   mockApi.updatePipelineStage.mockResolvedValue({ ...stage, active: false });
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
   render(<PipelineStageSettings onChanged={vi.fn()} />);
   fireEvent.click(await screen.findByText('Edit Discovery'));
   fireEvent.click(screen.getByLabelText('Active stage'));
   fireEvent.change(screen.getByLabelText('Replacement stage'), { target: { value: '2' } });
   fireEvent.click(screen.getByText('Save stage'));
+  // Danger ConfirmDialog: Cancel saves nothing; Retire stage proceeds.
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+  expect(mockApi.updatePipelineStage).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Save stage'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Retire stage' }));
   await waitFor(() => expect(mockApi.updatePipelineStage).toHaveBeenCalledWith(1, expect.objectContaining({ active: false, remap_to_stage_id: 2 })));
 });
 it('promotes once and subsequently opens the linked deal', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
   mockApi.promoteDeal.mockResolvedValue({ created: false, deal: { id: 9 } });
   const open = vi.fn();
   render(<DealPromotion customerId={7} attentionId="eol-attention-1" allowed onOpen={open} />);
   fireEvent.click(screen.getByText('Create a deal?'));
+  fireEvent.click(screen.getByRole('button', { name: 'Create linked deal' }));
   fireEvent.click(await screen.findByText('Open linked deal #9'));
   expect(mockApi.promoteDeal).toHaveBeenCalledExactlyOnceWith(7, { attention_id: 'eol-attention-1' });
   expect(open).toHaveBeenCalledWith(9);

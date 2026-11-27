@@ -25,8 +25,8 @@ const LIFECYCLE_ORDER: Record<string, number> = { eol: 0, eol_announced: 1, prev
 
 function verificationColor(state: string): { bg: string; fg: string; label: string } {
   switch (state) {
-    case 'verified': return { bg: 'var(--status-positive)', fg: 'white', label: 'Verified' };
-    case 'inferred': return { bg: 'var(--status-warning)', fg: '#1f2937', label: 'Inferred' };
+    case 'verified': return { bg: 'var(--status-positive)', fg: 'var(--on-positive)', label: 'Verified' };
+    case 'inferred': return { bg: 'var(--status-warning)', fg: 'var(--on-warning)', label: 'Inferred' };
     default: return { bg: 'var(--neutral-200)', fg: 'var(--neutral-600)', label: 'Unverified' };
   }
 }
@@ -249,7 +249,7 @@ export function TechnologyInventory({ customerId, allowWrite = false }: Props) {
           </div>
         </div>
         {canEdit && (
-          <button role="button" aria-label="Add technology" onClick={startCreate}
+          <button aria-label="Add technology" onClick={startCreate}
             style={{ padding: '10px 18px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
             ➕ Add Technology
           </button>
@@ -301,7 +301,7 @@ export function TechnologyInventory({ customerId, allowWrite = false }: Props) {
         <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '16px', boxShadow: 'var(--shadow-card)', marginBottom: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>{editingId ? 'Edit Technology' : 'Add Technology'}</h3>
-            <button role="button" aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
+            <button aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
           </div>
           {saveError && (
             <div style={{ padding: '8px 12px', background: 'rgba(220,53,69,0.1)', color: 'var(--status-negative)', borderRadius: 'var(--radius)', marginBottom: '12px', fontSize: '0.85rem' }}>{saveError}</div>
@@ -363,11 +363,11 @@ export function TechnologyInventory({ customerId, allowWrite = false }: Props) {
             </Field>
           </div>
           <div style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
-            <button role="button" aria-label="Save technology" disabled={saving} onClick={submit}
+            <button aria-label="Save technology" disabled={saving} onClick={submit}
               style={{ padding: '10px 18px', background: saving ? 'var(--neutral-300)' : 'var(--brand-500)', color: saving ? 'var(--neutral-700)' : 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: saving ? 'not-allowed' : 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
               {saving ? 'Saving…' : editingId ? 'Save Changes' : 'Add Technology'}
             </button>
-            <button role="button" aria-label="Cancel" onClick={() => setFormOpen(false)}
+            <button aria-label="Cancel" onClick={() => setFormOpen(false)}
               style={{ padding: '10px 18px', background: 'var(--neutral-0)', color: 'var(--neutral-600)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem' }}>
               Cancel
             </button>
@@ -436,17 +436,17 @@ export function TechnologyInventory({ customerId, allowWrite = false }: Props) {
                       )}
                       {canEdit && (
                         <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', marginTop: '4px' }}>
-                          <button role="button" aria-label="Edit technology" onClick={() => startEdit(it)}
+                          <button aria-label="Edit technology" onClick={() => startEdit(it)}
                             style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--brand-700)', border: '1px solid var(--brand-500)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>
                             ✏️ Edit
                           </button>
                           {confirmDeleteId === it.id ? (
-                            <button role="button" aria-label="Confirm delete" onClick={() => doDelete(it.id)}
+                            <button aria-label="Confirm delete" onClick={() => doDelete(it.id)}
                               style={{ padding: '6px 14px', background: 'var(--status-negative)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>
                               Confirm delete?
                             </button>
                           ) : (
-                            <button role="button" aria-label="Delete technology" onClick={() => setConfirmDeleteId(it.id)}
+                            <button aria-label="Delete technology" onClick={() => setConfirmDeleteId(it.id)}
                               style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--status-negative)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}>
                               🗑️ Delete
                             </button>

@@ -1,4 +1,4 @@
-import { PageHeader } from './kit';
+import { Banner, ConfirmDialog, PageHeader, Skeleton, TableSkeleton } from './kit';
 import { ActionButton } from './ActionButton';
 import { SectionIcon } from './SectionIcon';
 import { useEffect, useState } from 'react';
@@ -6,7 +6,7 @@ import { api } from '../lib/api';
 import { getAuthIsAdmin } from '../lib/auth';
 import { DepartmentTrend, AIPrediction, ReadinessInsightResponse } from '../types/use_case';
 import { getDimensionAverages } from '../lib/dimensions';
-import { RowActions } from './workspacePrimitives';
+import { EmptyState, RowActions } from './workspacePrimitives';
 import {
   BarChart,
   Bar,
@@ -60,16 +60,21 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
   const [selectedHorizons, setSelectedHorizons] = useState<Set<number>>(new Set(PREDICTION_HORIZONS.map(h => h.days)));
   const [savedPredictions, setSavedPredictions] = useState<AIPrediction[]>([]);
   const [generating, setGenerating] = useState(false);
+  const [predictionToDelete, setPredictionToDelete] = useState<AIPrediction | null>(null);
+  const [predictionLoadError, setPredictionLoadError] = useState<string | null>(null);
+  const [predictionsLoading, setPredictionsLoading] = useState(false);
   const [predictionStatus, setPredictionStatus] = useState<string | null>(null);
   const [customerRoles, setCustomerRoles] = useState<Record<number, string>>({});
   const [allCustomers, setAllCustomers] = useState<{ id: number; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [customerError, setCustomerError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Persisted, LLM-generated per-customer readiness insight (rendered
   // inside the Readiness Insights block, customer-scoped only). Insight
   // fetch/generation failures set insightStatus and never touch `error`.
   const [insightResponse, setInsightResponse] = useState<ReadinessInsightResponse | null>(null);
+  const [insightLoading, setInsightLoading] = useState(false);
   const [insightGenerating, setInsightGenerating] = useState(false);
   const [insightStatus, setInsightStatus] = useState<string | null>(null);
 
@@ -99,22 +104,26 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
   }, []);
 
   useEffect(() => {
+    setPredictionToDelete(null);
     loadAnalytics();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- pre-existing dependency list; change only with UI verification
   }, [selectedCustomerIdState, section]);
 
   const loadCustomers = async () => {
+    setCustomerError(null);
     try {
       const customers = await api.listCustomers();
       setAllCustomers(customers);
     } catch (err: any) {
       // Surface the failure — an empty selector is otherwise indistinguishable
       // from "no customers"
-      setError(err.message || 'Failed to load customers.');
+      setCustomerError(err.message || 'Failed to load customers.');
     }
   };
 
   const loadPredictions = async () => {
+    setPredictionsLoading(true);
+    setPredictionLoadError(null);
     try {
       // Offer the customer's scored use cases for prediction + list saved
       // model-generated predictions (persisted, viewable across sessions)
@@ -131,7 +140,9 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
       setSavedPredictions(saved);
     } catch (err: any) {
       // Predictions are optional, but a load failure must not be silent
-      setPredictionStatus(`Failed to load predictions: ${err.message || 'unknown error'} — use case selection may be incomplete.`);
+      setPredictionLoadError(`Failed to load predictions: ${err.message || 'unknown error'} — use case selection may be incomplete.`);
+    } finally {
+      setPredictionsLoading(false);
     }
   };
 
@@ -148,7 +159,7 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
   });
 
   const handleGenerate = async () => {
-    if (generating || selectedUCIds.size === 0 || selectedHorizons.size === 0) return;
+    if (generating || predictionsLoading || selectedUCIds.size === 0 || selectedHorizons.size === 0) return;
     setGenerating(true);
     setPredictionStatus(null);
     const horizons = PREDICTION_HORIZONS.filter(h => selectedHorizons.has(h.days));
@@ -207,14 +218,30 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
     getAuthIsAdmin() || (prediction.customer_id != null && customerRoles[prediction.customer_id] === 'owner');
 
   const handleDeletePrediction = async (prediction: AIPrediction) => {
-    const title = prediction.use_case_title || `Use case #${prediction.use_case_id}`;
-    if (!window.confirm(`Delete the saved prediction for ${title}? This cannot be undone.`)) return;
+    setPredictionToDelete(null);
     try {
       await api.deletePrediction(prediction.id);
       setSavedPredictions((current) => current.filter((item) => item.id !== prediction.id));
       setPredictionStatus('Prediction deleted.');
     } catch (err: any) {
       setPredictionStatus(`Delete failed: ${err.message}`);
+    }
+  };
+
+  const loadInsight = async () => {
+    setInsightStatus(null);
+    if (selectedCustomerIdState == null) {
+      setInsightResponse(null);
+      return;
+    }
+    setInsightLoading(true);
+    try {
+      setInsightResponse(await api.readinessInsight(selectedCustomerIdState));
+    } catch (err: any) {
+      setInsightResponse(null);
+      setInsightStatus(`Failed to load readiness insight: ${err?.message || 'unknown error'}`);
+    } finally {
+      setInsightLoading(false);
     }
   };
 
@@ -236,22 +263,7 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
         const readinessData = await api.list(listParams);
         setReadinessUseCases(readinessData);
 
-        // The persisted LLM readiness insight is customer-scoped only. Its
-        // own try/catch — a failure here must never break the deterministic
-        // readiness block or set the page-level error.
-        if (selectedCustomerIdState != null) {
-          try {
-            const insight = await api.readinessInsight(selectedCustomerIdState);
-            setInsightResponse(insight);
-            setInsightStatus(null);
-          } catch (err: any) {
-            setInsightResponse(null);
-            setInsightStatus(`Failed to load readiness insight: ${err?.message || 'unknown error'}`);
-          }
-        } else {
-          setInsightResponse(null);
-          setInsightStatus(null);
-        }
+        await loadInsight();
       }
       if (wantsPredictions) {
         await loadPredictions();
@@ -320,7 +332,7 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
       </div>
     </>
   ) : (
-    <p style={{ color: 'var(--neutral-500)', textAlign: 'center', padding: '2rem' }}>No department data available</p>
+    <EmptyState title="No department data available" explanation="Trend data will appear here as departments record use cases." />
   );
 
   // ── Readiness Insights (client-side, deterministic — no LLM, no backend) ──
@@ -391,15 +403,17 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
   );
   const canGenerateInsight = insightStateData ? insightStateData.ready : fallbackGeneratable;
 
-  const insightStatusEl = insightStatus ? (
-    <div role={insightFailed ? 'alert' : 'status'} aria-live="polite"
-      style={{ marginTop: '10px', fontSize: '0.85rem', color: insightFailed ? 'var(--status-negative)' : 'var(--brand-500)' }}>
+  const insightStatusEl = insightFailed ? (
+    <Banner tone="error">
       {insightStatus}
-    </div>
-  ) : null;
+      {insightStatus?.startsWith('Failed to load') && (
+        <ActionButton variant="quiet" density="compact" onClick={() => void loadInsight()}>Retry readiness insight</ActionButton>
+      )}
+    </Banner>
+  ) : insightStatus && <div role="status">{insightStatus}</div>;
 
   const insightActionButton = (label: string, enabled: boolean) => (
-    <ActionButton busy={insightGenerating} role="button" aria-label={`${label}`}
+    <ActionButton busy={insightGenerating} aria-label={`${label}`}
       onClick={handleGenerateInsight}
       disabled={insightGenerating || !enabled} style={{ marginTop: 12 }}
     >
@@ -415,7 +429,9 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
 
   const insightPanel = selectedCustomerIdState == null ? null : (
     <div style={{ marginBottom: '24px' }}>
-      {insight != null ? (
+      {insightLoading ? (
+        <div role="status" aria-label="Loading readiness insight"><Skeleton /></div>
+      ) : insight != null ? (
         <div style={{ background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', padding: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap', marginBottom: '10px' }}>
             <span style={{ fontSize: '1rem', color: 'var(--neutral-700)', fontWeight: 600 }}>Readiness Insight</span>
@@ -455,11 +471,13 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
           {insightStatusEl}
         </div>
       ) : (
-        <div style={{ background: 'var(--neutral-50)', padding: '12px 16px', borderRadius: 'var(--radius-sm)', color: 'var(--neutral-600)', fontSize: '0.85rem' }}>
-          <div>No readiness insight yet — it is generated by the AI model after scoring completes for this customer.</div>
+        <div>
+          {!insightFailed && (
+            <EmptyState compact title="No readiness insight yet" explanation="Generate an insight after scoring completes for this customer." />
+          )}
           {insightActionButton('Generate readiness insight', canGenerateInsight)}
           {!canGenerateInsight && insightStateData != null && (
-            <div style={{ fontSize: '0.78rem', color: 'var(--neutral-500)', marginTop: '6px' }}>
+            <div style={{ fontSize: 'var(--text-14)', color: 'var(--text-secondary)', marginTop: 'var(--space-2)' }}>
               {insightStateData.total === 0
                 ? 'No use cases yet'
                 : `${insightStateData.total - insightStateData.included} of ${insightStateData.total} use cases are still unscored or not completed`}
@@ -472,7 +490,7 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
   );
 
   const readinessContent = readinessInScopeCount === 0 ? (
-    <p style={{ color: 'var(--neutral-500)', textAlign: 'center', padding: '2rem' }}>No use cases in scope.</p>
+    <EmptyState title="No use cases in scope." explanation="Readiness insights require scored use cases." />
   ) : (
     <div>
       <div style={{ background: 'var(--neutral-50)', padding: '12px 16px', borderRadius: 'var(--radius-sm)', color: 'var(--neutral-600)', fontSize: '0.85rem', marginBottom: '20px' }}>
@@ -555,6 +573,15 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
 
   const predictionsContent = (
     <>
+      {predictionToDelete && (
+        <ConfirmDialog open title="Delete prediction?"
+          consequence={`The saved prediction for ${predictionToDelete.use_case_title || `use case #${predictionToDelete.use_case_id}`} will be permanently deleted.`}
+          confirmLabel="Delete prediction" confirmVariant="danger" onCancel={() => setPredictionToDelete(null)}
+          onConfirm={() => void handleDeletePrediction(predictionToDelete)} />
+      )}
+      {predictionLoadError && (
+        <Banner tone="error">{predictionLoadError} <ActionButton variant="quiet" density="compact" onClick={() => void loadPredictions()}>Retry predictions</ActionButton></Banner>
+      )}
       <p style={{ color: 'var(--neutral-500)', marginBottom: '16px' }}>
         Readiness forecasts generated by the AI model (score history → model endpoint).
         Select use cases and horizons, then generate — results are saved and stay viewable below.
@@ -565,8 +592,10 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
           <strong style={{ fontSize: '0.95rem', color: 'var(--ink)' }}>Use cases (scored)</strong>
           <span style={{ fontSize: '0.8rem', color: 'var(--neutral-500)' }}>{selectedUCIds.size} selected</span>
         </div>
-        {predictableUCs.length === 0 ? (
-          <p style={{ color: 'var(--neutral-500)', margin: 0, fontSize: '0.9rem' }}>No scored use cases available.</p>
+        {predictionsLoading ? (
+          <div role="status" aria-label="Loading scored use cases"><Skeleton /></div>
+        ) : predictableUCs.length === 0 ? (
+          predictionLoadError ? null : <EmptyState compact title="No scored use cases available." explanation="Score a use case to generate a prediction." />
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '6px', maxHeight: '220px', overflowY: 'auto' }}>
             {predictableUCs.map((uc: any) => (
@@ -591,15 +620,17 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
             a prominent disabled action reads as a bug. Surface the actual
             precondition (select use cases / horizons) in title + aria. */}
         {(() => {
-          const genDisabled = generating || selectedUCIds.size === 0 || selectedHorizons.size === 0;
+          const genDisabled = generating || predictionsLoading || selectedUCIds.size === 0 || selectedHorizons.size === 0;
           const genReason = generating
             ? 'Generating predictions…'
-            : selectedUCIds.size === 0
-              ? 'Select one or more use cases to generate predictions'
-              : 'Select one or more prediction horizons to generate predictions';
+            : predictionsLoading
+              ? 'Loading scored use cases'
+              : selectedUCIds.size === 0
+                ? 'Select one or more use cases to generate predictions'
+                : 'Select one or more prediction horizons to generate predictions';
           return (
             <>
-              <ActionButton busy={generating} role="button"
+              <ActionButton busy={generating}
                 aria-label={genDisabled ? genReason : 'Generate AI predictions'}
                 title={genDisabled ? genReason : 'Generate AI predictions from the selected use cases'}
                 onClick={handleGenerate}
@@ -610,17 +641,16 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
             </>
           );
         })()}
-        {predictionStatus && (
-          <div role={predictionStatus.startsWith('Generation failed') ? 'alert' : 'status'} aria-live="polite"
-            style={{ marginTop: '10px', fontSize: '0.85rem', color: predictionStatus.startsWith('Generation failed') ? 'var(--status-negative)' : 'var(--brand-500)' }}>
-            {predictionStatus}
-          </div>
-        )}
+        {predictionStatus?.includes(' failed:') ? (
+          <Banner tone="error" style={{ marginTop: 'var(--space-2)' }}>{predictionStatus}</Banner>
+        ) : predictionStatus && <div role="status" style={{ marginTop: 'var(--space-2)' }}>{predictionStatus}</div>}
       </div>
 
       <h3 style={{ fontSize: '1rem', color: 'var(--neutral-700)', margin: '0 0 12px 0' }}>Saved Predictions ({savedPredictions.length})</h3>
-      {savedPredictions.length === 0 ? (
-        <p style={{ color: 'var(--neutral-500)', margin: 0 }}>No saved predictions yet — generate some above.</p>
+      {predictionsLoading ? (
+        <Skeleton />
+      ) : savedPredictions.length === 0 ? (
+        predictionLoadError ? null : <EmptyState compact title="No saved predictions yet" explanation="Generate predictions using the options above." />
       ) : (
         <div style={{ display: 'grid', gap: '12px' }}>
           {savedPredictions.map((pred) => (
@@ -639,7 +669,7 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
                       ariaLabel={`Actions for prediction ${pred.use_case_title || pred.use_case_id}`}
                       items={[{
                         label: 'Delete prediction',
-                        onClick: () => handleDeletePrediction(pred),
+                        onClick: () => setPredictionToDelete(pred),
                         destructive: true,
                       }]}
                     />
@@ -687,11 +717,12 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
     marginBottom: '24px',
   };
 
-  if (loading) return <div role="status" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading dashboard...</div>;
-  if (error) return <div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', marginBottom: '24px' }}>
-    <span aria-hidden="true">⚠️ </span>{error}
-    <button role="button" aria-label="Retry loading analytics" onClick={loadAnalytics} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
-  </div>;
+  if (loading) return <div role="status" aria-label="Loading dashboard"><TableSkeleton /></div>;
+  if (error) return (
+    <Banner tone="error">
+      {error} <ActionButton variant="quiet" density="compact" aria-label="Retry loading analytics" onClick={() => void loadAnalytics()}>Retry</ActionButton>
+    </Banner>
+  );
 
   // Single-section blocks (customer analytics vertical stack)
   if (section === 'trends') {
@@ -738,6 +769,10 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
             </select>
           </div>
         </div>
+      )}
+
+      {customerError && (
+        <Banner tone="error">{customerError} <ActionButton variant="quiet" density="compact" onClick={() => void loadCustomers()}>Retry customers</ActionButton></Banner>
       )}
 
       {/* Section 1: Department Trends */}

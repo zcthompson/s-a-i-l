@@ -9,7 +9,10 @@
  * render verbatim. Write affordances follow the panel `userRole` convention
  * (ContactsPanel); the backend 403 stays authoritative if it disagrees.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ActionButton } from './ActionButton';
+import { Banner, ConfirmDialog, Skeleton, toast } from './kit';
+import { EmptyState } from './workspacePrimitives';
 import { api } from '../lib/api';
 import { prefillStrategy } from '../lib/strategy';
 import type { Task } from '../types/engagement';
@@ -54,7 +57,6 @@ const chip: React.CSSProperties = {
   fontSize: '0.7rem', color: 'var(--neutral-0)', background: 'var(--brand-500)', borderRadius: '10px', padding: '2px 8px', fontWeight: 600,
 };
 const muted: React.CSSProperties = { fontSize: '0.8rem', color: 'var(--neutral-500)' };
-const errorStyle: React.CSSProperties = { fontSize: '0.85rem', color: 'var(--danger, #b91c1c)' };
 
 /** Field testids use kebab-case (-field-discovery-gaps). */
 const kebab = (f: string) => f.replace(/_/g, '-');
@@ -97,6 +99,10 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
   const [snapshots, setSnapshots] = useState<StrategySnapshotSummary[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [snapshotToRestore, setSnapshotToRestore] = useState<StrategySnapshotSummary | null>(null);
+  const firstField = useRef<HTMLTextAreaElement>(null);
+  const snapshotNoteInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [draft, setDraft] = useState<Draft>({ objectives: '', desired_outcomes: '', risks: '', plays: '', discovery_gaps: '' });
@@ -127,6 +133,7 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
     setTasks([]);
     setError(null);
     setOpenSnapshot(null);
+    setSnapshotToRestore(null);
     setSnapshotNote('');
     setLoading(true);
     Promise.all([
@@ -147,7 +154,7 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customerId]);
+  }, [customerId, loadAttempt]);
 
   const setField = (f: StrategyField, text: string) => {
     setDraft((d) => ({ ...d, [f]: text }));
@@ -160,6 +167,7 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
     setError(null);
     try {
       await api.updateAccountStrategy(customerId, { ...payloadOf(draft), expected_version: view.plan?.version ?? 0 });
+      toast('Strategy saved.', { tone: 'success' });
       setSuggested([]);
       await refresh();
     } catch (e) {
@@ -180,6 +188,7 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
     setError(null);
     try {
       await api.updateStrategyLinks(customerId, next);
+      toast('Strategy links updated.', { tone: 'success' });
       await refresh();
     } catch (e) {
       setError(messageOf(e, 'Link update failed'));
@@ -230,6 +239,7 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
     try {
       const note = snapshotNote.trim();
       await api.publishStrategySnapshot(customerId, note ? { note } : {});
+      toast('Strategy snapshot published.', { tone: 'success' });
       setSnapshotNote('');
       await refresh();
     } catch (e) {
@@ -253,10 +263,11 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
   };
 
   const restore = async (s: StrategySnapshotSummary) => {
-    if (!window.confirm(`Restore strategy #${s.plan_number} into the draft? Fields not recorded in that snapshot will be cleared.`)) return;
+    setSnapshotToRestore(null);
     setError(null);
     try {
       const plan = await api.restoreStrategySnapshot(s.id, view?.plan?.version ?? 0);
+      toast('Strategy snapshot restored.', { tone: 'success' });
       setDraft(textOf(recordedOf(plan)));
       setSuggested([]);
       await refresh();
@@ -270,10 +281,18 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
       <h3 style={{ margin: 0 }}>Account Strategy</h3>
 
       {error && (
-        <div role="status" data-testid="account-strategy-error" style={errorStyle}>{error}</div>
+        <Banner tone="error">
+          <span data-testid="account-strategy-error">{error}</span>
+          {!view && <ActionButton variant="quiet" density="compact" onClick={() => setLoadAttempt(attempt => attempt + 1)}>Retry strategy</ActionButton>}
+        </Banner>
+      )}
+      {snapshotToRestore && (
+        <ConfirmDialog open title={`Restore strategy #${snapshotToRestore.plan_number}?`}
+          consequence="Restoring this snapshot will replace the current draft and clear any fields absent from the snapshot."
+          confirmLabel="Restore snapshot" confirmVariant="danger" onCancel={() => setSnapshotToRestore(null)} onConfirm={() => void restore(snapshotToRestore)} />
       )}
 
-      {loading && <div style={muted}>Loading account strategy…</div>}
+      {loading && <div role="status" aria-label="Loading account strategy"><Skeleton /></div>}
 
       {view && (
         <>
@@ -284,8 +303,9 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
                 Version {view.plan.version} · updated {view.plan.updated_at ?? '—'} by {view.plan.updated_by ?? '—'}
               </div>
             ) : (
-              <div data-testid="account-strategy-empty" style={muted}>
-                No strategy recorded yet.{canEdit ? ' Fields start empty; suggestions below may prefill them for review.' : ''}
+              <div data-testid="account-strategy-empty">
+                <EmptyState compact title="No strategy recorded yet." explanation={canEdit ? 'Review suggested fields and save a plan.' : 'The strategy will appear here when a plan is saved.'}
+                  actionLabel="Edit plan" onAction={canEdit ? () => firstField.current?.focus() : undefined} />
               </div>
             )}
 
@@ -300,6 +320,7 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
                   )}
                 </div>
                 <textarea
+                  ref={f === STRATEGY_FIELDS[0] ? firstField : undefined}
                   id={`account-strategy-input-${kebab(f)}`}
                   data-testid={`account-strategy-field-${kebab(f)}`}
                   value={draft[f]}
@@ -429,6 +450,7 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <input
                   type="text"
+                  ref={snapshotNoteInput}
                   data-testid="account-strategy-snapshot-note"
                   placeholder="Note (optional)"
                   value={snapshotNote}
@@ -442,7 +464,8 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
             )}
 
             {snapshots.length === 0 ? (
-              <div style={muted}>No snapshots published yet.</div>
+              <EmptyState compact title="No snapshots published yet." explanation="Publish a snapshot to keep a copy of the saved plan."
+                actionLabel="Add snapshot note" onAction={canEdit ? () => snapshotNoteInput.current?.focus() : undefined} />
             ) : (
               <div data-testid="account-strategy-snapshot-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {snapshots.map((s) => (
@@ -455,7 +478,7 @@ export function AccountStrategyPanel({ customerId, userRole }: Props) {
                         {openSnapshot?.plan_number === s.plan_number ? 'Hide' : 'View'}
                       </button>
                       {canEdit && (
-                        <button type="button" data-testid={`account-strategy-restore-${s.plan_number}`} style={btn} onClick={() => restore(s)}>
+                        <button type="button" data-testid={`account-strategy-restore-${s.plan_number}`} style={btn} onClick={() => setSnapshotToRestore(s)}>
                           Restore
                         </button>
                       )}
