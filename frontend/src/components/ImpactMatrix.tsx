@@ -285,7 +285,7 @@ export function MatrixLegend({ items }: { items: MatrixLegendItem[] }) {
         {(hiddenCount > 0 || expanded) && (
           <span role="listitem">
             <button
-              role="button"
+             
               aria-label={expanded ? 'Collapse department legend' : `Show ${hiddenCount} more departments`}
               onClick={() => setExpanded(v => !v)}
               style={{ display: 'inline-flex', alignItems: 'center', fontSize: '12px', fontWeight: 600, color: 'var(--brand-700)', background: 'var(--brand-50)', border: 'none', borderRadius: 'var(--radius-pill)', padding: '2px 10px', cursor: 'pointer' }}
@@ -367,7 +367,7 @@ function ImpactMatrixContent({ customerId, section = 'all' }: ImpactMatrixProps 
   if (loading) return <div role="status" aria-live="polite" style={{ padding: '20px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading impact matrix...</div>;
   if (error) return <div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', marginBottom: '24px' }}>
     <span aria-hidden="true">⚠️ </span>{error}
-    <button role="button" aria-label="Retry loading impact matrix" onClick={() => window.location.reload()} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
+    <button aria-label="Retry loading impact matrix" onClick={() => window.location.reload()} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
   </div>;
   if (!data?.points.length) return <div role="alert" aria-live="polite" style={{ padding: '20px', color: 'var(--neutral-500)', textAlign: 'center' }}>No scored use cases with impact data to display.</div>;
 

@@ -112,7 +112,7 @@ function DeptComparisonContent({ customerId, section = 'all' }: DeptComparisonPr
   if (!data?.departments.length) return <div style={{ padding: '20px', color: 'var(--neutral-500)', textAlign: 'center' }}>No department comparison data available.</div>;
   if (error) return <div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', marginBottom: '24px' }}>
     <span aria-hidden="true">⚠️ </span>{error}
-    <button role="button" aria-label="Retry loading" onClick={() => window.location.reload()} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
+    <button aria-label="Retry loading" onClick={() => window.location.reload()} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
   </div>;
 
   // Build chart data from department data
