@@ -58,7 +58,7 @@ afterEach(cleanup);
 
 // The header <h2> is rendered outside Suspense and shows getViewLabel(view)
 // — a deterministic probe for the active view regardless of lazy content.
-const headerTitle = () => document.querySelector('main > header h2')?.textContent ?? '';
+const headerTitle = () => document.querySelector('main > header')?.getAttribute('data-view-label') ?? '';
 
 function BackButton() {
   const navigate = useNavigate();

@@ -61,7 +61,7 @@ vi.mock('../src/lib/websocket', () => ({
 
 afterEach(cleanup);
 
-const headerTitle = () => document.querySelector('main > header h2')?.textContent ?? '';
+const headerTitle = () => document.querySelector('main > header')?.getAttribute('data-view-label') ?? '';
 
 describe('FE-11 shareable use-case destinations', () => {
   it('deep link /?view=detail&uc=42 restores the record (not the assessment list)', async () => {

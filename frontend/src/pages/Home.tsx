@@ -1,6 +1,6 @@
 import { storedScoring } from '../lib/storedScoring';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Sidebar } from '../components/Sidebar';
 import { HomeDashboard } from './HomeDashboard';
@@ -15,7 +15,9 @@ import { UseCase, ScoredUseCaseResponse } from '../types/use_case';
 import { AI_SCORING_REQUIRES_AI_ASSESSMENT } from '../lib/assessmentLabels';
 import { useWorkspaceScroll } from '../lib/useWorkspaceScroll';
 import { useReducedMotion } from '../lib/theme';
+import { PageHeader } from '../components/kit';
 import { PORTFOLIO_FILTER_PARAMS } from '../lib/useDashboardScope';
+import { resolveCustomerName, canonicalCustomerParams, customerParamsMatch, applyCustomerParams, isCustomerIdPending, isOwnCustomerWrite, type CustomerRow } from '../lib/customerDeepLink';
 
 // ── Lazy-loaded route components (code-split into separate bundles) ──
 const AssessmentForm = lazy(() => import('../components/AssessmentForm'));
@@ -145,13 +147,19 @@ export function Home() {
   const [editMode, setEditMode] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadStale, setUnreadStale] = useState(false);
-  // F5: seed the customer selection from ?customer= so refresh/deep links
-  // restore the customer's dashboard (F5 pain: "refresh loses the
-  // customer context"). Only honored for the customers view.
+  // F5/UX-27: seed the customer selection from the URL so refresh/deep links
+  // restore the customer's dashboard. ?customer_id=<n> is canonical and is
+  // resolved once the customer list loads (effect below); the legacy
+  // ?customer=<name> still seeds immediately. Only honored for the customers view.
   const [selectedCustomerName, setSelectedCustomerName] = useState<string | null>(() => {
     if (view !== 'customers') return null;
-    return searchParams.get('customer');
+    return resolveCustomerName(searchParams, null);
   });
+  // UX-27: customer rows (id ↔ name) for deep-link resolution; loaded lazily
+  // on the customers views. null = not loaded yet.
+  const [customerRows, setCustomerRows] = useState<CustomerRow[] | null>(null);
+  const customerRowsRef = useRef<CustomerRow[] | null>(null);
+  customerRowsRef.current = customerRows;
   const [customerAction, setCustomerAction] = useState<string | null>(null);
   // Customer to return to after save/cancel when an edit was started from a customer dashboard
   const [customerReturn, setCustomerReturn] = useState<string | null>(null);
@@ -224,7 +232,8 @@ export function Home() {
   // re-applied — only EXTERNAL URL changes (back/forward, manual URL
   // edits, deep-link loads) drive the view.
   const internalUrlWrites = useRef<Set<string>>(new Set());
-  // F5: the same internal-write guard for the ?customer= param (single slot:
+  // F5/UX-27: the same internal-write guard for the customer params (stores
+  // the RESOLVED name of our last ?customer_id= / ?customer= write; single slot:
   // only the MOST RECENT internal write is suppressed, so back/forward to an
   // OLDER customer entry still applies — a Set would swallow it).
   const pendingCustomerWrite = useRef<string | null | undefined>(undefined);
@@ -243,10 +252,19 @@ export function Home() {
     // customer selection, so no point carrying it).
     const customersView = view === 'customers' || view === 'customer-create';
     const customerValue = customersView ? selectedCustomerName : null;
-    const customerSame = (next.get('customer') ?? null) === customerValue;
+    // UX-27: a ?customer_id= deep link waits for the customer list (and for
+    // the rows-loaded effect to apply the resolved name) before the selection
+    // is known — do not drop the param in the meantime.
+    if (customersView && !customerValue && searchParams.get('customer_id') !== null
+      && (isCustomerIdPending(searchParams, customerRows) || resolveCustomerName(searchParams, customerRows) !== null)) {
+      return;
+    }
+    const customerParams = canonicalCustomerParams(customerValue, customerRows);
+    const customerSame = customerParamsMatch(next, customerParams);
     const areaSame = customersView || (!next.has('area') && !next.has('customer_uc'));
     const settingsView = view === 'settings' || view === 'settings-appearance';
-    const settingsSame = settingsView || !next.has('settings_tab');
+    const settingsSame = (settingsView || !next.has('settings_tab'))
+      && (view === 'admin-integrations' || !next.has('settings_section'));
     // FE-11: ?uc= is scoped to selection-required views — carry the selected
     // use-case id so a refresh/direct-entry restores that record (dropped on
     // other views where it is inert).
@@ -264,11 +282,11 @@ export function Home() {
       initialUrlSync.current = false;
       return;
     }
-    if (customerValue) {
-      next.set('customer', customerValue);
-    } else {
-      next.delete('customer');
-    }
+    // Same view/selection, only the param FORM changed (legacy name → id once
+    // rows load): replace, no extra history step.
+    const customerFormOnly = viewSame && ucSame && areaSame && settingsSame
+      && resolveCustomerName(searchParams, customerRows) === customerValue;
+    applyCustomerParams(next, customerParams);
     if (ucValue) {
       next.set('uc', ucValue);
     } else {
@@ -276,6 +294,7 @@ export function Home() {
     }
     if (!customersView) { next.delete('area'); next.delete('customer_uc'); }
     if (!settingsView) next.delete('settings_tab');
+    if (view !== 'admin-integrations') next.delete('settings_section');
     // Portfolio filters from another surface must not narrow a new dashboard.
     const sourceView = next.get('view');
     if (view === 'dashboard' && sourceView && normalizeView(sourceView) !== 'dashboard') {
@@ -286,15 +305,36 @@ export function Home() {
     if (!viewSame) internalUrlWrites.current.add(view);
     pendingCustomerWrite.current = customerValue;
     pendingUcWrite.current = ucValue;
-    setSearchParams(next, { replace: initialUrlSync.current || legacyViewAlias });
+    setSearchParams(next, { replace: initialUrlSync.current || legacyViewAlias || customerFormOnly });
     initialUrlSync.current = false;
-    // Deps: [view, selectedCustomerName, selectedUseCase] — this effect must
+    // Deps: [view, selectedCustomerName, selectedUseCase, customerRows] — this effect must
     // NOT key on searchParams (root cause: re-running when the URL
     // changes reads the pre-update value and pushes stale state back into the
     // URL, oscillating view and URL). It runs only when the STATE changes and
     // reads the current render's searchParams (always the live URL).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, selectedCustomerName, selectedUseCase]);
+  }, [view, selectedCustomerName, selectedUseCase, customerRows]);
+
+  // UX-27: load the customer rows when a customers view is shown.
+  const onCustomersView = view === 'customers' || view === 'customer-create';
+  useEffect(() => {
+    if (!onCustomersView || customerRows !== null) return;
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => api.listCustomers())
+      .then(rows => { if (!cancelled) setCustomerRows(Array.isArray(rows) ? rows.map(r => ({ id: r.id, name: r.name })) : []); })
+      .catch(() => { if (!cancelled) setCustomerRows([]); });
+    return () => { cancelled = true; };
+  }, [onCustomersView, customerRows]);
+
+  // UX-27: once rows load, resolve a pending ?customer_id= deep link.
+  useEffect(() => {
+    if (!customerRows || view !== 'customers' || selectedCustomerName) return;
+    if (searchParams.get('customer_id') === null) return;
+    const name = resolveCustomerName(searchParams, customerRows);
+    if (name) setSelectedCustomerName(name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customerRows]);
 
   // URL → view/customer: apply EXTERNAL URL changes (back/forward, direct
   // links, manual URL edits). Changes that match a value this file itself
@@ -317,10 +357,19 @@ export function Home() {
     // how the oscillation class re-enters); anything else is applied.
     // (setSelectedCustomerName with an equal value is a no-op — React
     // bails out — so the null case needs no special-casing.)
-    const cust = searchParams.get('customer') ?? null;
+    // UX-27: a ?customer_id= that cannot resolve yet (rows loading) is left
+    // to the rows-loaded effect.
+    if (isCustomerIdPending(searchParams, customerRowsRef.current)) return;
+    const cust = resolveCustomerName(searchParams, customerRowsRef.current);
     const pending = pendingCustomerWrite.current;
     pendingCustomerWrite.current = undefined;
-    if (!(pending !== undefined && pending === cust)) {
+    // UX-27 regression guard: our OWN legacy-name write (a selection whose
+    // name is not yet in the loaded rows — e.g. a customer created after the
+    // rows loaded) is consumed by RAW-name comparison, as before the id
+    // switch; row validation must not clear our own selection.
+    const rawName = searchParams.get('customer');
+    const isOwnLegacyNameWrite = pending !== undefined && rawName !== null && pending === rawName;
+    if (!isOwnLegacyNameWrite && !isOwnCustomerWrite(pending, cust)) {
       setSelectedCustomerName(cust);
     }
   }, [searchParams]);
@@ -657,6 +706,20 @@ export function Home() {
     navigate('/login');
   };
 
+  // UX-23: the shell no longer renders a view-label heading; inline branches
+  // without a page-root component get the kit PageHeader so every view still
+  // has exactly one h1 (and a document.title).
+  const viewLabel = getViewLabel(view);
+  const withHeader = (node: ReactNode) => (
+    <>
+      <div style={{ padding: 'var(--space-5) var(--space-5) 0' }}>
+        <PageHeader title={viewLabel} pageTitle={`${viewLabel} · S-A-I-L`} />
+      </div>
+      {node}
+    </>
+  );
+  const denied = (onBack: () => void) => withHeader(<AdminAreaDenied onBack={onBack} />);
+
   const renderContent = () => {
     if (view === 'dashboard') return <HomeDashboard onNavigate={handleNavigate} isAdmin={userIsAdmin} username={username} />;
     // Deterministic key (not Date.now()): any Home re-render with the wizard
@@ -665,7 +728,7 @@ export function Home() {
     // each entry still starts a fresh wizard.
     if (view === 'assessment-create') return <AssessmentForm key={editMode && selectedUseCase ? 'edit-' + selectedUseCase.id : 'create'} onSubmit={handleCreate} onCancel={() => { setEditMode(false); const ret = customerReturn; setCustomerReturn(null); if (ret) { setSelectedCustomerName(ret); setView('customers'); } else { setView('assessment-list'); } }} onEdit={handleEdit} editMode={editMode} initialData={selectedUseCase} onDirtyChange={setWizardDirty} />;
     if (view === 'assessment-list') return <AssessmentList onSelect={handleSelect} onScore={(uc: UseCase) => handleScore(uc.id, uc.title)} onEdit={(uc: UseCase) => { setSelectedUseCase(uc); setEditMode(true); setCustomerReturn(null); setView('assessment-create'); }} />;
-    if (view === 'detail' && !selectedUseCase) return (
+    if (view === 'detail' && !selectedUseCase) return withHeader(
       // One-frame guard for deep links / edge paths that lose the selection;
       // the redirect effect above bounces to the assessment list.
       <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>
@@ -698,17 +761,17 @@ export function Home() {
       />
     );
     if (view === 'scoring-dashboard') {
-      if (!selectedUseCase) return <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Please select a use case from the list to view scoring results.</div>;
+      if (!selectedUseCase) return withHeader(<div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Please select a use case from the list to view scoring results.</div>);
       // FE-01: cached scoring data is only shown when it belongs to the
       // current selection (a late response for an abandoned record must
       // not render over the one the user is viewing).
       const requestedId = searchParams.get('uc');
-      if (requestedId && Number(requestedId) !== selectedUseCase.id) return <p role="status">Loading scoring results…</p>;
+      if (requestedId && Number(requestedId) !== selectedUseCase.id) return withHeader(<p role="status">Loading scoring results…</p>);
       const restored = scoredData?.use_case === selectedUseCase ? scoredData : storedScoring(selectedUseCase);
       return <ScoringDashboard key={selectedUseCase.id} scoredData={restored || { use_case: selectedUseCase, scores: { dimension_scores: [], overall_score: 0, reasoning: '', scored_at: '', recommendations: [] } }} onBack={() => setView('detail')} />;
     }
     if (view === 'scoring-history') {
-      if (!selectedUseCase) return <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Please select a use case from the list to view score history.</div>;
+      if (!selectedUseCase) return withHeader(<div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Please select a use case from the list to view score history.</div>);
       return <ScoreDrillDown useCaseId={selectedUseCase.id} onBack={() => setView('detail')} showHistoryOnly={true} />;
     }
     if (view === 'scoring-drilldown' && selectedUseCase) return <ScoreDrillDown useCaseId={selectedUseCase.id} onBack={() => setView('detail')} />;
@@ -716,7 +779,7 @@ export function Home() {
     if (view === 'analytics-dept') return <DeptComparison onBack={() => setView('dashboard')} />;
     if (view === 'analytics-correlation' || view === 'analytics-trends') return <AnalyticsDashboard onBack={() => setView('dashboard')} />;
     if (view === 'business-impact') return <BusinessImpact onBack={() => setView('dashboard')} />;
-    if (view === 'admin-integrations') return userIsAdmin ? <IntegrationSettings onDirtyChange={setApplicationSettingsDirty} onBack={() => setView('dashboard')} /> : <AdminAreaDenied onBack={() => setView('dashboard')} />;
+    if (view === 'admin-integrations') return userIsAdmin ? <IntegrationSettings onDirtyChange={setApplicationSettingsDirty} onBack={() => setView('dashboard')} /> : denied(() => setView('dashboard'));
     if (view === 'gi-import') return <IntelligenceImport onOpenCustomer={(name: string) => { setSelectedCustomerName(name); setView('customers'); }} />;
     if (view === 'export') return <ExportPage />;
     if (view === 'export-pdf') return <PDFReport onBack={() => setView('export')} />;
@@ -727,16 +790,22 @@ export function Home() {
     if (view === 'assessment') return <AssessmentList onSelect={handleSelect} onScore={(uc: UseCase) => handleScore(uc.id, uc.title)} onEdit={(uc: UseCase) => { setSelectedUseCase(uc); setEditMode(true); setCustomerReturn(null); setView('assessment-create'); }} />;
     if (view === 'settings') return <Settings onBack={() => setView('dashboard')} />;
     if (view === 'settings-appearance') return <Settings onBack={() => setView('dashboard')} />;
+    // UX-27: hold the dashboard until a ?customer_id= deep link resolves, so it
+    // mounts with the selection already set (as the legacy name link does).
+    if (view === 'customers' && !selectedCustomerName && searchParams.get('customer_id') !== null
+      && (isCustomerIdPending(searchParams, customerRows) || resolveCustomerName(searchParams, customerRows) !== null)) {
+      return withHeader(<p role="status" style={{ padding: 'var(--space-5)', color: 'var(--text-secondary)' }}>Loading account…</p>);
+    }
     if (view === 'customers') return <CustomerDashboard onNavigate={handleNav} onEditUseCase={handleEditFromCustomer} onOpenScoring={handleOpenScoring} onOpenDrilldown={handleOpenDrilldown} onOpenComments={handleOpenComments} onCustomerSelect={setSelectedCustomerName} selectedCustomerName={selectedCustomerName} initialAction={customerAction} />;
     if (view === 'admin-global') return <GlobalAdminDashboard userIsAdmin={userIsAdmin} userRole={userRole} />;
     if (view === 'admin-ownership') return <CustomerOwnership onOpenCustomer={(name: string) => { setSelectedCustomerName(name); setView('customers'); }} />;
     if (view === 'customer-create') return canCreateAccounts ? (
       <CustomerDashboard onNavigate={handleNav} onEditUseCase={handleEditFromCustomer} onOpenScoring={handleOpenScoring} onOpenDrilldown={handleOpenDrilldown} onOpenComments={handleOpenComments} onCustomerSelect={setSelectedCustomerName} isNewCustomer={true} initialAction={customerAction} />
-    ) : <AdminAreaDenied onBack={() => setView('customers')} />;
-    if (view === 'admin' || view.startsWith('admin-')) return userIsAdmin ? <AdminPage onNavigate={(v: string) => setView(v)} activeView={view === 'admin-users' ? 'all-users' : 'pending'} /> : <AdminAreaDenied onBack={() => setView('dashboard')} />;
+    ) : denied(() => setView('customers'));
+    if (view === 'admin' || view.startsWith('admin-')) return userIsAdmin ? <AdminPage onNavigate={(v: string) => setView(v)} activeView={view === 'admin-users' ? 'all-users' : 'pending'} /> : denied(() => setView('dashboard'));
     if (view === 'collab-comments') {
       if (selectedUseCase) return <CommentThread useCaseId={selectedUseCase.id} useCaseTitle={selectedUseCase.title} onBack={() => setView('detail')} />;
-      return (
+      return withHeader(
         <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>
           <div style={{ fontSize: '1rem' }}>Select a use case to view its comment thread</div>
           {commentsStatus === 'loading' && (
@@ -752,7 +821,7 @@ export function Home() {
       );
     }
     if (view === 'collab-notifications') return <NotificationsPage onBack={() => setView('dashboard')} username={username} />;
-    return <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Select a section from the sidebar</div>;
+    return withHeader(<div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Select a section from the sidebar</div>);
   };
 
   return (
@@ -802,7 +871,7 @@ export function Home() {
       </div>
 
       <main id="main-content" ref={mainRef} style={{ flex: 1, overflow: 'auto' }} tabIndex={-1}>
-        <header style={{
+        <header data-view-label={viewLabel} style={{
           background: 'var(--neutral-0)',
           borderBottom: '1px solid var(--divider)',
           padding: '12px clamp(8px, 3vw, 24px)',
@@ -815,9 +884,7 @@ export function Home() {
           zIndex: 100,
         }}>
           <button id="mobile-nav-toggle" type="button" aria-label={mobileNavOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileNavOpen} aria-controls="navigation-shell" onClick={() => { setMobileNavOpen(true); setTimeout(() => document.getElementById('mobile-nav-close')?.focus(), 0); }} style={{ border: '1px solid var(--divider)', borderRadius: 'var(--radius)', padding: '8px', background: 'var(--neutral-0)', cursor: 'pointer' }}>☰</button>
-          <h2 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--ink)', fontWeight: 600 }}>
-            {getViewLabel(view)}
-          </h2>
+          <span aria-hidden="true" style={{ flex: 1 }} />
 
           {/* Notification Bell */}
           <Suspense fallback={

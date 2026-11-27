@@ -6,6 +6,7 @@ import { SectionIcon } from './SectionIcon';
  */
 
 import { useState, useEffect, useRef, useCallback, type CSSProperties } from 'react';
+import { useInRouterContext, useSearchParams } from 'react-router-dom';
 import { api, type DocumentProvider, type EmailConfigResponse, type LdapSettingsResponse, type SmtpSecurityMode, type SslVerifyMode } from '../lib/api';
 
 const HINT_STYLE: CSSProperties = {
@@ -51,19 +52,18 @@ const DOCUMENTS_DEFAULTS = {
   azure_ssl_ca_bundle: '',
 };
 
+// UX-28a: the section lives in ?settings_section= (REPLACE writes: no history entries, Back exits the view); local state outside a router.
+const SETTINGS_SECTIONS = ['ai', 'documents', 'notifications', 'directory'] as const;
+type SettingsSection = typeof SETTINGS_SECTIONS[number];
+export const parseSettingsSection = (raw: string | null): SettingsSection => SETTINGS_SECTIONS.includes(raw as SettingsSection) ? raw as SettingsSection : 'ai';
+const withSection = (params: URLSearchParams, next: SettingsSection) => { const updated = new URLSearchParams(params); updated.set('settings_section', next); return updated; };
+function useRoutedSection(): [SettingsSection, (next: SettingsSection) => void, (next: SettingsSection) => string] { const [params, setParams] = useSearchParams(); return [parseSettingsSection(params.get('settings_section')), next => setParams(prev => withSection(prev, next), { replace: true }), next => '?' + withSection(params, next).toString()]; }
+function useLocalSection(): [SettingsSection, (next: SettingsSection) => void, (next: SettingsSection) => string] { const [section, setSection] = useState<SettingsSection>('ai'); return [section, setSection, next => '?settings_section=' + next]; }
+// eslint-disable-next-line react-hooks/rules-of-hooks -- router context is stable while this view is mounted
+function useSettingsSection() { return useInRouterContext() ? useRoutedSection() : useLocalSection(); }
 export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => void; onDirtyChange?: (dirty: boolean) => void } = {}) {
-  const categories = ['ai', 'documents', 'notifications', 'directory'] as const;
-  type Category = typeof categories[number];
-  function categoryFromHash(): Category {
-    const value = window.location.hash.replace('#settings-', '');
-    return categories.includes(value as Category) ? value as Category : 'ai';
-  }
-  const [category, setCategory] = useState<Category>(categoryFromHash);
-  useEffect(() => {
-    const restore = () => { const value = window.location.hash.replace('#settings-', ''); setCategory(['ai', 'documents', 'notifications', 'directory'].includes(value) ? value as Category : 'ai'); };
-    window.addEventListener('hashchange', restore);
-    return () => window.removeEventListener('hashchange', restore);
-  }, []);
+  const [category, setCategory, sectionHref] = useSettingsSection();
+  const selectSection = (next: SettingsSection) => (event: { preventDefault: () => void }) => { event.preventDefault(); if (category !== next) setCategory(next); };
   const settingsRoot = useRef<HTMLDivElement>(null);
   const actionFocus = useRef<{ section: string; target: HTMLElement } | null>(null);
   const rememberActionFocus = (section: string) => {
@@ -672,10 +672,10 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
 
       <p style={{ color: 'var(--neutral-600)', marginTop: 0 }}>Configure the services that power AI, document processing, notifications and sign-in.</p>
       <nav aria-label="Application settings sections" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
-        <a href="#settings-ai" aria-current={category === 'ai' ? 'location' : undefined} onClick={event => { event.preventDefault(); if (category !== 'ai') window.history.pushState(null, '', '#settings-ai'); setCategory('ai'); }}>AI service</a>
-        <a href="#settings-documents" aria-current={category === 'documents' ? 'location' : undefined} onClick={event => { event.preventDefault(); if (category !== 'documents') window.history.pushState(null, '', '#settings-documents'); setCategory('documents'); }}>Document processing</a>
-        <a href="#settings-notifications" aria-current={category === 'notifications' ? 'location' : undefined} onClick={event => { event.preventDefault(); if (category !== 'notifications') window.history.pushState(null, '', '#settings-notifications'); setCategory('notifications'); }}>Notifications &amp; ticketing</a>
-        <a href="#settings-directory" aria-current={category === 'directory' ? 'location' : undefined} onClick={event => { event.preventDefault(); if (category !== 'directory') window.history.pushState(null, '', '#settings-directory'); setCategory('directory'); }}>Sign-in &amp; directory</a>
+        <a href={sectionHref('ai')} aria-current={category === 'ai' ? 'location' : undefined} onClick={selectSection('ai')}>AI service</a>
+        <a href={sectionHref('documents')} aria-current={category === 'documents' ? 'location' : undefined} onClick={selectSection('documents')}>Document processing</a>
+        <a href={sectionHref('notifications')} aria-current={category === 'notifications' ? 'location' : undefined} onClick={selectSection('notifications')}>Notifications &amp; ticketing</a>
+        <a href={sectionHref('directory')} aria-current={category === 'directory' ? 'location' : undefined} onClick={selectSection('directory')}>Sign-in &amp; directory</a>
       </nav>
       <div className="application-settings-content">
         {/* Inference Configuration */}

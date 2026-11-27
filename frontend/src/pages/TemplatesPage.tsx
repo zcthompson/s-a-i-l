@@ -122,7 +122,7 @@ export function TemplatesPage({ customer, onCreated, onCancel, onBack, onStartBl
         handleBack();
         if (onCreated) await onCreated();
       } else {
-        setSearchParams({ view: 'assessment-list' });
+        setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('view', 'assessment-list'); return next; });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start assessment');
@@ -140,7 +140,7 @@ export function TemplatesPage({ customer, onCreated, onCancel, onBack, onStartBl
       onCancel();
       return;
     }
-    setSearchParams({ view: 'assessment-list' });
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('view', 'assessment-list'); return next; });
   };
 
   if (loading) {

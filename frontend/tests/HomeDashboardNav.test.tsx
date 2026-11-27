@@ -484,7 +484,7 @@ describe('HomeDashboard navigation', () => {
     await ready();
     expect(search().value).toBe('zephyr');
     expect(bodyNames()).toEqual(['Zephyr Holdings']);
-    expect(document.querySelector('main > header h2')?.textContent).toBe('Dashboard');
+    expect(document.querySelector('main > header')?.getAttribute('data-view-label')).toBe('Dashboard');
     const nav = screen.getByRole('navigation', { name: 'Primary' });
     expect(within(nav).getByRole('button', { name: 'Dashboard' })).toBeTruthy();
     expect(within(nav).queryByRole('button', { name: 'My Dashboard' })).toBeNull();
@@ -501,10 +501,10 @@ describe('HomeDashboard navigation', () => {
     await ready();
     expect(search().value).toBe('zephyr');
     expect(bodyNames()).toEqual(['Zephyr Holdings']);
-    expect(document.querySelector('main > header h2')?.textContent).toBe('Dashboard');
+    expect(document.querySelector('main > header')?.getAttribute('data-view-label')).toBe('Dashboard');
     fireEvent.change(search(), { target: { value: 'account 02' } });
     const p = urlParams();
     expect([p.get('view'), p.get('q'), p.get('sort'), p.get('dir')]).toEqual(['dashboard', 'account 02', 'name', 'desc']);
-    expect(document.querySelector('main > header h2')?.textContent).toBe('Dashboard');
+    expect(document.querySelector('main > header')?.getAttribute('data-view-label')).toBe('Dashboard');
   });
 });

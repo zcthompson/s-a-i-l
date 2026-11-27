@@ -16,7 +16,7 @@
  * passing — they run in the same suite.
  */
 import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest';
-import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react';
 import { useEffect } from 'react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { Home } from '../src/pages/Home';
@@ -127,11 +127,39 @@ describe('customer-selection URL sync', () => {
       </MemoryRouter>,
     );
     await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ }, { timeout: 5000 });
-    const url = document.querySelector('[data-testid="url"]')!.textContent!;
-    expect(url).toContain('customer=Energy%20Test%20Company');
+    // UX-27: the legacy name link is canonicalized to the id once rows load.
+    await waitFor(() => {
+      const params = new URLSearchParams(document.querySelector('[data-testid="url"]')!.textContent!);
+      expect(params.get('customer_id')).toBe('7');
+      expect(params.get('customer')).toBeNull();
+    });
   });
 
-  it('in-page customer selection writes ?customer= (restorable history step)', async () => {
+  it('UX-27: deep link ?view=customers&customer_id=7 restores the customer dashboard by id', async () => {
+    render(
+      <MemoryRouter initialEntries={['/?view=customers&customer_id=7']}>
+        <Home />
+        <UrlProbe />
+      </MemoryRouter>,
+    );
+    await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ }, { timeout: 8000 });
+    const params = new URLSearchParams(document.querySelector('[data-testid="url"]')!.textContent!);
+    expect(params.get('customer_id')).toBe('7');
+    expect(params.get('customer')).toBeNull();
+  }, 10000);
+
+  it('UX-27: an unknown customer_id resolves to no selection (the list is shown)', async () => {
+    render(
+      <MemoryRouter initialEntries={['/?view=customers&customer_id=999']}>
+        <Home />
+        <UrlProbe />
+      </MemoryRouter>,
+    );
+    await screen.findByText('1 of 1 accounts match', undefined, { timeout: 5000 });
+    expect(screen.queryByRole('heading', { level: 1, name: /Energy Test Company/ })).toBeNull();
+  });
+
+  it('in-page customer selection writes ?customer_id= (restorable history step)', async () => {
     render(
       <MemoryRouter initialEntries={['/?view=customers']}>
         <Home />
@@ -145,7 +173,8 @@ describe('customer-selection URL sync', () => {
     // (the param round-trips identically either way).
     const params = new URLSearchParams(document.querySelector('[data-testid="url"]')!.textContent!);
     expect(params.get('view')).toBe('customers');
-    expect(params.get('customer')).toBe('Energy Test Company');
+    expect(params.get('customer_id')).toBe('7');
+    expect(params.get('customer')).toBeNull();
   });
 
   it('browser Back (external URL change) clears the selection back to the list', async () => {
@@ -160,7 +189,7 @@ describe('customer-selection URL sync', () => {
     fireEvent.click(row);
     await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ });
     let params = new URLSearchParams(document.querySelector('[data-testid="url"]')!.textContent!);
-    expect(params.get('customer')).toBe('Energy Test Company');
+    expect(params.get('customer_id')).toBe('7');
     // Browser Back → the previous history entry (?view=customers, no
     // customer) → the external URL change clears the selection: the
     // left panel (customer list) returns.
@@ -170,5 +199,6 @@ describe('customer-selection URL sync', () => {
     await screen.findByText('1 of 1 accounts match');
     params = new URLSearchParams(document.querySelector('[data-testid="url"]')!.textContent!);
     expect(params.get('customer')).toBeNull();
+    expect(params.get('customer_id')).toBeNull();
   });
 });
