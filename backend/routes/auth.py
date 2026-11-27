@@ -16,6 +16,7 @@ from backend.auth import (
 )
 from backend.dependencies import get_db
 from backend.models.use_case import User
+from backend.schemas.auth import PasswordChangeRequest
 from backend.schemas.use_case import (
     LoginRequest,
     LoginResponse,
@@ -28,6 +29,7 @@ from backend.schemas.use_case import (
 from backend.services.auth_provider import (
     AuthUnavailable,
     DirectoryIdentity,
+    LocalBackend,
     link_or_create_directory_user,
     resolve_auth_backend,
 )
@@ -188,6 +190,40 @@ def get_me(request: Request, db: Session = Depends(get_db)):
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     return user.to_dict()
+
+
+@router.post("/me/password/")
+def change_my_password(
+    payload: PasswordChangeRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Self-service password change for the logged-in local account."""
+    user_info = get_user_from_request(request)
+    if not user_info:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    user = UserService.get_by_username(db, user_info["username"])
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if (user.auth_provider or "local") == "ldap":
+        # Directory-managed row: the directory owns the password.
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is managed by the corporate directory",
+        )
+    # Verify the current password exactly as login does (local backend,
+    # bcrypt or legacy SHA-512). A legacy hash is replaced below anyway.
+    if LocalBackend().authenticate(db, user.username, payload.old_password) is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect",
+        )
+    is_valid, error_msg = validate_password_strength(payload.new_password)
+    if not is_valid:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error_msg)
+    user.hashed_password = hash_password(payload.new_password)
+    db.commit()
+    return {"detail": "Password updated"}
 
 
 @router.get("/settings/public/")

@@ -53,6 +53,17 @@ class AuthPublicSettingsResponse(BaseModel):
     login_hint: str = ""
 
 
+class PasswordChangeRequest(BaseModel):
+    """Self-service password change (POST /api/auth/me/password/).
+
+    No length constraint here: the strength policy is enforced in the route
+    via ``validate_password_strength`` so the client gets its 400 message.
+    """
+
+    old_password: str
+    new_password: str
+
+
 class LdapTestResponse(BaseModel):
     """Result of the admin test-connection probe (service-account bind +
     one controlled search). Never carries user data, never secrets (§3.6)."""

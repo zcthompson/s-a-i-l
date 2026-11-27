@@ -235,7 +235,8 @@ async function request<T>(endpoint: string, queryParams?: Record<string, string>
   // so signing back in returns the user there, and collapse simultaneous 401s
   // into a single transition (only the first one redirects).
   if (response.status === 401) {
-    const isAuthEndpoint = endpoint.startsWith('/auth/');
+    // /auth/me/* is session-bound (a 401 there IS an expired session).
+    const isAuthEndpoint = endpoint.startsWith('/auth/') && !endpoint.startsWith('/auth/me/');
     if (!isAuthEndpoint && window.location.pathname !== '/login') {
       if (beginSessionRedirect()) {
         saveSessionReturn();
@@ -470,6 +471,11 @@ export const api = {
       }
     );
   },
+
+  // Current user (authenticated — sends the bearer token)
+  getMe: () => request<UserResponse>('/auth/me/'),
+  changeMyPassword: (old_password: string, new_password: string) =>
+    request<{ detail: string }>('/auth/me/password/', undefined, { method: 'POST', body: JSON.stringify({ old_password, new_password }) }),
 
   // Admin endpoints
   approveUser: (username: string) => request<UserResponse>(`/auth/approve/${encodeURIComponent(username)}/`, undefined, { method: 'POST' }),

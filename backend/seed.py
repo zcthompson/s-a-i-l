@@ -2566,9 +2566,11 @@ def main():
         # existing technology/note records; --reset clears the S-A-I-L tables first.
         seed_customer_intelligence(db, reset=args.reset)
 
-        if args.reset:
-            users_created = seed_users_and_junctions(db, {})
-            print(f"\n  Created {users_created} user/junction records for multi-tenant demo")
+        # Demo users + customer ownership junctions. Idempotent (looks up
+        # users by username and junctions by (user_id, customer_id)), so the
+        # default non-destructive path runs it too, not just --reset.
+        users_created = seed_users_and_junctions(db, {})
+        print(f"\n  Created {users_created} user/junction records for multi-tenant demo")
 
         total = db.query(UseCase).count()
         print()

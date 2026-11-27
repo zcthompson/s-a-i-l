@@ -2,25 +2,27 @@ import { ActionButton } from '../components/ActionButton';
 import { needsAccountAppearanceSave, saveAccountAppearance } from '../lib/accountAppearance';
 import { SectionIcon } from '../components/SectionIcon';
 import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useInRouterContext, useSearchParams } from 'react-router-dom';
 import { applyAppearance, getPreferences, removePreference, setPreference } from '../lib/preferences';
 import type { PreferencesState } from '../lib/preferences';
 import { APP_VERSION } from '../lib/version';
+import { api } from '../lib/api';
+import { AUTH_REFRESHED_EVENT, getAuthState } from '../lib/auth';
 
 interface SettingsProps {
   onBack?: () => void;
 }
 
 type ThemeMode = 'light' | 'dark';
-type NotificationPreference = 'all' | 'important' | 'none';
 
-type SettingsTab = 'appearance' | 'notifications' | 'about';
+type SettingsTab = 'appearance' | 'account' | 'about';
 
 function useRoutedSettingsTab(): [SettingsTab, (tab: SettingsTab) => void] {
   const [params, setParams] = useSearchParams();
   const raw = params.get('settings_tab');
-  const tab: SettingsTab = raw === 'notifications' || raw === 'about' ? raw : 'appearance';
+  const tab: SettingsTab = raw === 'account' || raw === 'about' ? raw : 'appearance';
   const select = (next: SettingsTab) => {
     if (raw === next) return;
     setParams((previous) => {
@@ -43,6 +45,100 @@ function useSettingsTab(): [SettingsTab, (tab: SettingsTab) => void] {
   return inRouter ? useRoutedSettingsTab() : useLocalSettingsTab();
 }
 
+const settingsInputStyle = { width: '100%', padding: '10px 14px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: '0.9rem', background: 'var(--neutral-0)', boxSizing: 'border-box' as const };
+const settingsLabelStyle = { display: 'block', marginBottom: '6px', fontSize: '0.9rem', fontWeight: 500, color: 'var(--neutral-500)' };
+
+/** Read-only profile (from the auth state) + self-service password change. */
+function AccountTab() {
+  const [profile, setProfile] = useState(() => getAuthState());
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const refresh = () => setProfile(getAuthState());
+    window.addEventListener(AUTH_REFRESHED_EVENT, refresh);
+    return () => window.removeEventListener(AUTH_REFRESHED_EVENT, refresh);
+  }, []);
+
+  const mismatch = confirmPassword !== '' && newPassword !== confirmPassword;
+  const canSubmit = !busy && currentPassword !== '' && newPassword !== '' && newPassword === confirmPassword;
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!canSubmit) return;
+    setBusy(true);
+    setSuccess(null);
+    setError(null);
+    try {
+      await api.changeMyPassword(currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setSuccess('Password updated.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Password change failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const rows: [string, string | null][] = [
+    ['Username', profile.username],
+    ['Email', profile.email],
+    ['Department', profile.department],
+  ];
+
+  return (
+    <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '24px', border: '1px solid var(--divider)', marginBottom: '20px' }}>
+      <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><SectionIcon name="👤" /> Account</h3>
+      <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '10px 24px', margin: '0 0 28px 0' }}>
+        {rows.map(([label, value]) => (
+          <div key={label} style={{ display: 'contents' }}>
+            <dt style={{ color: 'var(--neutral-500)', fontSize: '0.9rem' }}>{label}</dt>
+            <dd style={{ margin: 0, fontWeight: 600, color: 'var(--neutral-700)', fontSize: '0.9rem' }}>{value || '—'}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h4 style={{ margin: '0 0 12px 0', fontSize: '1rem', color: 'var(--neutral-700)' }}>Change password</h4>
+      {success && (
+        <div role="status" aria-live="polite" style={{ padding: '12px 16px', background: 'var(--status-positive-soft)', border: '1px solid var(--status-positive-soft)', borderRadius: 'var(--radius)', color: 'var(--status-positive)', marginBottom: '16px', fontSize: '0.9rem' }}>
+          {success}
+        </div>
+      )}
+      {error && (
+        <div role="alert" aria-live="assertive" style={{ padding: '12px 16px', background: 'var(--status-negative-soft)', border: '1px solid var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative)', marginBottom: '16px', fontSize: '0.9rem' }}>
+          {error}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '14px', maxWidth: '420px' }}>
+        <div>
+          <label htmlFor="account-current-password" style={settingsLabelStyle}>Current password</label>
+          <input id="account-current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} style={settingsInputStyle} />
+        </div>
+        <div>
+          <label htmlFor="account-new-password" style={settingsLabelStyle}>New password</label>
+          <input id="account-new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={settingsInputStyle} />
+        </div>
+        <div>
+          <label htmlFor="account-confirm-password" style={settingsLabelStyle}>Confirm new password</label>
+          <input id="account-confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} aria-invalid={mismatch} aria-describedby={mismatch ? 'account-password-mismatch' : undefined} style={settingsInputStyle} />
+          {mismatch && <div id="account-password-mismatch" style={{ marginTop: '6px', color: 'var(--status-negative)', fontSize: '0.8rem' }}>Passwords do not match.</div>}
+        </div>
+        <div>
+          <ActionButton variant="primary" busy={busy} type="submit" aria-label="Change password" disabled={!canSubmit}>
+            Change Password
+          </ActionButton>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export function Settings({ onBack }: SettingsProps) {
   const [activeTab, setActiveTab] = useSettingsTab();
   const [savedPreferences, setSavedPreferences] = useState<PreferencesState>(() => getPreferences());
@@ -60,27 +156,13 @@ export function Settings({ onBack }: SettingsProps) {
     return getPreferences().compact;
   });
 
-  // Notification settings
-  const [notificationPreference, setNotificationPreference] = useState<NotificationPreference>(() => {
-    return getPreferences().notifPref;
-  });
-
-  const [emailEnabled, setEmailEnabled] = useState<boolean>(() => {
-    return getPreferences().emailNotif;
-  });
-
-  const [webSocketEnabled, setWebSocketEnabled] = useState<boolean>(() => {
-    return getPreferences().websocketNotif;
-  });
-
   const [pendingAction, setPendingAction] = useState<'save' | 'reset' | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [compactConfirmation, setCompactConfirmation] = useState<{ previous: boolean } | null>(null);
 
   const appearanceDirty = needsAccountAppearanceSave() || themeMode !== savedPreferences.theme || fontSize !== savedPreferences.fontSize || compactMode !== savedPreferences.compact;
-  const notificationsDirty = notificationPreference !== savedPreferences.notifPref || emailEnabled !== savedPreferences.emailNotif || webSocketEnabled !== savedPreferences.websocketNotif;
-  const dirty = appearanceDirty || notificationsDirty;
+  const dirty = appearanceDirty;
 
   const flashSaved = (message: string) => {
     setSaved(message);
@@ -108,58 +190,37 @@ export function Settings({ onBack }: SettingsProps) {
     if (pendingAction) return;
     setPendingAction('save');
     setSaveError(null);
-    if (activeTab === 'appearance') {
-      const previousCompact = savedPreferences.compact;
-      setPreference('theme', themeMode);
-      setPreference('fontSize', fontSize);
-      setPreference('compact', compactMode);
-      const next = getPreferences();
-      applyAppearance(next);
-      setSavedPreferences(next);
-      if (compactMode !== previousCompact) setCompactConfirmation({ previous: previousCompact });
-      try { await saveAccountAppearance(); flashSaved('Appearance settings saved.'); }
-      catch (error) { setSavedPreferences(savedPreferences); setSaveError(error instanceof Error ? error.message : 'Account sync failed'); }
-      finally { setPendingAction(null); }
-      return;
-    }
-    setPreference('notifPref', notificationPreference);
-    setPreference('emailNotif', emailEnabled);
-    setPreference('websocketNotif', webSocketEnabled);
-    setSavedPreferences(getPreferences());
-    flashSaved('Notification settings saved.');
-    setPendingAction(null);
+    const previousCompact = savedPreferences.compact;
+    setPreference('theme', themeMode);
+    setPreference('fontSize', fontSize);
+    setPreference('compact', compactMode);
+    const next = getPreferences();
+    applyAppearance(next);
+    setSavedPreferences(next);
+    if (compactMode !== previousCompact) setCompactConfirmation({ previous: previousCompact });
+    try { await saveAccountAppearance(); flashSaved('Appearance settings saved.'); }
+    catch (error) { setSavedPreferences(savedPreferences); setSaveError(error instanceof Error ? error.message : 'Account sync failed'); }
+    finally { setPendingAction(null); }
   };
 
   const handleReset = async () => {
     if (pendingAction) return;
-    const label = activeTab === 'appearance' ? 'appearance' : 'notification';
-    if (!window.confirm(`Reset ${label} settings to defaults?`)) return;
+    if (!window.confirm('Reset appearance settings to defaults?')) return;
     setPendingAction('reset');
     try {
-      if (activeTab === 'appearance') {
-        removePreference('theme');
-        removePreference('fontSize');
-        removePreference('compact');
-        const next = getPreferences();
-        setThemeMode(next.theme);
-        setFontSize(next.fontSize);
-        setCompactMode(next.compact);
-        setSavedPreferences(next);
-        applyAppearance(next);
-        await saveAccountAppearance();
-      } else {
-        removePreference('notifPref');
-        removePreference('emailNotif');
-        removePreference('websocketNotif');
-        const next = getPreferences();
-        setNotificationPreference(next.notifPref);
-        setEmailEnabled(next.emailNotif);
-        setWebSocketEnabled(next.websocketNotif);
-        setSavedPreferences(next);
-      }
-      flashSaved(`${activeTab === 'appearance' ? 'Appearance' : 'Notification'} settings reset to defaults.`);
+      removePreference('theme');
+      removePreference('fontSize');
+      removePreference('compact');
+      const next = getPreferences();
+      setThemeMode(next.theme);
+      setFontSize(next.fontSize);
+      setCompactMode(next.compact);
+      setSavedPreferences(next);
+      applyAppearance(next);
+      await saveAccountAppearance();
+      flashSaved('Appearance settings reset to defaults.');
     } catch (err) {
-      if (activeTab === 'appearance') setSavedPreferences(savedPreferences);
+      setSavedPreferences(savedPreferences);
       setSaveError(`Failed to reset settings: ${err instanceof Error ? err.message : 'Unknown error'}`);
       window.setTimeout(() => setSaveError(null), 3000);
     } finally { setPendingAction(null); }
@@ -231,7 +292,7 @@ export function Settings({ onBack }: SettingsProps) {
       }}>
         {[
           { id: 'appearance' as const, label: 'Appearance', icon: '🎨' },
-          { id: 'notifications' as const, label: 'Notifications', icon: '🔔' },
+          { id: 'account' as const, label: 'Account', icon: '👤' },
           { id: 'about' as const, label: 'About', icon: 'ℹ️' },
         ].map(tab => (
           <button role="button" aria-label={`Show ${tab.label} settings`} aria-pressed={activeTab === tab.id}
@@ -376,104 +437,8 @@ export function Settings({ onBack }: SettingsProps) {
         </div>
       )}
 
-      {/* Notifications Tab */}
-      {activeTab === 'notifications' && (
-        <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '24px', border: '1px solid var(--divider)', marginBottom: '20px' }}>
-          <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><SectionIcon name="🔔" /> Notifications</h3>
-
-          {/* Notification Preference */}
-          <div style={{ marginBottom: '24px' }}>
-            <label style={{ display: 'block', marginBottom: '10px', fontSize: '0.9rem', fontWeight: 500, color: 'var(--neutral-500)' }}>
-              Notification Preference
-            </label>
-            <select aria-label="Notification preference"
-              value={notificationPreference}
-              onChange={(e) => setNotificationPreference(e.target.value as NotificationPreference)}
-              style={{
-                width: '100%',
-                padding: '10px 14px',
-                border: '1px solid var(--divider)',
-                borderRadius: 'var(--radius)',
-                fontSize: '0.9rem',
-                background: 'var(--neutral-0)',
-              }}
-            >
-              <option value="all">All notifications</option>
-              <option value="important">Important only</option>
-              <option value="none">No notifications</option>
-            </select>
-          </div>
-
-          {/* Email Notifications */}
-          <div style={{ marginBottom: '24px' }}>
-            <label style={{ display: 'block', marginBottom: '10px', fontSize: '0.9rem', fontWeight: 500, color: 'var(--neutral-500)' }}>
-              Email Notifications
-            </label>
-            <label style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              padding: '12px 16px',
-              background: emailEnabled ? 'var(--brand-50)' : 'var(--neutral-0)',
-              borderRadius: 'var(--radius)',
-              border: `2px solid ${emailEnabled ? 'var(--brand-500)' : 'var(--divider)'}`,
-            }}>
-              <input aria-label="Receive email alerts"
-                type="checkbox"
-                checked={emailEnabled}
-                onChange={(e) => setEmailEnabled(e.target.checked)}
-                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-              />
-              <div>
-                <div style={{ fontWeight: 500, color: 'var(--neutral-700)', fontSize: '0.9rem' }}>Receive email alerts</div>
-                <div style={{ color: 'var(--neutral-500)', fontSize: '0.8rem', marginTop: '2px' }}>Get notified about scoring updates and assessments via email</div>
-              </div>
-            </label>
-          </div>
-
-          {/* WebSocket / Real-time Notifications */}
-          <div style={{ marginBottom: '24px' }}>
-            <label style={{ display: 'block', marginBottom: '10px', fontSize: '0.9rem', fontWeight: 500, color: 'var(--neutral-500)' }}>
-              Real-time Notifications
-            </label>
-            <label style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              padding: '12px 16px',
-              background: webSocketEnabled ? 'var(--brand-50)' : 'var(--neutral-0)',
-              borderRadius: 'var(--radius)',
-              border: `2px solid ${webSocketEnabled ? 'var(--brand-500)' : 'var(--divider)'}`,
-            }}>
-              <input aria-label="Enable WebSocket notifications"
-                type="checkbox"
-                checked={webSocketEnabled}
-                onChange={(e) => setWebSocketEnabled(e.target.checked)}
-                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-              />
-              <div>
-                <div style={{ fontWeight: 500, color: 'var(--neutral-700)', fontSize: '0.9rem' }}>Enable WebSocket notifications</div>
-                <div style={{ color: 'var(--neutral-500)', fontSize: '0.8rem', marginTop: '2px' }}>Receive real-time in-app notifications via WebSocket connection</div>
-              </div>
-            </label>
-          </div>
-
-          {/* Save / Reset buttons */}
-          <div style={{ display: 'flex', gap: '12px', paddingTop: '12px', borderTop: '1px solid var(--divider)' }}>
-            <ActionButton variant="primary" busy={pendingAction === "save"} role="button" aria-label="Save notification settings"
-              onClick={handleSave}
-              disabled={!notificationsDirty || pendingAction !== null}
-            >
-              Save Notifications
-            </ActionButton>
-            <ActionButton variant="quiet" busy={pendingAction === "reset"} role="button" aria-label="Reset notification settings"
-              onClick={handleReset} disabled={pendingAction !== null}
-            >
-              Reset to Defaults
-            </ActionButton>
-          </div>
-        </div>
-      )}
+      {/* Account Tab */}
+      {activeTab === 'account' && <AccountTab />}
 
       {/* About Tab */}
       {activeTab === 'about' && (

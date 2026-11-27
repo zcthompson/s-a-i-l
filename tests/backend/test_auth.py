@@ -528,3 +528,113 @@ class TestRateLimitConfig:
         assert fresh.is_allowed("127.0.0.1", "/api/auth/login/") is False
         # A different bucket for the same IP is independent.
         assert fresh.is_allowed("127.0.0.1", "/api/auth/register/") is True
+
+
+# ── Self-service password change (UX-09) ─────────────────────────────
+
+_PW_PREFIX = "$2b$test$"
+
+
+def _det_hash(password: str) -> str:
+    return _PW_PREFIX + password
+
+
+def _det_verify(plain_password: str, hashed_password: str) -> bool:
+    return hashed_password == _PW_PREFIX + plain_password
+
+
+class TestChangeOwnPassword:
+    """POST /api/auth/me/password/ — reversible deterministic hash doubles
+    so the test can prove the stored password actually changed."""
+
+    @pytest.fixture(autouse=True)
+    def _deterministic_hashing(self, monkeypatch):
+        monkeypatch.setattr(backend.auth, "verify_password", _det_verify)
+        monkeypatch.setattr(backend.routes.auth, "hash_password", _det_hash)
+
+    def _make_user(self, db_session, username="pw_user", **extra):
+        u = User(
+            username=username,
+            email=f"{username}@test.local",
+            hashed_password=_det_hash("OldPassword123!"),
+            is_admin=0,
+            approved=1,
+            is_active=1,
+            **extra,
+        )
+        db_session.add(u)
+        db_session.commit()
+        return u
+
+    def _request(self, username):
+        token = create_access_token({"sub": username, "is_admin": False})
+        req = Mock()
+        req.headers = {"Authorization": f"Bearer {token}"}
+        return req
+
+    def _change(self, db_session, username, old, new):
+        from backend.routes.auth import change_my_password
+        from backend.schemas.auth import PasswordChangeRequest
+
+        return change_my_password(
+            PasswordChangeRequest(old_password=old, new_password=new),
+            self._request(username),
+            db=db_session,
+        )
+
+    def test_happy_path_changes_password(self, db_session):
+        from backend.schemas.use_case import LoginRequest
+        from fastapi import HTTPException
+
+        self._make_user(db_session)
+        result = self._change(db_session, "pw_user", "OldPassword123!", "NewPassword456!")
+        assert result == {"detail": "Password updated"}
+
+        ok = login(LoginRequest(username="pw_user", password="NewPassword456!"), db=db_session)
+        assert ok.username == "pw_user"
+        with pytest.raises(HTTPException) as exc:
+            login(LoginRequest(username="pw_user", password="OldPassword123!"), db=db_session)
+        assert exc.value.status_code == 401
+
+    def test_wrong_old_password_400(self, db_session):
+        from fastapi import HTTPException
+
+        u = self._make_user(db_session)
+        with pytest.raises(HTTPException) as exc:
+            self._change(db_session, "pw_user", "WrongPassword1!", "NewPassword456!")
+        assert exc.value.status_code == 400
+        db_session.refresh(u)
+        assert u.hashed_password == _det_hash("OldPassword123!")
+
+    def test_weak_new_password_400(self, db_session):
+        from backend.auth import validate_password_strength
+        from fastapi import HTTPException
+
+        u = self._make_user(db_session)
+        with pytest.raises(HTTPException) as exc:
+            self._change(db_session, "pw_user", "OldPassword123!", "short")
+        assert exc.value.status_code == 400
+        assert exc.value.detail == validate_password_strength("short")[1]
+        db_session.refresh(u)
+        assert u.hashed_password == _det_hash("OldPassword123!")
+
+    def test_directory_managed_account_403(self, db_session):
+        from fastapi import HTTPException
+
+        self._make_user(db_session, username="ldap_user", auth_provider="ldap")
+        with pytest.raises(HTTPException) as exc:
+            self._change(db_session, "ldap_user", "OldPassword123!", "NewPassword456!")
+        assert exc.value.status_code == 403
+
+    def test_unauthenticated_401(self, db_session):
+        from backend.routes.auth import change_my_password
+        from backend.schemas.auth import PasswordChangeRequest
+        from fastapi import HTTPException
+
+        req = Mock()
+        req.headers = {}
+        with pytest.raises(HTTPException) as exc:
+            change_my_password(
+                PasswordChangeRequest(old_password="a", new_password="b"), req, db=db_session
+            )
+        assert exc.value.status_code == 401

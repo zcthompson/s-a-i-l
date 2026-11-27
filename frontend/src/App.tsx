@@ -5,8 +5,13 @@ import { Home } from './pages/Home';
 import { LoginPage } from './pages/Login';
 import { NotFound } from './pages/NotFound';
 import { getAuthToken } from './lib/api';
+import { fetchCurrentUser } from './lib/auth';
 import './styles/mobile.css';
 import './styles/theme.css';
+
+// Minimum gap between /auth/me/ refreshes triggered by window focus.
+const USER_REFRESH_MIN_INTERVAL_MS = 30_000;
+let lastUserRefresh = 0;
 
 // Guard: redirect to login only if no token exists.
 // Prevents the redirect loop caused by navigation state updates by checking once.
@@ -16,8 +21,27 @@ function AuthenticatedRoute({ children }: { children: JSX.Element }) {
   const [readyToken, setReadyToken] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    if (token) synchronizeAppearance().catch(() => { /* Retain account-local cache while offline. */ }).finally(() => { if (active) setReadyToken(token); });
+    // Refresh roles from the server alongside the appearance sync, so the
+    // first render already reflects the current is_admin/role (UX-08).
+    // fetchCurrentUser never rejects; offline keeps the cached values.
+    if (token) {
+      lastUserRefresh = Date.now();
+      Promise.allSettled([
+        synchronizeAppearance(),
+        fetchCurrentUser(),
+      ]).then(() => { if (active) setReadyToken(token); });
+    }
     return () => { active = false; };
+  }, [token]);
+  useEffect(() => {
+    if (!token) return;
+    const onFocus = () => {
+      if (Date.now() - lastUserRefresh < USER_REFRESH_MIN_INTERVAL_MS) return;
+      lastUserRefresh = Date.now();
+      void fetchCurrentUser();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
   }, [token]);
   if (!token) {
     // Remember the intended destination (including any ?view= deep link)
