@@ -1,4 +1,4 @@
-# S-A-I-L (Sales Analytics and Intelligence Launchpad) — Docker Compose Dev Overlay (SQLite development)
+# S-A-I-L (OpenSource Sales and Intelligence Launchpad) — Docker Compose Dev Overlay (SQLite development)
 #
 # Overlay on docker-compose.yml to switch from the single-container deployment
 # to the two-container LOCAL-DEV topology:

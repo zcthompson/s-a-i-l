@@ -49,7 +49,7 @@ def test_mention(db_session, recipient, use_case, email_defaults, smtp):
     assert msg["To"] == recipient.email
     assert msg["From"] == "sail@example.test"
     assert msg["Subject"] == "S-A-I-L: Mention"
-    assert msg.get_content() == f"{row.message}\n\nSent by S-A-I-L (Sales Analytics and Intelligence Launchpad).\n"
+    assert msg.get_content() == f"{row.message}\n\nSent by S-A-I-L (OpenSource Sales and Intelligence Launchpad).\n"
 
 
 @pytest.mark.parametrize("skip", ["disabled", "no_email", "inactive", "missing_user"])

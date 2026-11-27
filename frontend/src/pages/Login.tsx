@@ -145,7 +145,7 @@ export function LoginPage() {
           boxShadow: 'var(--shadow-modal)',
         }}>
           <h2 style={{ textAlign: 'center', color: 'var(--neutral-700)', marginBottom: '1rem' }}>
-            Sales Analytics and Intelligence Launchpad
+            OpenSource Sales and Intelligence Launchpad
           </h2>
           <div style={{
             textAlign: 'center',
@@ -262,7 +262,7 @@ export function LoginPage() {
       }}>
         <img
           src="/sail_logo.svg"
-          alt="S-A-I-L — Sales Analytics and Intelligence Launchpad"
+          alt="S-A-I-L — OpenSource Sales and Intelligence Launchpad"
           style={{
             display: 'block',
             width: '220px',
@@ -273,7 +273,7 @@ export function LoginPage() {
           }}
         />
         <h2 style={{ textAlign: 'center', color: 'var(--neutral-700)', marginBottom: '1.5rem' }}>
-          Sales Analytics and Intelligence Launchpad
+          OpenSource Sales and Intelligence Launchpad
         </h2>
         {isRegistering && localRegisterEnabled ? (
           /* Registration form */

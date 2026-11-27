@@ -1,4 +1,4 @@
-"""Authentication utilities for S-A-I-L (Sales Analytics and Intelligence Launchpad).
+"""Authentication utilities for S-A-I-L (OpenSource Sales and Intelligence Launchpad).
 
 Handles password hashing and JWT token generation/verification.
 Auth is optional — active when the explicit SAIL_AUTH_ENABLED switch says

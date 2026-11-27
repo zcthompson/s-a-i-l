@@ -168,7 +168,7 @@ def test_test_connection(client, admin_auth, email_defaults, smtp, failure, erro
         assert smtp.messages[0]["To"] == "admin@test.local"
         assert smtp.messages[0]["Subject"] == "S-A-I-L: Connection test"
         assert smtp.messages[0].get_content().strip() == (
-            "This is a connection test from S-A-I-L (Sales Analytics and Intelligence Launchpad).\n\n"
+            "This is a connection test from S-A-I-L (OpenSource Sales and Intelligence Launchpad).\n\n"
             "If you received this email, the SMTP configuration works.")
 
 

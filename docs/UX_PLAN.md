@@ -54,9 +54,9 @@ The token file, the shared primitives, and the view model all stay. The
 direction, in priority order:
 
 1. **Replace emoji iconography with a line-icon set.** Emoji (`🏠🏢🧭⚙️🛡️`,
-   `🔔🏢📄🌐💰📈🔄`, `✏️🗑️📊🔍💬`, `🔮`, `🚀🚪`, `☀️🌙`, and the `🐴` in the
-   document title) render differently per OS and read as informal in every
-   professional SaaS reference. One 20px stroke-icon set (e.g. a MIT-licensed
+   `🔔🏢📄🌐💰📈🔄`, `✏️🗑️📊🔍💬`, `🔮`, `🚀🚪`, `☀️🌙`) render differently
+   per OS and read as informal in every professional SaaS reference. One
+   20px stroke-icon set (e.g. a MIT-licensed
    SVG set or hand-rolled 20px paths) for nav, quick actions, buttons, and
    the brand mark; icons always paired with text.
 2. **Adopt a six-step type scale and enforce it.** 12/14/16/20/24/32px as
@@ -345,10 +345,16 @@ workstream), orchestrator reviews diffs and runs primary validation.
 
 ## 8. Restart point — decisions needed from owner
 
-1. **Brand name**: "Sales Analytics and Intelligence Launchpad" (current
-   title/README) vs "OpenSource Sales and Intelligence Launchpad" (mission).
-2. **Sidebar**: ship the navy sidebar (Codex spec values) or keep light with
-   proper tokens.
+1. **Brand name** — RESOLVED 2026-11-26 (owner): the mission name.
+   "S-A-I-L — OpenSource Sales and Intelligence Launchpad" applied across
+   document title, README, pyproject, UI copy, and backend defaults
+   (email/app-name defaults follow the same rename). Note: the `🐴`
+   previously observed in the browser tab title is a browser-environment
+   artifact — the served `<title>` was verified clean on the server side.
+2. **Sidebar** — RESOLVED 2026-11-26 (owner): navy sidebar, using the Codex
+   spec values in `codex-design-audit.md` §8 (`--sidebar-surface: #0a2540`
+   and the navy token set); the white-alpha border/hover residue and purple
+   leftovers are removed with it (UX-19, Codex #19).
 3. **Icons**: adopt a specific SVG line-icon set (recommendation in W2) or
    keep the emoji for now.
 4. **Orphaned views (UX-20)**: add a Portfolio Analytics nav group, or

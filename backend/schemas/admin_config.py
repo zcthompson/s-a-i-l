@@ -116,7 +116,7 @@ class AssessmentConfig(BaseModel):
 
 class ProjectConfig(BaseModel):
     """Project/application configuration."""
-    app_name: str = "Sales Analytics and Intelligence Launchpad"
+    app_name: str = "OpenSource Sales and Intelligence Launchpad"
     version: str = "1.0.0"
     debug: bool = False
     maintenance_mode: bool = False

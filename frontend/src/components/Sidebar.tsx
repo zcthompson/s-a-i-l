@@ -286,7 +286,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
               S-A-I-L
             </div>
             <div style={{ fontSize: '0.65rem', color: 'var(--sidebar-accent)', marginTop: '2px', letterSpacing: '1px', textTransform: 'uppercase' }}>
-              Sales Analytics and Intelligence Launchpad
+              OpenSource Sales and Intelligence Launchpad
             </div>
           </div>
           <button role="button" aria-label="Collapse sidebar"

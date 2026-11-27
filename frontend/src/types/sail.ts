@@ -1,4 +1,4 @@
-// S-A-I-L (Sales Analytics and Intelligence Launchpad) domain types — Technology Inventory,
+// S-A-I-L (OpenSource Sales and Intelligence Launchpad) domain types — Technology Inventory,
 // Sales Notes, Customer Intelligence Overview, Sales Personas, Evaluation Preview.
 // These mirror the backend Pydantic schemas (backend/schemas/*) and the
 // deterministic services (backend/services/customer_intelligence.py,

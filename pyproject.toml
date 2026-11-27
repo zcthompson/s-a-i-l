@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "sail"
 version = "0.0.1"
-description = "S-A-I-L — open-source Sales Analytics and Intelligence Launchpad"
+description = "S-A-I-L — OpenSource Sales and Intelligence Launchpad"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.11"
 dependencies = [

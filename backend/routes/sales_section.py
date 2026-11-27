@@ -1,4 +1,4 @@
-"""Sales Section API Endpoints for S-A-I-L (Sales Analytics and Intelligence Launchpad).
+"""Sales Section API Endpoints for S-A-I-L (OpenSource Sales and Intelligence Launchpad).
 
 Provides endpoints for:
 1. Listing use cases linked to a customer with sales-ready data

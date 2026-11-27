@@ -1,4 +1,4 @@
-"""Sample data seed script for S-A-I-L (Sales Analytics and Intelligence Launchpad).
+"""Sample data seed script for S-A-I-L (OpenSource Sales and Intelligence Launchpad).
 
 Populates the database with example use cases for demonstration/testing.
 Run with: python -m backend.seed
@@ -2523,7 +2523,7 @@ def reconcile_legacy_admin_identity(db: Session) -> bool:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Seed S-A-I-L (Sales Analytics and Intelligence Launchpad) with sample data")
+    parser = argparse.ArgumentParser(description="Seed S-A-I-L (OpenSource Sales and Intelligence Launchpad) with sample data")
     parser.add_argument("--reset", action="store_true", help="Delete all existing use cases before seeding")
     parser.add_argument("--admin-only", action="store_true", help="Create the initial admin only if there are no users")
     parser.add_argument("--json", dest="json_path", type=str, default=None, help="Export seeded data to JSON file")
@@ -2535,7 +2535,7 @@ def main():
                              "CSV (customer_name,rep_name,branch).")
     args = parser.parse_args()
 
-    print("S-A-I-L (Sales Analytics and Intelligence Launchpad) — Sample Data Seeder")
+    print("S-A-I-L (OpenSource Sales and Intelligence Launchpad) — Sample Data Seeder")
     print("=" * 40)
     print()
 

@@ -1,4 +1,4 @@
-# S-A-I-L (Sales Analytics and Intelligence Launchpad) — Docker Compose (SQLite — default database)
+# S-A-I-L (OpenSource Sales and Intelligence Launchpad) — Docker Compose (SQLite — default database)
 #
 # This is the production-aligned, SINGLE-CONTAINER configuration. SQLite remains the
 # default; explicitly configured PostgreSQL is also supported. The app image is built by

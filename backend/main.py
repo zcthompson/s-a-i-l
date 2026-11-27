@@ -99,7 +99,7 @@ async def _lifespan(app: FastAPI):
         evaluator_stop.set()
 
 app = FastAPI(
-    title="Sales Analytics and Intelligence Launchpad (S-A-I-L)",
+    title="OpenSource Sales and Intelligence Launchpad (S-A-I-L)",
     version=VERSION,
     description="AI Readiness Scoring & Use Case Management Platform",
     redirect_slashes=False,

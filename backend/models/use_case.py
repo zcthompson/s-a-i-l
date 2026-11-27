@@ -1,4 +1,4 @@
-"""SQLAlchemy models for S-A-I-L (Sales Analytics and Intelligence Launchpad)."""
+"""SQLAlchemy models for S-A-I-L (OpenSource Sales and Intelligence Launchpad)."""
 
 from datetime import datetime
 

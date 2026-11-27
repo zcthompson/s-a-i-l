@@ -488,7 +488,7 @@ export function Settings({ onBack }: SettingsProps) {
               borderBottom: '1px solid var(--divider)',
             }}>
               <span style={{ color: 'var(--neutral-500)', fontSize: '0.9rem' }}>Product</span>
-              <span style={{ fontWeight: 600, color: 'var(--neutral-700)', fontSize: '0.9rem' }}>S-A-I-L (Sales Analytics and Intelligence Launchpad)</span>
+              <span style={{ fontWeight: 600, color: 'var(--neutral-700)', fontSize: '0.9rem' }}>S-A-I-L (OpenSource Sales and Intelligence Launchpad)</span>
             </div>
             <div style={{
               display: 'flex',
@@ -522,7 +522,7 @@ export function Settings({ onBack }: SettingsProps) {
 
           <div style={{ marginTop: '24px', padding: '16px', background: 'var(--neutral-0)', borderRadius: 'var(--radius)', border: '1px solid var(--divider)' }}>
             <p style={{ margin: '0 0 4px 0', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>
-              <strong>S-A-I-L</strong> — Sales Analytics and Intelligence Launchpad
+              <strong>S-A-I-L</strong> — OpenSource Sales and Intelligence Launchpad
             </p>
             <p style={{ margin: 0, color: 'var(--neutral-500)', fontSize: '0.8rem' }}>
               © {new Date().getFullYear()} All rights reserved.

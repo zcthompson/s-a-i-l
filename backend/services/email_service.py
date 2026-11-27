@@ -37,7 +37,7 @@ def build_message(notification) -> EmailMessage:
     """Deterministic plain-text mail for one notification row (no timestamp)."""
     msg = EmailMessage()
     msg["Subject"] = f"S-A-I-L: {_label(notification.type)}"
-    msg.set_content(f"{notification.message}\n\nSent by S-A-I-L (Sales Analytics and Intelligence Launchpad).")
+    msg.set_content(f"{notification.message}\n\nSent by S-A-I-L (OpenSource Sales and Intelligence Launchpad).")
     return msg
 
 

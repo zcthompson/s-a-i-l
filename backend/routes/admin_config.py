@@ -389,7 +389,7 @@ def test_email_connection(request: Request, db: Session = Depends(get_db)):
         msg["Subject"] = "S-A-I-L: Connection test"
         msg["From"] = eff["from_address"].strip()
         msg["To"] = user.email
-        msg.set_content("This is a connection test from S-A-I-L (Sales Analytics and Intelligence Launchpad).\n\n"
+        msg.set_content("This is a connection test from S-A-I-L (OpenSource Sales and Intelligence Launchpad).\n\n"
                         "If you received this email, the SMTP configuration works.")
         email_service.send_message(eff, msg)
     except email_service.smtplib.SMTPAuthenticationError:
