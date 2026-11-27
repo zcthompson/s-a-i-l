@@ -116,6 +116,9 @@ jobs:
       - name: Frontend class policy
         working-directory: .
         run: python3 scripts/ci/check_frontend_classes.py
+      - name: Frontend design-token policy
+        working-directory: .
+        run: python3 scripts/ci/check_design_tokens.py
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck

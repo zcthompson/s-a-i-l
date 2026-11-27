@@ -151,7 +151,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
             paddingLeft: `${20 + depth * 12}px`,
           }}
           onMouseEnter={e => {
-            if (!isActiveSection) e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
+            if (!isActiveSection) e.currentTarget.style.background = 'var(--sidebar-hover)';
           }}
           onMouseLeave={e => {
             if (!isActiveSection) e.currentTarget.style.background = 'transparent';
@@ -203,7 +203,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
         alignItems: 'center',
         padding: '12px 0',
         overflow: 'hidden',
-        borderRight: '1px solid rgba(255,255,255,0.1)',
+        borderRight: '1px solid var(--sidebar-divider)',
         height: 'var(--full-viewport, 100vh)',
         position: 'sticky',
         top: 0,
@@ -236,7 +236,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
             </button>
           ))}
         </nav>
-        <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', width: '100%', padding: '12px 0' }}>
+        <div style={{ borderTop: '1px solid var(--sidebar-divider)', width: '100%', padding: '12px 0' }}>
           <button role="button" aria-label="Logout"
             onClick={onLogout}
             title="Logout"
@@ -271,7 +271,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
       background: 'var(--sidebar-surface)',
       display: 'flex',
       flexDirection: 'column',
-      borderRight: '1px solid rgba(255,255,255,0.1)',
+      borderRight: '1px solid var(--sidebar-divider)',
       height: 'var(--full-viewport, 100vh)',
       position: 'sticky',
       top: 0,
@@ -279,7 +279,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
     }}>
 
       {/* Header */}
-      <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+      <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--sidebar-divider)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--sidebar-ink)', letterSpacing: '-0.5px' }}>
@@ -292,8 +292,8 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
           <button role="button" aria-label="Collapse sidebar"
             onClick={onToggle}
             style={{
-              background: 'rgba(90, 107, 194, 0.2)',
-              border: 'none',
+              background: 'var(--sidebar-hover)',
+              border: '1px solid var(--sidebar-divider)',
               borderRadius: 'var(--radius-sm)',
               color: 'var(--sidebar-accent)',
               cursor: 'pointer',
@@ -308,7 +308,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
       </div>
 
       {/* User Info */}
-      <div style={{ padding: '12px 20px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+      <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--sidebar-divider)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <div style={{
             width: '32px',
@@ -336,7 +336,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
 
       {/* Breadcrumb Navigation */}
       {sectionRoot && (
-        <div style={{ padding: '8px 20px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+        <div style={{ padding: '8px 20px', borderBottom: '1px solid var(--sidebar-divider)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.75rem', color: 'var(--sidebar-muted)' }}>
             {/* Root click goes to the section's first CHILD — the raw
                 section id (e.g. 'collab') is not a renderable view. */}
@@ -365,7 +365,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
       </nav>
 
       {/* Footer */}
-      <div style={{ padding: '12px 20px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+      <div style={{ padding: '12px 20px', borderTop: '1px solid var(--sidebar-divider)' }}>
         <div style={{ fontSize: '0.65rem', color: 'var(--sidebar-muted)', textAlign: 'center' }}>
           {/* UX audit #15: version came from a hardcoded literal here; now the
               single frontend source of truth (package.json) so it can't drift

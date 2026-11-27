@@ -1,10 +1,9 @@
 /* ── Theme (dark mode / font size / compact) ─────────────────────────────────
  *
- * The standard (light) mode is the S-A-I-L purple-and-white brand (white
- * page, brand-purple accents and sidebar — the palette in the marketing
- * index.html at the repository root), built from light-themed inline
- * styles. The dark theme (html[data-theme='dark']) swaps the design tokens
- * for a dark token set below; there is no rendered-app inversion.
+ * The standard (light) mode uses the S-A-I-L open-water palette: light
+ * pages, teal actions, ocean accents, and a navy sidebar, built from
+ * light-themed inline styles. The dark theme (html[data-theme='dark']) swaps
+ * the design tokens for a dark token set below; there is no rendered-app inversion.
  *
  * The attributes are set on <html> by main.tsx at startup (from the saved
  * preferences in lib/preferences.ts) and kept in sync by Settings.tsx
@@ -56,7 +55,7 @@ html[data-compact='true'] {
   --brand-700: #0b4f6c;
   --brand-900: #0a2540;
 
-  /* Ink — the near-black heading text (purple-tinted, pre-existing value) */
+  /* Ink — near-black heading text with an open-water navy tint */
   --ink: #0f1b2d;
 
   /* Neutral ramp (light → dark) */
@@ -191,6 +190,11 @@ html[data-compact='true'] {
     --shadow-raised: 0 8px 32px rgba(0,0,0,0.60);
     --shadow-modal: 0 4px 20px rgba(0,0,0,0.70);
     --gradient-brand-tint: linear-gradient(135deg, #4fc3d11a, #8fdbe41a);
+    --action-primary-hover: #8fdbe4;
+    --action-primary-active: #b5e9ee;
+    --on-primary: #08252b;
+    --on-danger: #2e1517;
+    --overlay-scrim: rgba(0, 0, 0, 0.64);
     color-scheme: dark;
   }
   html[data-theme='dark'] input::placeholder,
@@ -246,6 +250,7 @@ html[data-theme='dark'][data-compact='true'] body {
   padding: var(--space-4);
   min-width: 0;
 }
+/* Workspace button defaults have zero specificity; explicit contracts win. */
 .crm-actions, .crm-list-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 12px 0 20px; }
 .crm-list-controls > label { flex: 1 1 140px; }
 .crm-workspace input, .crm-workspace select, .crm-workspace textarea,
@@ -254,7 +259,7 @@ html[data-theme='dark'][data-compact='true'] body {
   padding: 8px 10px; border: 1px solid var(--divider); border-radius: var(--radius);
   background: var(--neutral-0); color: var(--ink); font: inherit;
 }
-.crm-actions button, .crm-workspace button:not([role=tab]):not([role=menuitem]) { border-radius: var(--radius); }
+:where(.crm-actions button), :where(.crm-workspace button:not([role=tab]):not([role=menuitem])) { border-radius: var(--radius); }
 /* Account Overview navigation: each action group spans the available width. */
 nav.crm-actions[aria-label='Primary customer actions'],
 nav.crm-actions[aria-label='More customer information'] {
@@ -264,8 +269,8 @@ nav.crm-actions[aria-label='More customer information'] {
   gap: 8px;
   margin: 0;
 }
-nav.crm-actions[aria-label='Primary customer actions'] > button,
-nav.crm-actions[aria-label='More customer information'] > button {
+:where(nav.crm-actions[aria-label='Primary customer actions'] > button),
+:where(nav.crm-actions[aria-label='More customer information'] > button) {
   min-width: 0;
   padding: 8px 12px;
   background: var(--neutral-0);
@@ -274,7 +279,7 @@ nav.crm-actions[aria-label='More customer information'] > button {
   font: inherit;
   cursor: pointer;
 }
-.crm-workspace :focus-visible, .crm-board :focus-visible {
+:where(.crm-workspace :focus-visible), :where(.crm-board :focus-visible) {
   outline: 2px solid var(--brand-500); outline-offset: 3px;
 }
 .crm-account-search { margin: 0 0 16px; padding: 8px 0; min-width: 0; }
@@ -290,11 +295,10 @@ nav.crm-actions[aria-label='More customer information'] > button {
   .crm-workspace h1, .crm-workspace h2 { overflow-wrap: anywhere; }
   .crm-workspace [role=region] table { min-width: 560px; }
 }
-.crm-workspace button:not([role=tab]):not([role=menuitem]) {
+:where(.crm-workspace button:not([role=tab]):not([role=menuitem])) {
   padding: 8px 12px; background: var(--neutral-0); color: var(--brand-700);
   border: 1px solid var(--divider); font: inherit; cursor: pointer;
 }
-.crm-workspace button:disabled { cursor: not-allowed; opacity: .6; }
 .crm-deal-detail > p { margin: 8px 0; line-height: 1.5; }
 .crm-deal-detail > h2, .crm-deal-detail > h3 { margin: 8px 0 12px; }
 .crm-deal-detail fieldset { display: grid; gap: 12px; margin: 16px 0; min-width: 0; }
@@ -343,37 +347,37 @@ nav.crm-actions[aria-label='More customer information'] > button {
 [data-ui='account-overview'] {
   --action-height: 40px;
 }
-[data-ui='account-overview'] nav.crm-actions > button {
+:where([data-ui='account-overview'] nav.crm-actions > button) {
   min-height: var(--action-height);
   font-size: .875rem;
   font-weight: 600;
   line-height: 1.4;
   transition: background-color 120ms ease, border-color 120ms ease;
 }
-[data-ui='account-overview'] nav.crm-actions > button:hover:not(:disabled) {
+:where([data-ui='account-overview'] nav.crm-actions > button:hover:not(:disabled)) {
   background: var(--brand-50);
   border-color: var(--brand-300);
 }
-[data-ui='account-overview'] nav.crm-actions > button:active:not(:disabled) {
+:where([data-ui='account-overview'] nav.crm-actions > button:active:not(:disabled)) {
   background: var(--brand-100);
 }
-[data-ui='account-overview'] button:focus-visible {
+:where([data-ui='account-overview'] button:focus-visible) {
   outline: 2px solid var(--brand-500);
   outline-offset: 3px;
 }
-[data-ui='account-overview'] button:disabled {
+:where([data-ui='account-overview'] button:disabled) {
   cursor: not-allowed;
 }
 @media (pointer: coarse) {
-  [data-ui='account-overview'] nav.crm-actions > button { min-height: 44px; }
+  :where([data-ui='account-overview'] nav.crm-actions > button) { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-ui='account-overview'] nav.crm-actions > button { transition: none; }
+  :where([data-ui='account-overview'] nav.crm-actions > button) { transition: none; }
 }
 
 /* Shared secondary action contract for CRM groups and health drill-downs. */
-.crm-actions > button,
-[data-ui='account-overview'] section > button {
+:where(.crm-actions > button),
+:where([data-ui='account-overview'] section > button) {
   min-height: 40px;
   padding: 8px 12px;
   border: 1px solid var(--divider);
@@ -385,18 +389,20 @@ nav.crm-actions[aria-label='More customer information'] > button {
   font-weight: 600;
   cursor: pointer;
 }
-.crm-actions > button:hover:not(:disabled),
-[data-ui='account-overview'] section > button:hover:not(:disabled) {
+:where(.crm-actions > button:hover:not(:disabled)),
+:where([data-ui='account-overview'] section > button:hover:not(:disabled)) {
   background: var(--brand-50);
   border-color: var(--brand-300);
 }
-.crm-actions > button:focus-visible {
+:where(.crm-actions > button:focus-visible) {
   outline: 2px solid var(--brand-500);
   outline-offset: 3px;
 }
 @media (pointer: coarse) {
-  .crm-actions > button, [data-ui='account-overview'] section > button { min-height: 44px; }
+  :where(.crm-actions > button), :where([data-ui='account-overview'] section > button) { min-height: 44px; }
 }
+
+:where(.crm-workspace button:disabled:not([data-ui='action-button'])) { cursor: not-allowed; opacity: .6; }
 
 button[data-ui='action-button'] {
   min-height: 40px; padding: 8px 16px; border: 1px solid transparent;
@@ -419,12 +425,13 @@ button[data-ui='summary-action']:hover { box-shadow: inset 0 0 0 1px var(--brand
 
 /* Sidebar has its own semantic palette for light and dark. */
 :root {
-  --sidebar-surface: #f1f6f8;
-  --sidebar-ink: #1b2a3a;
-  --sidebar-muted: #4f5f70;
-  --sidebar-accent: #0b4f6c;
-  --sidebar-selected: #d9eef1;
-  --sidebar-divider: #d3e0e6;
+  --sidebar-surface: #0a2540;
+  --sidebar-ink: #ffffff;
+  --sidebar-muted: #c8d9e5;
+  --sidebar-accent: #ffffff;
+  --sidebar-selected: #123e58;
+  --sidebar-hover: #10354e;
+  --sidebar-divider: #28465f;
 }
 html[data-theme='dark'], html[data-theme-preview='dark'] {
   --sidebar-surface: #191b26;
@@ -493,3 +500,42 @@ button[data-ui='action-button'][data-variant='secondary'][data-tone='danger'] { 
 @media (max-width: 600px) { [data-ui='sticky-user-cell'], [data-ui='sticky-actions-cell'] { position: static !important; box-shadow: none; } }
 /* Compact buttons don't reserve an empty icon slot; the spinner appears only while busy. */
 button[data-ui='action-button'][data-density='compact'] [data-ui='action-icon']:empty { display: none; }
+
+/* Design-system tokens (W1) */
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --surface-page: var(--neutral-50);
+  --surface-card: var(--neutral-0);
+  --surface-subtle: var(--neutral-100);
+  --text-primary: var(--ink);
+  --text-secondary: var(--neutral-600);
+  --text-muted: var(--neutral-500);
+  --border-subtle: var(--divider);
+  --border-control: var(--neutral-500);
+  --action-primary: var(--brand-500);
+  --action-primary-hover: var(--brand-700);
+  --action-primary-active: var(--brand-900);
+  --on-primary: #ffffff;
+  --action-danger: var(--status-negative);
+  --on-danger: #ffffff;
+  --focus-ring: var(--brand-500);
+  --overlay-scrim: rgba(10, 37, 64, 0.48);
+  --z-shell: 100;
+  --z-drawer: 200;
+  --z-popover: 400;
+  --z-modal: 1000;
+  --z-confirm: 1100;
+  --text-12: 12px;
+  --lh-12: 18px;
+  --text-14: 14px;
+  --lh-14: 20px;
+  --text-16: 16px;
+  --lh-16: 24px;
+  --text-20: 20px;
+  --lh-20: 28px;
+  --text-24: 24px;
+  --lh-24: 32px;
+  --text-32: 32px;
+  --lh-32: 40px;
+}
