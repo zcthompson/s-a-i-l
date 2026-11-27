@@ -118,7 +118,7 @@ export function ContactsPanel({ customerId, userRole, createRequest = 0, allowCr
       .map((c) => c.display_name);
 
   const gapFor = (needle: string): string | null =>
-    coverage?.gaps.find((g) => g.toLowerCase().includes(needle)) ?? null;
+    coverage?.gaps?.find((g) => g.toLowerCase().includes(needle)) ?? null;
 
   const roleLine = (recorded: boolean | undefined, role: string, needle: string): string => {
     if (recorded) {
@@ -274,9 +274,9 @@ export function ContactsPanel({ customerId, userRole, createRequest = 0, allowCr
               <span style={{ color: 'var(--neutral-500)' }}> (archived: {coverageBlock.archived_count})</span>
             )}
           </div>
-          {coverageBlock.gaps.find((g) => g.toLowerCase().includes('no contacts')) && (
+          {(coverageBlock.gaps ?? []).find((g) => g.toLowerCase().includes('no contacts')) && (
             <div data-testid="coverage-contacts-gap" style={{ color: 'var(--status-warning)' }}>
-              {coverageBlock.gaps.find((g) => g.toLowerCase().includes('no contacts'))}
+              {(coverageBlock.gaps ?? []).find((g) => g.toLowerCase().includes('no contacts'))}
             </div>
           )}
           <div data-testid="coverage-economic-buyer">
@@ -286,7 +286,7 @@ export function ContactsPanel({ customerId, userRole, createRequest = 0, allowCr
             Champion: {roleLine(coverageBlock.champion_recorded, 'champion', 'champion')}
           </div>
           <div data-testid="coverage-personas">
-            Personas recorded: {Object.keys(coverageBlock.personas).length} of {personas.length}
+            Personas recorded: {Object.keys(coverageBlock.personas ?? {}).length} of {personas.length}
             {' '}(unknown: {coverageBlock.persona_unknown})
           </div>
           <div data-testid="coverage-last-contacted">
