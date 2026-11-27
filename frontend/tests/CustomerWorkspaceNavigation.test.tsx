@@ -78,6 +78,8 @@ const { apiStub } = vi.hoisted(() => {
   };
   const methods: Record<string, (...args: any[]) => Promise<any>> = {
     aggregateStats: () => Promise.resolve(statsShape),
+    impactMatrix: () => Promise.resolve({ points: [], quadrants: {} }),
+    deptComparison: () => Promise.resolve({ departments: [] }),
     getCustomersStats: () => Promise.resolve(null),
     listCustomers: () => Promise.resolve([customer]),
     getCustomer: () => Promise.resolve({ ...customer, use_case_count: 1 }),
@@ -512,3 +514,20 @@ describe('responsive master-detail (UX-35)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+it('embedded customer analytics and business impact preserve the workspace h1/title', async () => {
+  await selectCustomer();
+  const heading = screen.getByRole('heading', { level: 1 }).textContent;
+  const title = document.title;
+  fireEvent.click(tab('Value'));
+  fireEvent.click(tab('Analytics'));
+  await screen.findByText('No department data available', {}, { timeout: 5000 });
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(heading);
+  expect(document.title).toBe(title);
+  fireEvent.click(tab('Business Impact'));
+  await screen.findByText('No scored use cases with impact data to display.', {}, { timeout: 5000 });
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(heading);
+  expect(document.title).toBe(title);
+}, 15000);

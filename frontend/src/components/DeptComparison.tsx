@@ -1,3 +1,5 @@
+import { PageHeader } from './kit';
+import { ActionButton } from './ActionButton';
 import { useEffect, useState } from 'react';
 import {
   BarChart,
@@ -68,6 +70,8 @@ interface DeptComparisonData {
 }
 
 interface DeptComparisonProps {
+  embedded?: boolean;
+  inWorkspace?: boolean;
   customerId?: number | null;
   onBack?: () => void;
   /**
@@ -79,7 +83,15 @@ interface DeptComparisonProps {
   section?: 'all' | 'comparison' | 'summary' | 'breakdown';
 }
 
-export function DeptComparison({ customerId, onBack, section = 'all' }: DeptComparisonProps = {}) {
+export function DeptComparison({ embedded, inWorkspace = embedded ?? false, onBack, ...props }: DeptComparisonProps = {}) {
+  return <>
+    {!inWorkspace && <PageHeader title="Department Comparison" pageTitle="Department Comparison · S-A-I-L"
+      actions={onBack && <ActionButton variant="quiet" onClick={onBack} aria-label="Back to analytics">← Back to Dashboard</ActionButton>} />}
+    <DeptComparisonContent {...props} inWorkspace={inWorkspace} />
+  </>;
+}
+
+function DeptComparisonContent({ customerId, section = 'all' }: DeptComparisonProps = {}) {
   const [data, setData] = useState<DeptComparisonData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -275,11 +287,6 @@ export function DeptComparison({ customerId, onBack, section = 'all' }: DeptComp
     <div style={{ marginBottom: '2rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
         <h2 style={{ margin: 0, color: 'var(--neutral-700)' }}>Department Comparison</h2>
-        {onBack && (
-          <button role="button" aria-label="Back to analytics" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}>
-            ← Back to Dashboard
-          </button>
-        )}
       </div>
 
       {comparisonChart}

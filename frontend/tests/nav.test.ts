@@ -72,7 +72,7 @@ describe('nav model', () => {
   it('flags selection-required views', () => {
     expect(isSelectionRequiredView('detail')).toBe(true);
     expect(isSelectionRequiredView('scoring-dashboard')).toBe(true);
-    expect(isSelectionRequiredView('scoring-history')).toBe(true);
+    expect(isSelectionRequiredView('scoring-history')).toBe(false);
     expect(isSelectionRequiredView('scoring-drilldown')).toBe(true);
     // collab-comments auto-selects its own use case — NOT selection-
     // required (redirecting it would skip its honest empty state).
@@ -98,7 +98,7 @@ describe('nav model', () => {
     const topIds = NAV_ITEMS.map(i => i.id);
     expect(topIds).not.toContain('export');
     expect(topIds).not.toContain('collab');
-    expect(topIds.indexOf('global-intelligence')).toBe(topIds.indexOf('customers') + 1);
+    expect(topIds.indexOf('global-intelligence')).toBe(topIds.indexOf('portfolio-analytics') + 1);
     expect(topIds.indexOf('settings')).toBe(topIds.indexOf('global-intelligence') + 1);
     const gi = findNavItem('global-intelligence')!;
     expect(gi.children!.map(c => c.id)).toEqual(['gi-import', 'gi-collab', 'export']);
@@ -123,4 +123,18 @@ describe('nav model', () => {
     };
     walk(NAV_ITEMS);
   });
+});
+
+it('exposes the four owner-approved portfolio views after Customers', () => {
+  const ids = NAV_ITEMS.map(item => item.id);
+  expect(ids.indexOf('portfolio-analytics')).toBe(ids.indexOf('customers') + 1);
+  expect(findNavItem('portfolio-analytics')?.children?.map(({ id, label }) => [id, label])).toEqual([
+    ['analytics-matrix', 'Impact Matrix'], ['analytics-dept', 'Department Comparison'],
+    ['analytics-correlation', 'Readiness Insights'], ['business-impact', 'Business Impact'],
+  ]);
+  expect(getViewLabel('portfolio-analytics')).toBe('Portfolio Analytics');
+  expect(normalizeView('portfolio-analytics')).toBe('analytics-matrix');
+  expect(normalizeView('analytics-trends')).toBe('analytics-trends');
+  expect(getViewLabel('analytics-trends')).toBe('Trends');
+  expect(findNavItem('analytics-trends')).toBeNull();
 });

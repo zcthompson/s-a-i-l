@@ -1,3 +1,4 @@
+import { PageHeader } from './kit';
 import { ActionButton } from './ActionButton';
 import { SectionIcon } from './SectionIcon';
 import { useEffect, useState } from 'react';
@@ -28,6 +29,8 @@ const PREDICTION_HORIZONS = [
 ];
 
 interface AnalyticsDashboardProps {
+  embedded?: boolean;
+  inWorkspace?: boolean;
   onBack?: () => void;
   selectedCustomerId?: number | null;
   selectedCustomerName?: string;
@@ -41,7 +44,15 @@ interface AnalyticsDashboardProps {
   section?: 'all' | 'trends' | 'correlation' | 'predictions';
 }
 
-export function AnalyticsDashboard({ onBack, selectedCustomerId, section = 'all' }: AnalyticsDashboardProps) {
+export function AnalyticsDashboard({ embedded, inWorkspace = embedded ?? false, onBack, ...props }: AnalyticsDashboardProps = {}) {
+  return <>
+    {!inWorkspace && <PageHeader title="Readiness Insights" pageTitle="Readiness Insights · S-A-I-L"
+      actions={onBack && <ActionButton variant="quiet" onClick={onBack} aria-label="Back to analytics">← Back to Dashboard</ActionButton>} />}
+    <AnalyticsDashboardContent {...props} inWorkspace={inWorkspace} />
+  </>;
+}
+
+function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, section = 'all' }: AnalyticsDashboardProps) {
   const [deptTrends, setDeptTrends] = useState<DepartmentTrend[]>([]);
   const [readinessUseCases, setReadinessUseCases] = useState<any[]>([]);
   const [predictableUCs, setPredictableUCs] = useState<any[]>([]);
@@ -72,7 +83,7 @@ export function AnalyticsDashboard({ onBack, selectedCustomerId, section = 'all'
   // Embedded mode: rendered inside a customer's Analytics tab — the parent
   // already shows the customer header, so the inner selector/back/header are
   // hidden and data is strictly scoped to that customer.
-  const embedded = selectedCustomerId != null;
+  const embedded = inWorkspace || selectedCustomerId != null;
 
   useEffect(() => {
     if (embedded) return;
@@ -714,10 +725,6 @@ export function AnalyticsDashboard({ onBack, selectedCustomerId, section = 'all'
       {/* Header (global view only; the in-customer tab is scoped by its parent) */}
       {!embedded && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-          <div>
-            <h1 style={{ margin: '0 0 4px 0', fontSize: '1.8rem', color: 'var(--ink)' }}><SectionIcon name="📊" /> Analytics Dashboard</h1>
-            <p style={{ margin: 0, color: 'var(--neutral-500)', fontSize: '0.95rem' }}>Department trends, readiness insights, and trend predictions</p>
-          </div>
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
             <select aria-label="Analytics Dashboard selection"
               style={{ padding: '8px 12px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: '0.9rem', background: 'var(--neutral-0)', color: 'var(--ink)', maxWidth: '100%' }}
@@ -729,13 +736,6 @@ export function AnalyticsDashboard({ onBack, selectedCustomerId, section = 'all'
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
-            {onBack && (
-              <ActionButton variant="quiet" role="button" aria-label="Back to analytics"
-                onClick={onBack}
-              >
-                ← Back
-              </ActionButton>
-            )}
           </div>
         </div>
       )}

@@ -33,8 +33,6 @@ const IntegrationSettings = lazy(() => import('../components/IntegrationSettings
 const PDFReport = lazy(() => import('../components/PDFReport'));
 const ExportPage = lazy(() => import('./ExportPage'));
 const IntelligenceImport = lazy(() => import('./IntelligenceImport'));
-const TemplatesPage = lazy(() => import('./TemplatesPage'));
-const BulkScore = lazy(() => import('../components/BulkScore'));
 const AdminPage = lazy(() => import('./AdminPage'));
 const CustomerDashboard = lazy(() => import('./CustomerDashboard'));
 const Settings = lazy(() => import('./Settings'));
@@ -770,10 +768,6 @@ export function Home() {
       const restored = scoredData?.use_case === selectedUseCase ? scoredData : storedScoring(selectedUseCase);
       return <ScoringDashboard key={selectedUseCase.id} scoredData={restored || { use_case: selectedUseCase, scores: { dimension_scores: [], overall_score: 0, reasoning: '', scored_at: '', recommendations: [] } }} onBack={() => setView('detail')} />;
     }
-    if (view === 'scoring-history') {
-      if (!selectedUseCase) return withHeader(<div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Please select a use case from the list to view score history.</div>);
-      return <ScoreDrillDown useCaseId={selectedUseCase.id} onBack={() => setView('detail')} showHistoryOnly={true} />;
-    }
     if (view === 'scoring-drilldown' && selectedUseCase) return <ScoreDrillDown useCaseId={selectedUseCase.id} onBack={() => setView('detail')} />;
     if (view === 'analytics-matrix') return <ImpactMatrix onBack={() => setView('dashboard')} />;
     if (view === 'analytics-dept') return <DeptComparison onBack={() => setView('dashboard')} />;
@@ -783,9 +777,6 @@ export function Home() {
     if (view === 'gi-import') return <IntelligenceImport onOpenCustomer={(name: string) => { setSelectedCustomerName(name); setView('customers'); }} />;
     if (view === 'export') return <ExportPage />;
     if (view === 'export-pdf') return <PDFReport onBack={() => setView('export')} />;
-    if (view === 'export-excel') return <ExportPage initialFormat="excel" />;
-    if (view === 'assessment-bulk') return <BulkScore onBack={() => setView('assessment-list')} />;
-    if (view === 'assessment-templates') return <TemplatesPage onBack={() => setView('assessment-list')} />;
     // Fallback: redirect parent section routes to their first child
     if (view === 'assessment') return <AssessmentList onSelect={handleSelect} onScore={(uc: UseCase) => handleScore(uc.id, uc.title)} onEdit={(uc: UseCase) => { setSelectedUseCase(uc); setEditMode(true); setCustomerReturn(null); setView('assessment-create'); }} />;
     if (view === 'settings') return <Settings onBack={() => setView('dashboard')} />;

@@ -123,6 +123,7 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
           of the customer section (moved here from the customer analytics tab) */}
       {(customer ? customer.id : selectedCustomerId) != null && (
         <ImpactMatrix
+          embedded
           key={`impact-matrix-biz-${customer ? customer.id : selectedCustomerId}`}
           customerId={customer ? customer.id : selectedCustomerId}
           section="all"
@@ -251,6 +252,7 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
       {/* Readiness Insights (customer-scoped only) */}
       {customer && (
         <AnalyticsDashboard
+          embedded
           key={`biz-correlation-${customer.id}`}
           selectedCustomerId={customer.id}
           selectedCustomerName={customer.name}

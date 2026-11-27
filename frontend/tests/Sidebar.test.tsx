@@ -227,3 +227,17 @@ describe('Sidebar navigation behavior', () => {
     expect(onNavigate).toHaveBeenCalledWith('collab-comments');
   });
 });
+
+it('renders Portfolio Analytics buttons and activates a selected child', () => {
+  const onNavigate = vi.fn();
+  const { rerender } = render(<Sidebar {...baseProps} onNavigate={onNavigate} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Portfolio Analytics' }));
+  expect(onNavigate).toHaveBeenLastCalledWith('analytics-matrix');
+  for (const name of ['Impact Matrix', 'Department Comparison', 'Readiness Insights', 'Business Impact']) {
+    expect(screen.getByRole('button', { name }).tagName).toBe('BUTTON');
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Readiness Insights' }));
+  expect(onNavigate).toHaveBeenLastCalledWith('analytics-correlation');
+  rerender(<Sidebar {...baseProps} onNavigate={onNavigate} activeView="analytics-correlation" />);
+  expect(screen.getByRole('button', { name: 'Readiness Insights' }).getAttribute('aria-current')).toBe('page');
+});

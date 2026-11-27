@@ -1592,6 +1592,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                 </h2>
                 {/* 1. Analytics Dashboard (department trend analysis) */}
                 <AnalyticsDashboard
+                  embedded
                   key={`analytics-dash-${selectedCustomer.id}`}
                   selectedCustomerId={selectedCustomer.id}
                   selectedCustomerName={selectedCustomer.name}
@@ -1599,24 +1600,28 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                 />
                 {/* 2. Department Summary */}
                 <DeptComparison
+                  embedded
                   key={`dept-summary-${selectedCustomer.id}`}
                   customerId={selectedCustomer.id}
                   section="summary"
                 />
                 {/* 3. Department Comparison */}
                 <DeptComparison
+                  embedded
                   key={`dept-comparison-${selectedCustomer.id}`}
                   customerId={selectedCustomer.id}
                   section="comparison"
                 />
                 {/* 4. Departmental Breakdown (use-case volume + avg readiness per department) */}
                 <DeptComparison
+                  embedded
                   key={`dept-breakdown-${selectedCustomer.id}`}
                   customerId={selectedCustomer.id}
                   section="breakdown"
                 />
                 {/* 5. Trend Predictions (AI model, 45/135/270-day horizons) */}
                 <AnalyticsDashboard
+                  embedded
                   key={`predictions-${selectedCustomer.id}`}
                   selectedCustomerId={selectedCustomer.id}
                   section="predictions"

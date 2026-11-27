@@ -26,6 +26,12 @@ export const NAV_ITEMS: NavItem[] = [
     { id: 'customers', label: 'My Customers', icon: '📋' },
     { id: 'customer-create', label: 'New Customer', icon: '➕' },
   ]},
+  { id: 'portfolio-analytics', label: 'Portfolio Analytics', icon: '🔭', children: [
+    { id: 'analytics-matrix', label: 'Impact Matrix', icon: '🔲' },
+    { id: 'analytics-dept', label: 'Department Comparison', icon: '⚖️' },
+    { id: 'analytics-correlation', label: 'Readiness Insights', icon: '💡' },
+    { id: 'business-impact', label: 'Business Impact', icon: '💹' },
+  ]},
   { id: 'global-intelligence', label: 'Global Intelligence', icon: '🧭', children: [
     { id: 'gi-import', label: 'Intelligence Import', icon: '📥' },
     { id: 'gi-collab', label: 'Collaboration', icon: '💬', children: [
@@ -52,13 +58,18 @@ export const NAV_ITEMS: NavItem[] = [
 export const SELECTION_REQUIRED_VIEWS: ReadonlySet<string> = new Set([
   'detail',
   'scoring-dashboard',
-  'scoring-history',
   'scoring-drilldown',
 ]);
 
 // Section roots that Home does not render directly: navigating to them
 // lands on the section's first child.
 const SECTION_FALLBACKS: Record<string, string> = {
+  'portfolio-analytics': 'analytics-matrix',
+  // Removed UX-20 duplicates; ?uc= still applies to the detail target.
+  'export-excel': 'export',
+  'assessment-bulk': 'assessment-list',
+  'assessment-templates': 'assessment-list',
+  'scoring-history': 'detail',
   'global-intelligence': 'gi-import',
   'gi-collab': 'collab-comments',
   // Legacy section id from the pre-Global-Intelligence nav (old deep links).
@@ -170,6 +181,7 @@ const VIEW_LABELS: Record<string, string> = {
   'scoring-dashboard': 'Scoring Results',
   'scoring-history': 'Score History',
   'scoring-drilldown': 'Score Drill-Down',
+  'portfolio-analytics': 'Portfolio Analytics',
   'analytics-matrix': 'Impact Matrix',
   'analytics-dept': 'Department Comparison',
   'analytics-correlation': 'Readiness Insights',
