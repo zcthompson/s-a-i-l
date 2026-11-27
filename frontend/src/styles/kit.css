@@ -1,0 +1,96 @@
+/*
+ * W1 component kit (components/kit.tsx) — only the rules that cannot be
+ * inlined. Every selector is scoped to a reviewed `sail-kit-*` hook class
+ * (see scripts/ci/check_frontend_classes.py). Tokens only; no raw colors.
+ */
+
+/* Focus: visible 2px ring on kit controls. */
+.sail-kit-card:focus-visible,
+.sail-kit-dialog:focus-visible,
+.sail-kit-dialog button:focus-visible,
+.sail-kit-banner button:focus-visible,
+.sail-kit-field :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* Interactive card hover (inline border reads this custom property). */
+button.sail-kit-card:hover {
+  --kit-card-border: var(--brand-300);
+}
+
+/* Icon-only close/dismiss controls. */
+.sail-kit-dialog button[data-ui='kit-close']:hover,
+.sail-kit-banner button[data-ui='kit-dismiss']:hover {
+  background: var(--surface-subtle);
+}
+
+/* Skeleton pulse. */
+@keyframes sail-kit-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* Toast entry. */
+@keyframes sail-kit-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sail-kit-toast {
+  animation: sail-kit-toast-in 160ms ease-out;
+}
+
+/* ≤600px: dialog gutter, header title step, actions on their own row. */
+@media (max-width: 600px) {
+  .sail-kit-dialog {
+    --kit-dialog-pad: var(--space-4);
+  }
+
+  .sail-kit-pageheader h1 {
+    font-size: var(--text-24) !important;
+    line-height: var(--lh-24) !important;
+  }
+
+  .sail-kit-pageheader > [data-ui='kit-pageheader-actions'] {
+    flex: 1 1 100%;
+  }
+}
+
+/* Coarse pointers: 44px minimum targets for icon-only kit controls. */
+@media (pointer: coarse) {
+  .sail-kit-dialog button[data-ui='kit-close'],
+  .sail-kit-banner button[data-ui='kit-dismiss'] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Reduced motion: static skeleton, no toast slide. */
+@media (prefers-reduced-motion: reduce) {
+  .sail-kit-skeleton,
+  .sail-kit-toast {
+    animation: none !important;
+  }
+}
+
+/* Forced colors: keep kit boundaries visible when backgrounds are dropped. */
+@media (forced-colors: active) {
+  .sail-kit-card,
+  .sail-kit-dialog,
+  .sail-kit-banner,
+  .sail-kit-skeleton {
+    border: 1px solid CanvasText;
+  }
+
+  .sail-kit-dialog button[data-ui='kit-close'],
+  .sail-kit-banner button[data-ui='kit-dismiss'] {
+    border: 1px solid ButtonText;
+  }
+
+  .sail-kit-card:focus-visible,
+  .sail-kit-dialog button:focus-visible,
+  .sail-kit-banner button:focus-visible {
+    outline-color: Highlight;
+  }
+}

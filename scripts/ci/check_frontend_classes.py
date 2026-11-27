@@ -16,6 +16,9 @@ ALLOWED_CLASSES = frozenset({
     "crm-workspace", "crm-surface", "crm-actions", "crm-disclosure",
     "crm-account-search", "crm-list-controls", "crm-board", "crm-board-column",
     "crm-deal-detail",
+    "sail-kit-field", "sail-kit-card", "sail-kit-dialog", "sail-kit-confirm",
+    "sail-kit-banner", "sail-kit-toast", "sail-kit-skeleton",
+    "sail-kit-pageheader",
 })
 ASSIGNMENT = re.compile(r"\bclassName\s*=\s*")
 LITERAL = re.compile(r'''(["'])(.*?)\1''', re.DOTALL)

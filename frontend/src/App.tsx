@@ -8,6 +8,7 @@ import { getAuthToken } from './lib/api';
 import { fetchCurrentUser } from './lib/auth';
 import './styles/mobile.css';
 import './styles/theme.css';
+import './styles/kit.css';
 
 // Minimum gap between /auth/me/ refreshes triggered by window focus.
 const USER_REFRESH_MIN_INTERVAL_MS = 30_000;
