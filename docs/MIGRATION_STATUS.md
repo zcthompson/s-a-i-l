@@ -1,6 +1,6 @@
 # Migration status — restart point
 
-Restart point tag: `w0-complete-2026-11-26` (local, tip `85275b8`). Read
+Restart point tag: `w1-complete-2026-11-26` (local). Read
 `AGENTS.md` first. Private working notes live in the ignored
 `.private-migration/HANDOFF.md`.
 
@@ -9,13 +9,14 @@ redesign planning complete — see `docs/UX_PLAN.md` (three independent
 review passes: Claude medium cross-layer, Codex medium design audit,
 orchestrator live browser walkthrough; 10 P0, 50 P1, P2 batch; five
 implementation waves; owner decisions listed at the end). **W0 (all 10 P0
-fixes) COMPLETE 2026-11-26** — commits `f04e579` + `85275b8`, validated
-(ruff clean, backend 2707 passed / 2 skipped, frontend 856 passed +
-lint/typecheck/build, live-browser acceptance of every fix; details in
-`docs/UX_PLAN.md` §6). Owner rulings so far: brand name = mission name
-(commit `d3ad736`), navy sidebar (W2). Remaining owner decisions:
-items 3–6 of `docs/UX_PLAN.md` §8 (icon set, orphaned views, API-only
-features, next wave — W1 recommended).
+fixes) and W1 (design-system foundation) COMPLETE 2026-11-26** — W1 adds
+the semantic token layer, the navy sidebar, the `:where()` workspace
+cascade fix, the ratchet design-token CI gate, and the component kit
+(Field/Card/Dialog/ConfirmDialog/Banner/Toast/Skeleton/PageHeader, 12 new
+tests). Owner rulings so far: brand name = mission name (commit `d3ad736`),
+navy sidebar (W1), emoji icons kept for now (deferred to W4). Remaining
+owner decisions: `docs/UX_PLAN.md` §8 items 4–6 (orphaned views, API-only
+features, next wave — W2 recommended).
 
 ## Done (v0.0.1)
 - Guardrails: CI (hygiene, commit-message attribution check, gitleaks,
@@ -57,6 +58,23 @@ features, next wave — W1 recommended).
 - live-browser acceptance of all ten P0 fixes on 127.0.0.1:8097 with a
   re-seeded demo DB (33 users, 32 ownership junctions); screenshots
   `.hermes/ux-review-2026-11-26/shots/30–33`
+
+## Validation at W1 restart point (2026-11-26, post-W1)
+- W1 touched no backend files; the backend suite result stands from the
+  W0 point (2707 passed / 2 skipped) plus `ruff check backend tests`
+  re-run clean.
+- frontend `test` — 868 passed (856 + 12 kit tests); `lint`, `typecheck`,
+  `build` — pass (isolated run, no concurrent load).
+- `scripts/ci/check_frontend_classes.py` + `check_design_tokens.py` —
+  pass; orchestrator's own ratchet demo: scratch raw-color/off-scale file
+  → `NEW debt` FAIL (exit 1), removed → PASS.
+- live (127.0.0.1:8097, fresh dist): navy sidebar computed
+  `rgb(10,37,64)` with white nav ink and no purple residue; dark-mode
+  sidebar unchanged (`rgb(25,27,38)`); injected-probe cascade check inside
+  `.crm-workspace` — contracted primary button computes brand-500 fill +
+  white text while a plain button keeps the neutral default (the
+  `:where()` fix works in both directions). Screenshots
+  `.hermes/ux-review-2026-11-26/shots/34–36`.
 
 ## Review evidence (name review, restart session)
 - Name-list cross-reference: a fresh extraction from the archived data CSVs

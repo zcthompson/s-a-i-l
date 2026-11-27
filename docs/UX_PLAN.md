@@ -304,16 +304,34 @@ test + a live-browser pass on the touched surfaces):
   Field, Card, Tabs, Dialog/Confirm, Banner, Toast, Skeleton, EmptyState,
   PageHeader), `:where()` fix for the workspace cascade, lint bans on raw
   `fontSize`/literal colors. No layout changes yet.
-- **W2 — Shell, navigation, IA.** Icon set replacing emoji (including
-  document.title), PageHeader + `document.title`, sidebar (navy decision +
-  real buttons + persisted expansion), workspace regrouping (UX-21),
-  glossary renames (UX-22), orphan-view decision (UX-20), deep links by id
-  (UX-27), history fixes (UX-28), responsive master-detail (UX-35).
+  **COMPLETE 2026-11-26** (two parallel workers; navy sidebar and PageHeader
+  landed here, so W2's remaining scope is listed in its row). Icon work
+  deferred to W4 per owner ruling. Density note: compact mode keeps
+  `zoom: 0.85` for this wave — removing it requires tokenized paddings
+  app-wide and lands with the W2/W3 migration. Delivered: semantic token
+  layer (surfaces/text/borders/actions/scrim/z-index/6-step type scale),
+  navy sidebar (light; dark keeps its existing shell), the `:where()`
+  cascade fix (shared button contracts now win inside the workspace —
+  verified live), the ratchet CI gate
+  (`scripts/ci/check_design_tokens.py` + 1059-entry baseline: new raw
+  colors / off-scale type fail, fixed debt must regenerate the baseline),
+  and the component kit (`kit.tsx` + `kit.css`: Field, Card, Dialog,
+  ConfirmDialog, Banner, toast, Skeleton/TableSkeleton, PageHeader with
+  `document.title` handling — 12 new tests; screens adopt it in W2/W3).
+- **W2 — Shell, navigation, IA.** (Navy sidebar and the PageHeader kit
+  already landed in W1; icons are deferred to W4 per owner ruling.)
+  Adopt PageHeader + `document.title` per screen, real `<button>` sidebar
+  rows with `aria-expanded`/`aria-current` + persisted expansion, workspace
+  regrouping (UX-21), glossary renames (UX-22), orphan-view decision
+  (UX-20), deep links by id (UX-27), history fixes (UX-28), responsive
+  master-detail (UX-35).
 - **W3 — States & a11y.** Loading/empty/error/success contracts applied
   screen by screen, contrast fixes, dialog keyboard lifecycle, login
   overhaul, mobile overflow table items.
 - **W4 — Architecture parity + polish.** Owner-decided surface/deprecate
-  work (UX-47…UX-50), bundle split (UX-29), P2 batch.
+  work (UX-47…UX-50), bundle split (UX-29), the icon-set replacement of
+  the emoji (deferred from W2 per owner ruling 2026-11-26), compact-mode
+  zoom removal once paddings are tokenized, P2 batch.
 
 Waves W0–W1 are prerequisites for the visual redesign; W2/W3 can interleave
 per-screen once the kit exists. Delegation per `AGENTS.md` (Claude
@@ -378,8 +396,9 @@ workstream), orchestrator reviews diffs and runs primary validation.
    spec values in `codex-design-audit.md` §8 (`--sidebar-surface: #0a2540`
    and the navy token set); the white-alpha border/hover residue and purple
    leftovers are removed with it (UX-19, Codex #19).
-3. **Icons**: adopt a specific SVG line-icon set (recommendation in W2) or
-   keep the emoji for now.
+3. **Icons** — RESOLVED 2026-11-26 (owner): keep the current emoji
+   iconography for now; revisit later (deferred to W4 polish; the emoji
+   census in §3 item 1 stays on the record for that pass).
 4. **Orphaned views (UX-20)**: add a Portfolio Analytics nav group, or
    remove the unreachable views.
 5. **API-only features (UX-47…UX-49)**: which to surface (score governance?
@@ -387,6 +406,6 @@ workstream), orchestrator reviews diffs and runs primary validation.
 6. **Wave selection**: which wave to start (recommendation: W0 — all P0,
    ~1–2 weeks of worker time).
 
-Status: **W0 complete (2026-11-26).** W1–W4 open; tip updated after the
-W0 commits. Next start = the owner's wave choice (recommendation: W1, the
-design-system foundation, now that all P0s are fixed).
+Status: **W0 + W1 complete (2026-11-26).** W2–W4 open; tip updated after
+the W1 commits. Next start = the owner's wave choice (W2 recommended) plus
+the remaining §8 rulings (orphaned views, API-only features).
