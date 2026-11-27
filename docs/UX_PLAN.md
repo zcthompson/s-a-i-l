@@ -450,8 +450,8 @@ primary validation.
 6. **Wave selection**: which wave to start (recommendation: W0 — all P0,
    ~1–2 weeks of worker time).
 
-Status: **W0 + W1 + W2 complete (2026-11-26/27); all §8 owner rulings
-resolved (2026-11-27).** W3–W4 open; tip updated after the W2 commits.
-Next start = the W2 UX-20 follow-up slice (Portfolio Analytics nav group
-+ removing the four duplicate URL-only views), then W3 (states & a11y,
-low-effort workers).
+Status: **W0 + W1 + W2 complete (2026-11-26/27), all §8 owner rulings
+resolved and applied (2026-11-27; UX-20 slice landed as `e87de5b` +
+baseline `cc50e87`).** W3–W4 open. Next start = W3 (states & a11y,
+low-effort workers); W4 begins with the ruled score-governance surface
+and the hide/deprecate work.

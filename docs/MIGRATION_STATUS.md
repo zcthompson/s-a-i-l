@@ -6,16 +6,17 @@
   navigation, IA) complete. Working tree clean, unpushed (push only on
   owner authorization). Plan of record: `docs/UX_PLAN.md` — read its §5
   waves, §6 validation log, §8 owner decisions.
-- **Next action:** the W2 UX-20 follow-up slice (Portfolio Analytics nav
-  group + removing the four duplicate URL-only views) is the first
-  post-W2 work per the 2026-11-27 ruling; then W3 (states & a11y) with
-  LOW-effort workers (owner directive 2026-11-26: low effort only for
-  Claude/Codex — see the DELEGATION POLICY line below and AGENTS.md).
-  W3 scope is in `docs/UX_PLAN.md` §5: loading/empty/error/success
-  contracts applied screen by screen (UX-18 toast/skeleton contracts now
-  exist in the kit), contrast fixes, dialog keyboard lifecycle, the login
-  overhaul (W0 left the login labels/autocomplete + weak bootstrap
-  password threads here), mobile overflow table items.
+- **Next action:** W3 (states & a11y) with LOW-effort workers (owner
+  directive 2026-11-26: low effort only for Claude/Codex — see the
+  DELEGATION POLICY line below and AGENTS.md). The W2 UX-20 follow-up
+  slice is DONE (commit `e87de5b` + baseline `cc50e87`): the Portfolio
+  Analytics nav group is live and the four duplicate URL-only views are
+  removed with legacy aliases. W3 scope is in `docs/UX_PLAN.md` §5:
+  loading/empty/error/success contracts applied screen by screen (UX-18
+  toast/skeleton contracts now exist in the kit), contrast fixes, dialog
+  keyboard lifecycle, the login overhaul (W0 left the login
+  labels/autocomplete + weak bootstrap password threads here), mobile
+  overflow table items.
 - **Owner decisions:** all §8 items RESOLVED 2026-11-27. Items 4–5
   (orphaned views, API-only features) were ruled after W2 shipped:
   UX-20 = surface the four portfolio-grade views as a "Portfolio
@@ -189,6 +190,29 @@ deliberately NOT started in W2; API-only features UX-47…49 — W4 scope).
   close; 1440px desktop layout unchanged. Note: a CDP device-metrics
   override does not fire `matchMedia` change events — breakpoint checks
   need resize + reload.
+
+## Validation at UX-20 slice (2026-11-27, post-W2)
+- Owner ruling 2026-11-27 applied: Portfolio Analytics nav group
+  (Impact Matrix, Department Comparison, Readiness Insights, Business
+  Impact) + removal of the four in-customer duplicate views (Bulk
+  Scoring, Templates, Score History, Export Excel). One low-effort Codex
+  worker; orchestrator reviewed the diff and ran primary validation.
+- The three analytics components gained the BusinessImpact `inWorkspace`
+  pattern (standalone PageHeader + `"<Label> · S-A-I-L"`; embedded
+  call sites in CustomerDashboard ×4 and BusinessImpact ×2 pass
+  `embedded`); legacy `?view=` aliases redirect the removed views
+  (export-excel → export; assessment-bulk / assessment-templates →
+  assessment-list; scoring-history → detail, `?uc=` preserved).
+- frontend `npm test` — 937 passed (923 + 14 new), zero unhandled
+  errors; `lint`, `typecheck`, `build` — pass (isolated). Both design
+  gates pass (baseline re-keyed to 1037: 0 new debt, 1 removed).
+- Live (127.0.0.1:8097, fresh dist): the group and its four children
+  render in the sidebar; each view has exactly one h1 + its tab title;
+  all three legacy aliases rewrite the URL and land on the target
+  surface; bare `?view=scoring-history` (no `?uc=`) lands usefully on
+  the assessment list; the customer workspace's Business Impact area
+  still shows the matrix with the single customer h1 (no competing
+  header/title).
 
 ## Review evidence (name review, restart session)
 - Name-list cross-reference: a fresh extraction from the archived data CSVs
