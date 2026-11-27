@@ -51,6 +51,7 @@ describe('Login public auth settings', () => {
     mount({ local_register_enabled: true, ldap_enabled: false, login_hint: '' });
     fireEvent.click(await screen.findByRole('button', { name: 'Switch to registration' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Username' }), { target: { value: 'new-user' } });
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: 'new-user@example.test' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'synthetic-password' } });
     fireEvent.click(screen.getByRole('button', { name: 'Register a new account' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Registration successful — log in'));

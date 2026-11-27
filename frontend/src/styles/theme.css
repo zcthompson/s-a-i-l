@@ -79,6 +79,15 @@ html[data-compact='true'] {
   --status-warning: #b45309;
   --status-warning-soft: #fff9e6;
   --status-info: var(--brand-500);
+  /* Text on the matching *-soft surface (info pairs with brand-50): darkened
+   * variants of the status hue, each ≥7:1 on its soft background. */
+  --status-positive-on-soft: #1b5e20;
+  --status-warning-on-soft: #8a3c05;
+  --status-negative-on-soft: #a11f1f;
+  --status-info-on-soft: var(--brand-700);
+  /* Text on the SOLID status surfaces (badges/buttons): ≥4.5:1 in this theme. */
+  --on-positive: #ffffff;
+  --on-warning: #ffffff;
 
   /* Score bands (threshold semantics, one canonical value per band:
    * red <35, amber 35–69, green 70–100):
@@ -172,6 +181,15 @@ html[data-compact='true'] {
     --status-warning: #f0a24a;
     --status-warning-soft: #2e2210;
     --status-info: var(--brand-500);
+    /* Dark: lightened status hues, each ≥8.9:1 on its soft background. */
+    --status-positive-on-soft: #8ad694;
+    --status-warning-on-soft: #f5bd7c;
+    --status-negative-on-soft: #ffa3a3;
+    --status-info-on-soft: var(--brand-700);
+    /* Text on the SOLID status surfaces (badges/buttons): dark ink on the
+     * lightened hues, ≥7:1. (--on-danger already covers the negative surface.) */
+    --on-positive: #13291a;
+    --on-warning: #2e2210;
     --cat-1: #0072B2;
     --cat-2: #E69F00;
     --cat-3: #009E73;
@@ -538,4 +556,15 @@ button[data-ui='action-button'][data-density='compact'] [data-ui='action-icon']:
   --lh-24: 32px;
   --text-32: 32px;
   --lh-32: 40px;
+}
+
+/* Skip link (UX-40): off-screen until keyboard focus, then a high-contrast chip in both themes. */
+a[data-ui='skip-link'] {
+  position: absolute; left: -9999px; top: var(--space-2); z-index: 9999;
+  padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm);
+  background: var(--ink); color: var(--neutral-0);
+  font-size: var(--text-14); font-weight: 600; text-decoration: none;
+}
+a[data-ui='skip-link']:focus, a[data-ui='skip-link']:focus-visible {
+  left: var(--space-2); outline: 2px solid var(--focus-ring); outline-offset: 2px;
 }

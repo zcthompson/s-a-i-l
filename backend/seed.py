@@ -11,6 +11,7 @@ Usage:
 
 import argparse
 import json
+import os
 import re
 import sys
 from datetime import UTC, date, datetime, timedelta
@@ -20,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from sqlalchemy.orm import Session
 
-from backend.auth import hash_password
+from backend.auth import hash_password, validate_password_strength
 from backend.models.customer_knowledge import CustomerKnowledge
 from backend.models.customer_technology import CustomerTechnology
 from backend.models.sales_note import (
@@ -2465,26 +2466,54 @@ GLOBAL_ADMIN_EMAIL = "admin@sail.example"
 GLOBAL_ADMIN_DISPLAY = "Administrator"
 
 
+ADMIN_BOOTSTRAP_PASSWORD_ENV = "SAIL_ADMIN_BOOTSTRAP_PASSWORD"
+
+
+class BootstrapPasswordError(RuntimeError):
+    """The bootstrap admin password from the environment fails the policy."""
+
+
 def _bootstrap_admin(db: Session) -> None:
     """Create the default admin account on a fresh database.
 
     The deployment runs this explicitly after migrations. Existing users,
     including their passwords, are never modified.
+
+    ``SAIL_ADMIN_BOOTSTRAP_PASSWORD``, when set, supplies the password and must
+    pass the same strength policy as the self-service password change route
+    (``validate_password_strength``); a weak value aborts startup rather than
+    falling back. Unset keeps the local-quickstart default with a warning.
     """
-    if db.query(User).count() == 0:
-        admin = User(
-            username=GLOBAL_ADMIN_USERNAME,
-            email=GLOBAL_ADMIN_EMAIL,
-            hashed_password=hash_password("adm" "in"),
-            display_name=GLOBAL_ADMIN_DISPLAY,
-            department="Global Administrator",
-            is_admin=1,
-            approved=1,
-            is_active=1,
+    if db.query(User).count() != 0:
+        return
+    env_password = os.environ.get(ADMIN_BOOTSTRAP_PASSWORD_ENV)
+    if env_password is not None:
+        is_valid, error_msg = validate_password_strength(env_password)
+        if not is_valid:
+            raise BootstrapPasswordError(
+                f"{ADMIN_BOOTSTRAP_PASSWORD_ENV} does not meet the password policy: {error_msg}"
+            )
+        password, source = env_password, f"password from {ADMIN_BOOTSTRAP_PASSWORD_ENV}"
+    else:
+        password, source = "adm" "in", "default password"
+    admin = User(
+        username=GLOBAL_ADMIN_USERNAME,
+        email=GLOBAL_ADMIN_EMAIL,
+        hashed_password=hash_password(password),
+        display_name=GLOBAL_ADMIN_DISPLAY,
+        department="Global Administrator",
+        is_admin=1,
+        approved=1,
+        is_active=1,
+    )
+    db.add(admin)
+    db.commit()
+    print(f"  Created bootstrap admin user '{GLOBAL_ADMIN_USERNAME}' ({source})")
+    if env_password is None:
+        print(
+            "  WARNING: default admin password 'admin' — set "
+            f"{ADMIN_BOOTSTRAP_PASSWORD_ENV} for any deployment that others can reach"
         )
-        db.add(admin)
-        db.commit()
-        print("  Created default admin user (admin / admin)")
 
 
 def reconcile_legacy_admin_identity(db: Session) -> bool:

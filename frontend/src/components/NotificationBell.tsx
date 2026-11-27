@@ -32,6 +32,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
   const [loading, setLoading] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const portalPanelRef = useRef<HTMLDivElement>(null);
+  const bellRef = useRef<HTMLButtonElement>(null);
   const username = getAuthUsername();
 
   useEffect(() => {
@@ -52,6 +53,24 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
+  }, [isOpen]);
+
+  // UX-44 keyboard contract: focus moves into the panel on open; Escape
+  // closes it and returns focus to the bell.
+  useEffect(() => {
+    if (!isOpen) return;
+    const first = portalPanelRef.current?.querySelector<HTMLElement>(
+      'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    );
+    (first ?? portalPanelRef.current)?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setIsOpen(false);
+      bellRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [isOpen]);
 
   const handleMarkRead = (id: number) => {
@@ -84,34 +103,15 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
     return `${days}d ago`;
   };
 
-  if (unreadCount === 0 && !isOpen) {
-    return (
-      <button
-        role="button"
-        aria-label="Notifications"
-        aria-live="polite"
-        onClick={() => setIsOpen(true)}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          cursor: 'pointer',
-          fontSize: '1.25rem',
-          padding: '4px',
-          position: 'relative',
-        }}
-      >
-        🔔
-      </button>
-    );
-  }
-
   return (
     <div style={{ position: 'relative' }} ref={panelRef}>
       {/* Bell button */}
       <button
-        role="button"
-        aria-label={`Notifications, ${unreadCount} unread${stale ? ' (count may be stale — last refresh failed)' : ''}`}
-        aria-live="polite"
+       
+        ref={bellRef}
+        aria-label={unreadCount === 0 ? 'Notifications' : `Notifications, ${unreadCount} unread${stale ? ' (count may be stale — last refresh failed)' : ''}`}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         style={{
           background: 'transparent',
@@ -130,12 +130,14 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
               top: '-2px',
               right: '-4px',
               background: 'var(--status-negative)',
-              color: 'var(--neutral-0)',
-              fontSize: '0.6rem',
+              color: 'var(--on-danger)',
+              fontSize: 'var(--text-12)',
               fontWeight: 'bold',
-              borderRadius: '50%',
-              width: '16px',
-              height: '16px',
+              borderRadius: 'var(--radius-pill)',
+              minWidth: '18px',
+              height: '18px',
+              padding: '0 4px',
+              boxSizing: 'border-box',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -165,8 +167,8 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
             style={{
               position: 'fixed',
               top: '52px',
-              right: '20px',
-              width: '380px',
+              right: '16px',
+              width: 'min(380px, calc(100vw - 32px))',
               maxHeight: '480px',
               background: 'var(--neutral-0)',
               borderRadius: 'var(--radius)',
@@ -179,6 +181,8 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
             ref={portalPanelRef}
             role="dialog"
             aria-label="Notifications"
+            aria-live="polite"
+            tabIndex={-1}
           >
             {/* Header */}
             <div style={{
@@ -188,7 +192,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
               justifyContent: 'space-between',
               alignItems: 'center',
             }}>
-              <h3 style={{ margin: 0, fontSize: '0.95rem', color: 'var(--ink)', fontWeight: 600 }}>
+              <h3 style={{ margin: 0, fontSize: 'var(--text-16)', color: 'var(--ink)', fontWeight: 600 }}>
                 Notifications
                 {unreadCount > 0 && (
                   <span style={{
@@ -202,7 +206,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                 )}
               </h3>
               <button
-                role="button"
+               
                 aria-label="Mark all as read"
                 onClick={handleMarkAllRead}
                 style={{
@@ -231,7 +235,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                   padding: '24px',
                   textAlign: 'center',
                   color: 'var(--neutral-500)',
-                  fontSize: '0.85rem',
+                  fontSize: 'var(--text-14)',
                 }}>
                   Loading…
                 </div>
@@ -240,7 +244,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                   padding: '24px',
                   textAlign: 'center',
                   color: 'var(--neutral-500)',
-                  fontSize: '0.85rem',
+                  fontSize: 'var(--text-14)',
                 }}>
                   No notifications yet
                 </div>
@@ -259,21 +263,21 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-                      <span style={{ fontSize: '1.1rem', flexShrink: 0, marginTop: '1px' }}>
+                      <span style={{ fontSize: 'var(--text-16)', flexShrink: 0, marginTop: '1px' }}>
                         {TYPE_ICONS[notification.type] || '🔔'}
                       </span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{
-                          fontSize: '0.85rem',
+                          fontSize: 'var(--text-14)',
                           color: 'var(--neutral-700)',
                           fontWeight: notification.read ? 400 : 600,
-                          lineHeight: '1.4',
+                          lineHeight: 'var(--lh-14)',
                         }}>
                           {notification.message}
                         </div>
                         <div style={{
-                          fontSize: '0.7rem',
-                          color: 'var(--neutral-500)',
+                          fontSize: 'var(--text-12)',
+                          color: 'var(--text-muted)',
                           marginTop: '4px',
                           display: 'flex',
                           justifyContent: 'space-between',
@@ -281,12 +285,12 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                         }}>
                           <span>{timeAgo(notification.created_at)}</span>
                           <span style={{
-                            fontSize: '0.6rem',
+                            fontSize: 'var(--text-12)',
                             textTransform: 'uppercase',
                             padding: '1px 6px',
                             borderRadius: 'var(--radius-sm)',
-                            background: notification.read ? 'var(--neutral-100)' : 'var(--brand-500)',
-                            color: notification.read ? 'var(--neutral-500)' : 'var(--neutral-0)',
+                            background: notification.read ? 'var(--neutral-100)' : 'var(--action-primary)',
+                            color: notification.read ? 'var(--text-muted)' : 'var(--on-primary)',
                           }}>
                             {notification.type}
                           </span>
@@ -294,7 +298,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                       </div>
                       {/* Dismiss button */}
                       <button
-                        role="button"
+                       
                         aria-label="Dismiss notification"
                         onClick={() => handleDismiss(notification.id)}
                         style={{
@@ -302,7 +306,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                           border: 'none',
                           color: 'var(--neutral-500)',
                           cursor: 'pointer',
-                          fontSize: '0.85rem',
+                          fontSize: 'var(--text-14)',
                           padding: '2px 4px',
                           flexShrink: 0,
                         }}
@@ -312,7 +316,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                     </div>
                     {!notification.read && (
                       <button
-                        role="button"
+                       
                         aria-label="Mark notification as read"
                         onClick={() => handleMarkRead(notification.id)}
                         style={{
@@ -323,7 +327,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                           border: 'none',
                           color: 'var(--brand-700)',
                           cursor: 'pointer',
-                          fontSize: '0.65rem',
+                          fontSize: 'var(--text-12)',
                           fontWeight: 500,
                         }}
                       >
@@ -342,7 +346,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
               textAlign: 'center',
             }}>
               <button
-                role="button"
+               
                 aria-label="View all notifications"
                 onClick={() => {
                   setIsOpen(false);
@@ -353,7 +357,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                   border: 'none',
                   color: 'var(--brand-700)',
                   cursor: 'pointer',
-                  fontSize: '0.8rem',
+                  fontSize: 'var(--text-14)',
                   fontWeight: 500,
                 }}
               >

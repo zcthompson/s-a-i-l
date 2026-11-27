@@ -90,9 +90,9 @@ export function DepartmentManager({
         </div>
       )}
       {success && (
-        <div style={{ padding: '12px', background: 'var(--status-positive-soft)', borderLeft: '4px solid var(--status-positive)', borderRadius: 'var(--radius-sm)', color: 'var(--status-positive)', marginBottom: '16px' }}>
+        <div style={{ padding: '12px', background: 'var(--status-positive-soft)', borderLeft: '4px solid var(--status-positive)', borderRadius: 'var(--radius-sm)', color: 'var(--status-positive-on-soft)', marginBottom: '16px' }}>
           ✅ {success}
-          <button onClick={() => setSuccess(null)} style={{ marginLeft: '12px', background: 'none', border: 'none', color: 'var(--status-positive)', cursor: 'pointer', fontWeight: 600 }}>✕</button>
+          <button onClick={() => setSuccess(null)} style={{ marginLeft: '12px', background: 'none', border: 'none', color: 'var(--status-positive-on-soft)', cursor: 'pointer', fontWeight: 600 }}>✕</button>
         </div>
       )}
 
@@ -112,8 +112,8 @@ export function DepartmentManager({
             disabled={!newDeptName.trim() || !canManage || loading}
             style={{
               padding: '8px 16px',
-              background: newDeptName.trim() && canManage && !loading ? 'var(--brand-500)' : 'var(--neutral-400)',
-              color: 'var(--neutral-0)',
+              background: newDeptName.trim() && canManage && !loading ? 'var(--action-primary)' : 'var(--neutral-200)',
+              color: newDeptName.trim() && canManage && !loading ? 'var(--on-primary)' : 'var(--neutral-600)',
               border: 'none',
               borderRadius: 'var(--radius)',
               cursor: newDeptName.trim() && canManage && !loading ? 'pointer' : 'not-allowed',
@@ -146,8 +146,8 @@ export function DepartmentManager({
                         autoFocus
                         onKeyDown={e => { if (e.key === 'Enter') handleRename({ id: dept.id, name: dept.name }); if (e.key === 'Escape') setRenamingDept(null); }}
                       />
-                      <button onClick={() => handleRename({ id: dept.id, name: dept.name })} style={{ padding: '4px 8px', background: 'var(--status-positive)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: '0.8rem' }}>Save</button>
-                      <button onClick={() => { setRenamingDept(null); setNewDeptNameValue(''); }} style={{ padding: '4px 8px', background: 'var(--neutral-400)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: '0.8rem' }}>Cancel</button>
+                      <button onClick={() => handleRename({ id: dept.id, name: dept.name })} style={{ padding: '4px 8px', background: 'var(--action-primary)', color: 'var(--on-primary)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: 'var(--text-12)' }}>Save</button>
+                      <button onClick={() => { setRenamingDept(null); setNewDeptNameValue(''); }} style={{ padding: '4px 8px', background: 'var(--neutral-0)', color: 'var(--text-secondary)', border: '1px solid var(--border-control)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: 'var(--text-12)' }}>Cancel</button>
                     </div>
                   ) : (
                     <span style={{ fontWeight: 600, fontSize: '1rem', color: 'var(--ink)' }}>{dept.name}</span>
@@ -187,7 +187,7 @@ export function DepartmentManager({
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <button
                       onClick={() => handleDelete({ id: dept.id, name: dept.name })}
-                      style={{ padding: '6px 12px', background: 'var(--status-negative)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
+                      style={{ padding: '6px 12px', background: 'var(--status-negative)', color: 'var(--on-danger)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
                     >
                       Confirm Delete
                     </button>

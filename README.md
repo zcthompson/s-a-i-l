@@ -31,6 +31,11 @@ Customers, branches, sales teams, and users are created from scratch in the
 application (admin console / import screens) or from your own CSV — no
 organization data ships with the project.
 
+The bootstrap admin is `admin` / `admin` unless `SAIL_ADMIN_BOOTSTRAP_PASSWORD`
+is set (it must meet the 12-character password policy, or seeding stops). The
+seeder prints a warning when the default is used — set the variable for any
+deployment that others can reach.
+
 ## Tests
 
 ```sh
