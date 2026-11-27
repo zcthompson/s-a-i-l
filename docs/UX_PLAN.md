@@ -325,6 +325,34 @@ test + a live-browser pass on the touched surfaces):
   regrouping (UX-21), glossary renames (UX-22), orphan-view decision
   (UX-20), deep links by id (UX-27), history fixes (UX-28), responsive
   master-detail (UX-35).
+  **COMPLETE 2026-11-27** (four concurrent LOW-effort workers with disjoint
+  file ownership; orchestrator reviewed all diffs and ran primary
+  validation). Delivered: PageHeader + `document.title` ("<Label> ·
+  S-A-I-L") on all eight page roots — BusinessImpact defers the header in
+  the workspace via `inWorkspace` (the existing `embedded` prop); the
+  shell's duplicate `<h2>` view label is gone (the bar keeps
+  `data-view-label` for tests) and every Home fallback branch carries its
+  own PageHeader; sidebar rows/chevrons/rail handle are native
+  `<button>`s with `aria-expanded`/`aria-current="page"` and expansion
+  persisted in localStorage (`lib/sidebarState.ts`, known-sections-only,
+  never throws); the customer workspace is regrouped into six job-based
+  groups — Overview · Relationships · Pipeline · Intelligence · Value ·
+  Team — from the pure model in `lib/workspaceGroups.ts` (area ids are a
+  URL contract and all 27 stayed unchanged; `LEGACY_AREA_ALIASES` empty);
+  glossary published (`docs/GLOSSARY.md`) and applied (Sales → Pipeline,
+  Discovery & Value → Value, Summary → Assessments, Attention →
+  Opportunities — including the panel heading, constellation deep links
+  and quick actions outside the workers' ownership); customer deep links
+  by `?customer_id=` with the legacy `?customer=` name fallback and
+  canonicalization on write (`lib/customerDeepLink.ts`; orchestrator fix:
+  an own name write is consumed by raw-name comparison so a just-created
+  customer is not cleared — pinned by CustomerCreateSelection.test.tsx);
+  settings sections live in `?settings_section=` with REPLACE writes
+  (Back exits the view in one step); TemplatesPage preserves the other
+  params; the ≤900px master list collapses to a "Customers" drawer
+  (dialog semantics, focus in/out, Escape/scrim/pick all close). UX-20
+  (orphaned views) was deliberately NOT started — owner ruling §8 item 4
+  still open; the eight URL-only views still render.
 - **W3 — States & a11y.** Loading/empty/error/success contracts applied
   screen by screen, contrast fixes, dialog keyboard lifecycle, login
   overhaul, mobile overflow table items.
@@ -335,8 +363,10 @@ test + a live-browser pass on the touched surfaces):
 
 Waves W0–W1 are prerequisites for the visual redesign; W2/W3 can interleave
 per-screen once the kit exists. Delegation per `AGENTS.md` (Claude
-cross-layer, Codex focused defects; user-authorized medium effort for this
-workstream), orchestrator reviews diffs and runs primary validation.
+cross-layer, Codex focused defects; owner directive 2026-11-26: LOW effort
+only for all Claude/Codex delegations — W0/W1 ran medium before the
+directive, W2 onward run low), orchestrator reviews diffs and runs
+primary validation.
 
 ## 6. Verification log (orchestrator, this session)
 
@@ -406,6 +436,7 @@ workstream), orchestrator reviews diffs and runs primary validation.
 6. **Wave selection**: which wave to start (recommendation: W0 — all P0,
    ~1–2 weeks of worker time).
 
-Status: **W0 + W1 complete (2026-11-26).** W2–W4 open; tip updated after
-the W1 commits. Next start = the owner's wave choice (W2 recommended) plus
-the remaining §8 rulings (orphaned views, API-only features).
+Status: **W0 + W1 + W2 complete (2026-11-26/27).** W3–W4 open; tip updated
+after the W2 commits. Next start = W3 (states & a11y, low-effort workers)
+plus the remaining §8 rulings (orphaned views UX-20, API-only features
+UX-47…49).

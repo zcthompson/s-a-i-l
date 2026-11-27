@@ -1,22 +1,27 @@
 # Migration status — restart point
 
-## Resume here (next session, 2026-11-26)
+## Resume here (next session, 2026-11-27)
 
-- **State:** W0 (all 10 P0) + W1 (design-system foundation) complete.
-  Tip `f189e5f`, working tree clean, unpushed (push only on owner
-  authorization). Plan of record: `docs/UX_PLAN.md` — read its §5 waves,
-  §6 validation log, §8 owner decisions.
-- **Next action:** W2 (shell, navigation, IA) with LOW-effort workers
-  (owner directive 2026-11-26: low effort only for Claude/Codex; see the
-  DELEGATION POLICY line below and AGENTS.md). W2 scope is in
-  `docs/UX_PLAN.md` §5 (PageHeader adoption, real-button sidebar rows,
-  workspace regrouping, glossary, id deep links, history fixes, responsive
-  master-detail).
+- **State:** W0 (all 10 P0) + W1 (design-system foundation) + W2 (shell,
+  navigation, IA) complete. Working tree clean, unpushed (push only on
+  owner authorization). Plan of record: `docs/UX_PLAN.md` — read its §5
+  waves, §6 validation log, §8 owner decisions.
+- **Next action:** W3 (states & a11y) with LOW-effort workers (owner
+  directive 2026-11-26: low effort only for Claude/Codex — see the
+  DELEGATION POLICY line below and AGENTS.md). W3 scope is in
+  `docs/UX_PLAN.md` §5: loading/empty/error/success contracts applied
+  screen by screen (UX-18 toast/skeleton contracts now exist in the kit),
+  contrast fixes, dialog keyboard lifecycle, the login overhaul (W0 left
+  the login labels/autocomplete + weak bootstrap password threads here),
+  mobile overflow table items.
 - **Owner decisions still open:** `docs/UX_PLAN.md` §8 items 4–5 —
-  orphaned global views (surface a Portfolio Analytics nav group vs
-  remove) and which API-only features to surface vs deprecate (score
-  governance, Jira, membership transfer, tech dependencies). The wave
-  choice is settled: W2 after this ruling.
+  orphaned global views (UX-20; W2 deliberately shipped WITHOUT it — the
+  eight URL-only views still render; if the ruling is "surface the four
+  portfolio-grade ones as a Portfolio Analytics nav group and remove the
+  four that duplicate in-customer features," it is a small W3 follow-up)
+  and which API-only features (UX-47…49: score governance, Jira, team
+  ops, tech dependency CRUD + admin project settings) to surface vs
+  deprecate (W4 scope).
 - **Live dev environment (if still running after the Hermes update):**
   uvicorn on 127.0.0.1:8097 (`SERVE_FRONTEND=1`, SQLite `./sail.db` with
   the full multi-user demo seed — 33 users, 32 ownership junctions; admin
@@ -27,12 +32,14 @@
   `pkill -f 'uvicorn backend.main'`. The `:8097` SPA serves the built
   `frontend/dist` — rebuild after frontend edits or you are looking at a
   stale app.
-- **Validation baseline at this restart point:** ruff clean; backend
-  2707 passed / 2 skipped (`SAIL_SKIP_REAL_INFERENCE=1`); frontend 868
-  passed + lint/typecheck/build; both design gates pass. Evidence:
-  `.hermes/ux-review-2026-11-26/` (gitignored: full review reports,
-  worker reports `*-w0.out`/`*-w1.out` under
-  `~/.hermes/cache/scratch/sail-ux/`, screenshots 00–36).
+- **Validation baseline at this restart point:** ruff clean (W2 touched
+  no backend files — the W0/W1 backend result stands); frontend 923
+  passed, lint/typecheck/build isolated and clean with zero unhandled
+  test errors; both design gates pass (token baseline re-keyed after W2:
+  1041 entries, 0 new debt, 17 removed by PageHeader adoption).
+  Evidence: `.hermes/ux-review-2026-11-26/` (gitignored) + W2 worker
+  reports in `~/.hermes/cache/scratch/sail-ux/*-w2-*.out`, acceptance
+  checklist `~/.hermes/cache/scratch/sail-ux/w2-acceptance-checklist.md`.
 - **Working conventions that carried this phase:** orchestrator (Hermes)
   keeps architecture decisions, reviews the actual worker diffs, and runs
   primary validation (full suites + live-browser acceptance); workers get
@@ -42,9 +49,15 @@
   human-voiced, no co-author trailers; browser work is text-first (the
   local model has no vision — use DOM/computed styles, screenshots are
   user evidence only); real `mousedown` dispatch is required to test
-  click-outside handlers (synthetic `.click()` misses them).
+  click-outside handlers (synthetic `.click()` misses them). W2 added:
+  four concurrent workers are safe with disjoint file ownership (the
+  design-token baseline is orchestrator-only — workers may not regenerate
+  it; a CDP device-metrics override does not fire `matchMedia` change
+  events, so breakpoint browser checks need resize + reload; vitest
+  `findBy*` defaults to 1s — the first test of a file pays jsdom
+  cold-start and needs an explicit timeout on slow hosts).
 
-Restart point tag: `w1-complete-2026-11-26` (local). Read
+Restart point tag: `w2-complete-2026-11-27` (local). Read
 `AGENTS.md` first. Private working notes live in the ignored
 `.private-migration/HANDOFF.md`.
 
@@ -53,14 +66,20 @@ redesign planning complete — see `docs/UX_PLAN.md` (three independent
 review passes: Claude medium cross-layer, Codex medium design audit,
 orchestrator live browser walkthrough; 10 P0, 50 P1, P2 batch; five
 implementation waves; owner decisions listed at the end). **W0 (all 10 P0
-fixes) and W1 (design-system foundation) COMPLETE 2026-11-26** — W1 adds
-the semantic token layer, the navy sidebar, the `:where()` workspace
-cascade fix, the ratchet design-token CI gate, and the component kit
-(Field/Card/Dialog/ConfirmDialog/Banner/Toast/Skeleton/PageHeader, 12 new
-tests). Owner rulings so far: brand name = mission name (commit `d3ad736`),
+fixes), W1 (design-system foundation) and W2 (shell, navigation, IA)
+COMPLETE (2026-11-26/27)** — W1 adds the semantic token layer, the navy
+sidebar, the `:where()` workspace cascade fix, the ratchet design-token CI
+gate, and the component kit (Field/Card/Dialog/ConfirmDialog/Banner/Toast/
+Skeleton/PageHeader, 12 new tests). W2 adopts PageHeader + `document.title`
+across the page roots, makes the sidebar rows real buttons with persisted
+expansion, regroups the customer workspace into six job-based groups with
+a published glossary (`docs/GLOSSARY.md`), deep-links customers by id
+(legacy-name fallback), fixes the settings-section/Back history, removes
+the shell's duplicate heading, and adds the ≤900px master-list drawer.
+Owner rulings so far: brand name = mission name (commit `d3ad736`),
 navy sidebar (W1), emoji icons kept for now (deferred to W4). Remaining
-owner decisions: `docs/UX_PLAN.md` §8 items 4–6 (orphaned views, API-only
-features, next wave — W2 recommended).
+owner decisions: `docs/UX_PLAN.md` §8 items 4–5 (orphaned views UX-20 —
+deliberately NOT started in W2; API-only features UX-47…49 — W4 scope).
 
 ## Done (v0.0.1)
 - Guardrails: CI (hygiene, commit-message attribution check, gitleaks,
@@ -119,6 +138,56 @@ features, next wave — W2 recommended).
   white text while a plain button keeps the neutral default (the
   `:where()` fix works in both directions). Screenshots
   `.hermes/ux-review-2026-11-26/shots/34–36`.
+
+## Validation at W2 restart point (2026-11-27, post-W2)
+- W2 touched no backend files; the backend result stands from the W0/W1
+  points (2707 passed / 2 skipped, `SAIL_SKIP_REAL_INFERENCE=1`) plus
+  `ruff check backend tests` unchanged-clean.
+- Four concurrent LOW-effort workers (Claude ×2, Codex ×2) with disjoint
+  file ownership; orchestrator reviewed every diff. Two orchestrator
+  defects fixed during review/validation:
+  1. UX-27 regression — the URL→state effect resolved its OWN legacy-name
+     write against Home's one-shot-loaded customer rows, so a customer
+     created after the rows loaded (the "land on the new customer"
+     contract) had its selection cleared. Fixed with a raw-name
+     own-write consumption (Home.tsx), pinned by
+     `tests/CustomerCreateSelection.test.tsx` (written RED, verified
+     GREEN).
+  2. `ContactsPanel` crashed when the coverage block lacked `gaps`/
+     `personas` (pre-existing defensive gap, surfaced by the W2 test
+     flows) — guarded with `?? []`/`?? {}`; the suite's unhandled-error
+     count went 1 → 0.
+  Plus the glossary rename (Attention → Opportunities) applied app-wide
+  in files outside the workers' ownership (panel heading, constellation
+  deep-link labels, AccountOverview quick action, DealsPanel copy) and a
+  cold-start timeout in the CrossViewHandoff helper.
+- frontend `npm test` — 923 passed (868 W1 baseline + PageHeader 12 +
+  sidebar/persistence 18 + workspaceGroups + drawer 26 + URL deep-link /
+  history / shell-heading 20 + regression 1 + updated assertions), zero
+  unhandled errors; `lint`, `typecheck`, `build` — pass (isolated).
+- `scripts/ci/check_frontend_classes.py` — pass.
+  `scripts/ci/check_design_tokens.py` — PASS after orchestrator baseline
+  re-key (1041 entries; 0 new debt, 17 removed by the PageHeader
+  adoption; verified content-wise before regenerating).
+- Live-browser acceptance on 127.0.0.1:8097 (fresh dist, admin/admin,
+  text-first): document.title per page ("Dashboard · S-A-I-L", "My
+  Assessments · S-A-I-L", "Export · S-A-I-L", "Intelligence Import ·
+  S-A-I-L"); shell bar has `data-view-label` and no `<h2>`; sidebar rows
+  are native buttons (zero `div[role=button]`), `aria-expanded`/
+  `aria-current` present, expansion persisted across reload via
+  `sail.sidebar.expanded.v1`; customer deep links — selection writes
+  `?customer_id=1` (name param dropped), `?customer_id=` deep link
+  restores, legacy `?customer=` deep link resolves AND canonicalizes to
+  the id; six workspace groups in order (Overview · Relationships ·
+  Pipeline · Intelligence · Value · Team) with renamed labels
+  ("Opportunities" heading; no "Attention" in the UI); settings section
+  switch is a replace (history.length unchanged) and Back exits the view
+  in one step; ≤900px master list collapses to the "Customers" drawer —
+  dialog semantics (aria-modal, labelled "Customer list"), focus in on
+  open / back to trigger on Escape, scrim click and customer pick both
+  close; 1440px desktop layout unchanged. Note: a CDP device-metrics
+  override does not fire `matchMedia` change events — breakpoint checks
+  need resize + reload.
 
 ## Review evidence (name review, restart session)
 - Name-list cross-reference: a fresh extraction from the archived data CSVs
