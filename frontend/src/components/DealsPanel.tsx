@@ -304,7 +304,7 @@ export function DealsPanel({ customerId, userRole, createRequest = 0, allowCreat
         </h3>
         {canEdit && editing === null && stages.length > 0 && <ActionButton variant="primary" density="compact" icon={<SectionIcon name="➕" size={16} />} onClick={openNew}>New deal</ActionButton>}
       </div>
-      <p style={{ ...muted, margin: '0 0 12px' }}>Rep-maintained deals. Imported vendor pipeline and Attention cards stay separate and are never added in.</p>
+      <p style={{ ...muted, margin: '0 0 12px' }}>Rep-maintained deals. Imported vendor pipeline and opportunity cards stay separate and are never added in.</p>
       {error && <div role="alert" style={{ color: 'var(--status-negative)', fontSize: '0.85rem', marginBottom: '8px' }}>{error} <ActionButton variant="quiet" density="compact" onClick={() => void load()}>Retry deals</ActionButton></div>}
       {(getAuthIsAdmin() || getAuthSalesRole() === 'sales_admin') && <details className="crm-disclosure"><summary>Pipeline stage settings</summary><PipelineStageSettings onChanged={() => void load()} /></details>}
       <SavedViewsMenu surface="account_deals" customerId={customerId} currentParams={{ customer_id: String(customerId), ...filters }} onApply={params => {

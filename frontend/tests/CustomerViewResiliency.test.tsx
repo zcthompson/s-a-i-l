@@ -147,7 +147,7 @@ describe('customer view resiliency', () => {
     await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ });
     const ucCallsBeforeMount = state.ucListCalls;
     // Open the bulk-score section via the two-level navigation: Assessments primary area, then the Bulk Score secondary.
-    fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Discovery & Value' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Value' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Bulk Score' }));
     await screen.findByText('← Back');
     // BulkScore fetches the use cases itself on mount — capture AFTER that
@@ -185,7 +185,7 @@ describe('customer view resiliency', () => {
     await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ });
     // Navigate the two-level nav: Assessments area, then the
     // Rounds secondary (it is the default rail item).
-    fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Discovery & Value' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Value' }));
     await screen.findByText("No assessment rounds yet. Create a discovery or AI readiness round to organize this customer's needs and use cases.");
     fireEvent.click(screen.getByText('New assessment round', { selector: 'summary' }));
     fireEvent.change(screen.getByPlaceholderText('Round name (e.g. Q4 2026)'), { target: { value: 'Q4 2026' } });

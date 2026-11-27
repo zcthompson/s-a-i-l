@@ -301,7 +301,7 @@ function CustomerActions({ onNavigate }: { onNavigate?: (target: string) => void
         <button type="button" onClick={() => onNavigate('contacts')}>View contacts</button>
       </nav><nav aria-label="More customer information" className="crm-actions" style={{ marginTop: 8 }}>
         <button type="button" onClick={() => onNavigate('account-timeline')}>View timeline</button>
-        <button type="button" onClick={() => onNavigate('sales-opportunities')}>View attention</button>
+        <button type="button" onClick={() => onNavigate('sales-opportunities')}>View opportunities</button>
         <button type="button" onClick={() => onNavigate('sales-pipeline')}>View partner pipeline</button>
         <button type="button" onClick={() => onNavigate('sales-vendor-intelligence')}>View vendor intelligence</button>
       </nav></div>}

@@ -35,6 +35,7 @@ import { CustomerHeader } from '../components/CustomerHeader';
 import { CustomerAliasesField } from '../components/CustomerAliasesField';
 import { CustomerSalesTeam } from '../components/CustomerSalesTeam';
 import { Breadcrumbs, RowActions, SegmentedNav } from '../components/workspacePrimitives';
+import { WORKSPACE_GROUPS, groupOf, type WorkspaceArea } from '../lib/workspaceGroups';
 import { OpportunitiesPanel } from '../components/OpportunitiesPanel';
 import { DealsPanel } from '../components/DealsPanel';
 import { CustomerPipeline } from '../components/CustomerPipeline';
@@ -54,6 +55,23 @@ const ThirdPartyServices = lazy(() => import('../components/ThirdPartyServices')
 // state serializes to no nav params.
 const SIDE_LIST_NAV_DEFAULTS: NavDefaults = { defaultSort: { sort: 'name', dir: 'asc' } };
 const SIDE_LIST_SORT_KEYS: readonly SortKey[] = ['name', 'newest', 'vertical', 'branch', 'owner'];
+
+// UX-35: at <=900px the customer master list collapses into a drawer.
+// matchMedia is absent in some test environments; treat that as desktop.
+const NARROW_QUERY = '(max-width: 900px)';
+function useNarrowViewport(): boolean {
+  const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(NARROW_QUERY) : null;
+  const [narrow, setNarrow] = useState(() => query?.matches ?? false);
+  useEffect(() => {
+    if (!query) return;
+    const onChange = () => setNarrow(query.matches);
+    onChange();
+    query.addEventListener?.('change', onChange);
+    return () => query.removeEventListener?.('change', onChange);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return narrow;
+}
 type SideListRow = PortfolioNavRow & { source: Customer };
 
 interface DepartmentObject {
@@ -93,8 +111,8 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
   const [newAssessmentOpen, setNewAssessmentOpen] = useState(false);
   const [newAssessmentMode, setNewAssessmentMode] = useState<'template' | 'blank'>('template');
   // the customer workspace navigation is two levels deep
-  // a primary area (Overview | Sales | Intelligence |
-  // Discovery & Value | Team) plus a per-area secondary rail. `area`
+  // a primary area (Overview | Relationships | Pipeline | Intelligence |
+  // Value | Team) plus a per-area secondary rail. `area`
   // owns both levels — the detail view is a transient secondary of the
   // current area (use-case rows still open it from any table).
   const [area, setArea, detailId, openCustomerDetail] = useCustomerArea();
@@ -191,7 +209,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
   // transient pattern.
   //
   // the deep-link targets live under the restructured
-  // navigation — bulk-score under the Discovery & Value area (PRIMARY_OF below);
+  // navigation — bulk-score under the Value group (groupOf in lib/workspaceGroups);
   // edit/remove render inside the Overview area (moved out of the
   // tab model into the header settings menu).
   useEffect(() => {
@@ -697,99 +715,22 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
     }
   };
 
-  // ── — two-level customer workspace navigation (1-5, 50-53) ──
-  // Primary areas: Overview | Sales | Intelligence | Discovery & Value |
-  // Team. Secondary rails — the existing
-  // functionality is MOVED underneath these areas, not duplicated.
-  // `edit` / `remove` (account management) render inside
-  // the Overview area before moving into the header settings menu.
-  const PRIMARY_AREAS = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'sales', label: 'Sales' },
-    { id: 'intelligence', label: 'Intelligence' },
-    { id: 'assessments', label: 'Discovery & Value' },
-    { id: 'team', label: 'Team' },
-  ] as const;
+  // ── — two-level customer workspace navigation (UX-21) ──
+  // Primary groups: Overview | Relationships | Pipeline | Intelligence |
+  // Value | Team. Order, membership and labels come from the pure model in
+  // lib/workspaceGroups.ts (labels follow docs/GLOSSARY.md); area ids are a
+  // URL contract and never change. `edit` / `remove` (account management)
+  // open from the header settings menu.
+  const PRIMARY_AREAS = WORKSPACE_GROUPS.map(({ id, label }) => ({ id, label }));
+  const SECONDARY_OF: Record<string, WorkspaceArea[]> = Object.fromEntries(
+    WORKSPACE_GROUPS.filter(group => group.areas.length > 0).map(group => [group.id, group.areas]),
+  );
 
-  const SECONDARY_OF: Record<string, { id: string; label: string }[]> = {
-    // customer intelligence sources and structured observations
-    intelligence: [
-      { id: 'intelligence-summary', label: 'Summary' },
-      { id: 'technology-inventory', label: 'Technology' },
-      { id: 'customer-knowledge', label: 'Knowledge' },
-      { id: 'sales-notes', label: 'Sales Notes' },
-      { id: 'contacts', label: 'Contacts' },
-      { id: 'activities', label: 'Activities' },
-      { id: 'tasks', label: 'Tasks' },
-      { id: 'account-brief', label: 'Brief' },
-      { id: 'account-timeline', label: 'Timeline' },
-      { id: 'third-party-services', label: 'Third-Party Services' },
-    ],
-    // Rounds | Use Cases | Analytics | Business Impact |
-    // Forecasting — plus Bulk Score and Export
-    // (the report's export path).
-    assessments: [
-      { id: 'assessments', label: 'Summary' },
-      { id: 'use-cases', label: 'Use Cases' },
-      { id: 'bulk-score', label: 'Bulk Score' },
-      { id: 'analytics', label: 'Analytics' },
-      { id: 'business-impact', label: 'Business Impact' },
-      { id: 'business-impact-forecasting', label: 'Forecasting' },
-      { id: 'export', label: 'Export' },
-    ],
-    // Opportunities | Evaluations | Account Strategy
-    sales: [
-      { id: 'sales-deals', label: 'Deals' },
-      { id: 'sales-opportunities', label: 'Attention' },
-      { id: 'sales-pipeline', label: 'Partner Pipeline' },
-      { id: 'sales-vendor-intelligence', label: 'Vendor Intelligence' },
-      { id: 'sales-evaluations', label: 'Evaluations' },
-      { id: 'account-strategy', label: 'Account Strategy' },
-    ],
-    // account-management destinations (Team stays a primary
-    // area; Departments is the admin surface for the account).
-    team: [
-      { id: 'team', label: 'Team' },
-      { id: 'departments', label: 'Departments' },
-    ],
-  };
-
-  const PRIMARY_OF: Record<string, string> = {
-    overview: 'overview',
-    'intelligence-summary': 'intelligence',
-    'technology-inventory': 'intelligence',
-    'customer-knowledge': 'intelligence',
-    'sales-notes': 'intelligence',
-    contacts: 'intelligence',
-    activities: 'intelligence',
-    tasks: 'intelligence',
-    'account-brief': 'intelligence',
-    'account-timeline': 'intelligence',
-    'third-party-services': 'intelligence',
-    assessments: 'assessments',
-    'bulk-score': 'assessments',
-    'use-cases': 'assessments',
-    analytics: 'assessments',
-    'business-impact': 'assessments',
-    'business-impact-forecasting': 'assessments',
-    export: 'assessments',
-    'sales-deals': 'sales',
-    'sales-opportunities': 'sales',
-    'sales-pipeline': 'sales',
-    'sales-vendor-intelligence': 'sales',
-    'sales-evaluations': 'sales',
-    'account-strategy': 'sales',
-    team: 'team',
-    departments: 'team',
-    // The detail view is a transient secondary of the current area.
-    detail: 'assessments',
-  };
-
-  const primaryActive = PRIMARY_OF[area] || 'overview';
+  const primaryActive = groupOf(area);
   // The rail lookup is keyed by the PRIMARY area (area holds the secondary
   // id, e.g. 'intelligence-summary').
   const secondary = SECONDARY_OF[primaryActive] || [];
-  // The use-case detail is a transient secondary of the Discovery & Value area:
+  // The use-case detail is a transient secondary of the Value group:
   // its rail item appears only while a use case is open.
   const secondaryItems: { id: string; label: string }[] = [
     ...secondary,
@@ -817,13 +758,36 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
   const shownSideRows = useMemo(() => sortRows(filterRows(sideRows, nav), nav), [sideRows, nav]);
   const pager = paginateNav(shownSideRows, nav, updateNav);
 
+  // UX-35 responsive master-detail: drawer state, focus in on open, focus
+  // back to the trigger on close, Escape closes.
+  const narrowViewport = useNarrowViewport();
+  const [customerDrawerOpen, setCustomerDrawerOpen] = useState(false);
+  const drawerTriggerRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const drawerWasOpen = useRef(false);
+  const drawerTitleId = useId();
+  const showDrawer = narrowViewport && customerDrawerOpen;
+  useEffect(() => {
+    if (showDrawer) {
+      drawerWasOpen.current = true;
+      const first = drawerRef.current?.querySelector<HTMLElement>('input, select, [role="button"], button:not([aria-label="Close customer list"]), [tabindex]:not([tabindex="-1"])');
+      (first ?? drawerRef.current)?.focus();
+    } else if (drawerWasOpen.current) {
+      drawerWasOpen.current = false;
+      drawerTriggerRef.current?.focus();
+    }
+  }, [showDrawer]);
+  // Picking a customer from the drawer closes it.
+  useEffect(() => { setCustomerDrawerOpen(false); }, [selectedCustomer?.id]);
+  // Widening past the breakpoint drops the drawer state.
+  useEffect(() => { if (!narrowViewport) setCustomerDrawerOpen(false); }, [narrowViewport]);
+
   if (loading) return <div role="status" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading...</div>;
 
-  return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--neutral-0)' }}>
-      {/* Left Panel - Customer List (only shown in multi-customer mode) */}
-      {!selectedCustomerName && (
-        <div style={{ width: '340px', background: 'var(--neutral-0)', borderRight: '1px solid var(--divider)', overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
+  // The master list content renders unchanged in the fixed 340px column
+  // (desktop) or inside the drawer (<=900px).
+  const customerListContent = (
+    <>
           <div style={{ padding: '20px', borderBottom: '1px solid var(--divider)' }}>
             <h2 style={{ margin: '0 0 12px 0', fontSize: '1.2rem', color: 'var(--ink)' }}>My Customers</h2>
             {customers.length > 0 && (
@@ -938,11 +902,41 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
               ))
             )}
           </div>
+    </>
+  );
+
+  return (
+    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--neutral-0)' }}>
+      {/* Left Panel - Customer List (only shown in multi-customer mode) */}
+      {!selectedCustomerName && !narrowViewport && (
+        <div style={{ width: '340px', background: 'var(--neutral-0)', borderRight: '1px solid var(--divider)', overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
+          {customerListContent}
         </div>
+      )}
+      {!selectedCustomerName && showDrawer && createPortal(
+        <div style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-drawer)' }}>
+          <div data-testid="customer-drawer-scrim" aria-hidden="true" onClick={() => setCustomerDrawerOpen(false)} style={{ position: 'absolute', inset: 0, background: 'var(--overlay-scrim)' }} />
+          <div ref={drawerRef} role="dialog" aria-modal="true" aria-labelledby={drawerTitleId} tabIndex={-1}
+            onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setCustomerDrawerOpen(false); } }}
+            style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: '85vw', background: 'var(--neutral-0)', borderRight: '1px solid var(--divider)', overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
+            <span id={drawerTitleId} style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>Customer list</span>
+            <button type="button" aria-label="Close customer list" onClick={() => setCustomerDrawerOpen(false)} style={{ position: 'absolute', top: '12px', right: '12px', padding: '4px 10px', background: 'var(--neutral-100)', color: 'var(--neutral-700)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: 'var(--text-14)' }}>✕</button>
+          {customerListContent}
+          </div>
+        </div>,
+        document.body,
       )}
 
       {/* Right Panel - Customer Detail (or single-customer full-width view) */}
       <div style={{ flex: 1, minWidth: 0, overflow: 'auto' }}>
+        {!selectedCustomerName && narrowViewport && (
+          <div style={{ padding: '12px 24px', borderBottom: '1px solid var(--divider)' }}>
+            <button ref={drawerTriggerRef} data-testid="customer-drawer-trigger" type="button" aria-haspopup="dialog" aria-expanded={showDrawer} onClick={() => setCustomerDrawerOpen(true)}
+              style={{ padding: '6px 12px', background: 'var(--neutral-100)', color: 'var(--ink)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: 'var(--text-14)', fontWeight: 600 }}>
+              Customers{selectedCustomer ? `: ${selectedCustomer.name}` : ''}
+            </button>
+          </div>
+        )}
         {/* F12: a transient load failure is an inline banner with a Retry
             that re-runs the same load — the view (selection, tab, round
             input) is no longer unmounted for a full page reload. */}
@@ -1071,7 +1065,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
 
             {/* Two-level customer workspace navigation: the ~5 primary areas plus the
                 per-area secondary rail. The use-case detail is a
-                transient secondary of the Discovery & Value area (it is only
+                transient secondary of the Value group (it is only
                 reached from the Use Cases table). */}
             <SegmentedNav
               panelId={workspacePanelId}

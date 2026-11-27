@@ -1,7 +1,8 @@
 import { DealPromotion } from './DealPromotion';
 import { useDealSources } from '../lib/useDealSources';
 /**
- * Opportunities & Attention panel.
+ * Opportunities panel: openings suggested from customer signals (gaps,
+ * renewals, risks) that have not become deals yet.
  *
  * Synthesizes actionable information across Technology Inventory, Sales
  * Notes, Customer Knowledge, Assessments, and Use Cases as
@@ -150,7 +151,7 @@ export function OpportunitiesPanel({ customerId, onExplore, userRole, allowDeals
     <div style={{ marginBottom: '24px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '12px', flexWrap: 'wrap' }}>
         <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--neutral-700)' }}>
-          Attention
+          Opportunities
           <span style={{ marginLeft: '8px', fontSize: '0.75rem', color: 'var(--neutral-500)', fontWeight: 500 }}>({ops.length})</span>
         </h3>
         {onExplore && (

@@ -151,9 +151,11 @@ afterAll(() => {
 const primaryTab = (label: string) => screen.getByRole('tab', { name: `Navigate to ${label}` });
 
 async function openUseCaseDetail() {
-  const customerRow = await screen.findByRole('button', { name: 'Select customer Energy Test Company' });
+  // Generous timeout: this is the file's first test and pays cold-start
+  // (transform + first jsdom render) on slow hosts; the row renders fine.
+  const customerRow = await screen.findByRole('button', { name: 'Select customer Energy Test Company' }, { timeout: 5000 });
   fireEvent.click(customerRow);
-  fireEvent.click(await screen.findByRole('tab', { name: 'Navigate to Discovery & Value' }));
+  fireEvent.click(await screen.findByRole('tab', { name: 'Navigate to Value' }, { timeout: 5000 }));
   fireEvent.click(primaryTab('Use Cases'));
   const row = await screen.findByRole('button', { name: 'Open assessment Improve operational efficiency' });
   fireEvent.click(row);

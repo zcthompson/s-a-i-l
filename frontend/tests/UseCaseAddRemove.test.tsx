@@ -181,7 +181,7 @@ async function openOverview() {
   // Assessments ▸ Use Cases (it was removed from the Overview proper).
   // the primary tabs render only after the fail-closed access
   // check resolves — await the tab instead of asserting it synchronously.
-  fireEvent.click(await screen.findByRole('tab', { name: 'Navigate to Discovery & Value' }));
+  fireEvent.click(await screen.findByRole('tab', { name: 'Navigate to Value' }));
   fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Use Cases' }));
   await screen.findByText('Use Cases (1)');
   return screen.findByRole('button', { name: /Add use case/ });
@@ -285,7 +285,7 @@ describe('Use-case add/remove in the customer Overview', () => {
     // the table (and its empty state) live under
     // Assessments ▸ Use Cases.
     // await the tab — it renders after the access check resolves.
-    fireEvent.click(await screen.findByRole('tab', { name: 'Navigate to Discovery & Value' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Navigate to Value' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Use Cases' }));
     const emptyState = await screen.findByText('No use cases for this customer yet.');
     expect(emptyState).toBeTruthy();

@@ -1,15 +1,9 @@
 import { useState } from 'react';
 import { useInRouterContext, useSearchParams } from 'react-router-dom';
+import { resolveArea } from './workspaceGroups';
 
-// Edit/remove dialogs and form drafts remain transient.
-const AREAS = new Set([
-  'overview', 'intelligence-summary', 'technology-inventory', 'customer-knowledge',
-  'sales-notes', 'contacts', 'activities', 'tasks', 'account-brief',
-  'third-party-services', 'assessments', 'bulk-score', 'use-cases', 'analytics',
-  'business-impact', 'business-impact-forecasting', 'export', 'sales-opportunities',
-  'sales-evaluations', 'account-strategy', 'team', 'departments', 'detail',
-  'sales-pipeline', 'sales-vendor-intelligence', 'account-timeline', 'sales-deals',
-]);
+// Edit/remove dialogs and form drafts remain transient. The area ids and
+// legacy aliases live in the pure workspace model (workspaceGroups.ts).
 
 type FilterTarget = { customerId: number; prefix: string; params: Record<string, string> };
 type CustomerArea = [string, (area: string, filters?: FilterTarget) => void, number | null, (id: number) => void];
@@ -23,11 +17,11 @@ function parseId(raw: string | null): number | null {
 function useRoutedCustomerArea(): CustomerArea {
   const [params, setParams] = useSearchParams();
   const raw = params.get('area');
-  const area = raw && AREAS.has(raw) ? raw : 'overview';
+  const area = resolveArea(raw) ?? 'overview';
   const detailId = area === 'detail' ? parseId(params.get('customer_uc')) : null;
   const select = (next: string, filters?: FilterTarget) => {
     if (next === 'detail') return;
-    const safe = AREAS.has(next) ? next : 'overview';
+    const safe = resolveArea(next) ?? 'overview';
     if (!filters && raw === safe && !params.has('customer_uc') && !params.has('record_id')) return;
     setParams((previous) => {
       const updated = new URLSearchParams(previous);

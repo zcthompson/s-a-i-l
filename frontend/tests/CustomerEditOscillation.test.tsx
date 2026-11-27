@@ -121,7 +121,7 @@ afterEach(cleanup);
 
 // The header <h2> is rendered outside Suspense and shows getViewLabel(view)
 // — a deterministic probe for the active view regardless of lazy content.
-const headerTitle = () => document.querySelector('main > header h2')?.textContent ?? '';
+const headerTitle = () => document.querySelector('main > header')?.getAttribute('data-view-label') ?? '';
 
 function UrlProbe() {
   const location = useLocation();
@@ -144,7 +144,7 @@ describe('Edit a use case from the customer dashboard Overview', () => {
     // Use Cases (Assessments area): click the use case row -> local detail tab.
     // the table moved from the Overview to the Assessments ▸
     // Use Cases working view.
-    fireEvent.click(await screen.findByRole('tab', { name: 'Navigate to Discovery & Value' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Navigate to Value' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Use Cases' }));
     const ucRow = await screen.findByRole('button', { name: 'Open assessment Improve operational efficiency' });
     fireEvent.click(ucRow);

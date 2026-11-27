@@ -219,19 +219,19 @@ describe('customer workspace route restoration', () => {
   });
 
   it('opens Timeline from the rail, keeps it in history and restores its direct link', async () => {
-    render(<MemoryRouter initialEntries={['/?view=customers&customer=Energy%20Test%20Company&area=intelligence-summary']}><HistoryProbe /><Home /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/?view=customers&customer=Energy%20Test%20Company&area=tasks']}><HistoryProbe /><Home /></MemoryRouter>);
     await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ }, { timeout: 5000 });
     fireEvent.click(tab('Timeline'));
     expect(screen.getByTestId('current-route').textContent).toContain('area=account-timeline');
     expect(tab('Timeline').getAttribute('aria-selected')).toBe('true');
     fireEvent.click(screen.getByText('Browser back'));
-    await screen.findByRole('tab', { name: 'Navigate to Summary', selected: true });
+    await screen.findByRole('tab', { name: 'Navigate to Tasks', selected: true });
     fireEvent.click(screen.getByText('Browser forward'));
     await screen.findByRole('tab', { name: 'Navigate to Timeline', selected: true });
     cleanup();
     render(<MemoryRouter initialEntries={['/?view=customers&customer=Energy%20Test%20Company&area=account-timeline']}><Home /></MemoryRouter>);
     await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ }, { timeout: 5000 });
-    expect(tab('Intelligence').getAttribute('aria-selected')).toBe('true');
+    expect(tab('Relationships').getAttribute('aria-selected')).toBe('true');
     expect(tab('Timeline').getAttribute('aria-selected')).toBe('true');
   });
 
@@ -282,9 +282,9 @@ describe('two-level customer workspace navigation', () => {
     await selectCustomer();
     expect(screen.queryByRole('heading', { name: /^Attention/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'View deals' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'View attention' }));
-    expect(await screen.findByRole('heading', { name: /^Attention/ })).toBeTruthy();
-    expect(tab('Sales').getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'View opportunities' }));
+    expect(await screen.findByRole('heading', { name: /^Opportunities/ })).toBeTruthy();
+    expect(tab('Pipeline').getAttribute('aria-selected')).toBe('true');
     expect(tab('Partner Pipeline')).toBeTruthy();
     expect(tab('Vendor Intelligence')).toBeTruthy();
   });
@@ -292,14 +292,14 @@ describe('two-level customer workspace navigation', () => {
   it.each(['sales-pipeline', 'sales-vendor-intelligence'])('restores the %s destination from its URL', async (area) => {
     render(<MemoryRouter initialEntries={[`/?view=customers&customer=Energy%20Test%20Company&area=${area}`]}><Home /></MemoryRouter>);
     await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ });
-    expect(tab('Sales').getAttribute('aria-selected')).toBe('true');
+    expect(tab('Pipeline').getAttribute('aria-selected')).toBe('true');
     expect(tab(area === 'sales-pipeline' ? 'Partner Pipeline' : 'Vendor Intelligence').getAttribute('aria-selected')).toBe('true');
   });
 
-  it('shows the five primary areas (no emoji, no 15-button pseudo-tab row)', async () => {
+  it('shows the six primary groups (no emoji, no 15-button pseudo-tab row)', async () => {
     await selectCustomer();
     const primary = primaryTabs();
-    expect(primary).toEqual(['Overview', 'Sales', 'Intelligence', 'Discovery & Value', 'Team']);
+    expect(primary).toEqual(['Overview', 'Relationships', 'Pipeline', 'Intelligence', 'Value', 'Team']);
     // The old flat tab labels are gone from the nav (only the secondary
     // rail of the active area would ever show them).
     for (const gone of ['📊 Overview', '📝 Assessments', '📤 Export', '🎯 Sales Evaluations']) {
@@ -317,34 +317,40 @@ describe('two-level customer workspace navigation', () => {
     // (adds Activities + Tasks after Contacts; Timeline follows
     // Brief — the Account 360 derived feed).
     expect(primaryTabs()).toEqual([
-      'Overview', 'Sales', 'Intelligence', 'Discovery & Value', 'Team',
-      'Summary', 'Technology', 'Knowledge', 'Sales Notes', 'Contacts', 'Activities', 'Tasks', 'Brief', 'Timeline', 'Third-Party Services',
+      'Overview', 'Relationships', 'Pipeline', 'Intelligence', 'Value', 'Team',
+      'Summary', 'Technology', 'Knowledge', 'Sales Notes', 'Brief', 'Third-Party Services',
     ]);
 
-    fireEvent.click(tab('Discovery & Value'));
+    fireEvent.click(tab('Value'));
     // (Rounds is the default rail item on entry)
     expect(primaryTabs()).toEqual([
-      'Overview', 'Sales', 'Intelligence', 'Discovery & Value', 'Team',
-      'Summary', 'Use Cases', 'Bulk Score', 'Analytics', 'Business Impact', 'Forecasting', 'Export',
+      'Overview', 'Relationships', 'Pipeline', 'Intelligence', 'Value', 'Team',
+      'Assessments', 'Use Cases', 'Analytics', 'Business Impact', 'Forecasting', 'Export', 'Bulk Score', 'Evaluations',
     ]);
 
-    fireEvent.click(tab('Sales'));
-    // Deals | Attention | Partner Pipeline | Vendor Intelligence | Evaluations | Account Strategy
+    fireEvent.click(tab('Pipeline'));
+    // Deals | Opportunities | Partner Pipeline | Vendor Intelligence | Account Strategy
     expect(primaryTabs()).toEqual([
-      'Overview', 'Sales', 'Intelligence', 'Discovery & Value', 'Team',
-      'Deals', 'Attention', 'Partner Pipeline', 'Vendor Intelligence', 'Evaluations', 'Account Strategy',
+      'Overview', 'Relationships', 'Pipeline', 'Intelligence', 'Value', 'Team',
+      'Deals', 'Opportunities', 'Partner Pipeline', 'Vendor Intelligence', 'Account Strategy',
     ]);
 
     fireEvent.click(tab('Team'));
     expect(primaryTabs()).toEqual([
-      'Overview', 'Sales', 'Intelligence', 'Discovery & Value', 'Team',
+      'Overview', 'Relationships', 'Pipeline', 'Intelligence', 'Value', 'Team',
       'Team', 'Departments',
+    ]);
+
+    fireEvent.click(tab('Relationships'));
+    expect(primaryTabs()).toEqual([
+      'Overview', 'Relationships', 'Pipeline', 'Intelligence', 'Value', 'Team',
+      'Contacts', 'Activities', 'Tasks', 'Timeline',
     ]);
   });
 
   it('clicking a primary area lands on its default section', async () => {
     await selectCustomer();
-    fireEvent.click(tab('Discovery & Value'));
+    fireEvent.click(tab('Value'));
     // the emoji is dropped and the Rounds area is
     // a single consolidated card (the duplicated report table is gone).
     await screen.findByText('Assessment Rounds', { selector: 'h2' });
@@ -354,7 +360,7 @@ describe('two-level customer workspace navigation', () => {
     // Intelligence ▸ Summary is the customer-intelligence summary
     await screen.findByText('Customer Intelligence');
 
-    fireEvent.click(tab('Sales'));
+    fireEvent.click(tab('Pipeline'));
     // Sales ▸ Deals is the default (rep-owned records come first).
     await screen.findByRole('heading', { level: 3, name: /^Deals/ });
   });
@@ -445,5 +451,64 @@ describe('Edit Customer — aliases', () => {
     await selectCustomer();
     fireEvent.click(screen.getByRole('button', { name: 'Customer settings' }));
     expect(screen.queryByRole('menuitem', { name: 'Edit Customer' })).toBeNull();
+  });
+});
+
+describe('responsive master-detail (UX-35)', () => {
+  const stubViewport = (narrow: boolean) => vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+    matches: narrow && query === '(max-width: 900px)',
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })));
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('keeps the fixed side list at desktop widths (no drawer trigger)', async () => {
+    stubViewport(false);
+    renderApp();
+    await screen.findByRole('button', { name: 'Select customer Energy Test Company' }, { timeout: 5000 });
+    expect(screen.queryByTestId('customer-drawer-trigger')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('collapses the list into a labelled modal drawer at <=900px', async () => {
+    stubViewport(true);
+    renderApp();
+    const trigger = await screen.findByTestId('customer-drawer-trigger', {}, { timeout: 5000 });
+    expect(trigger.textContent).toBe('Customers');
+    // The list itself is not in the page until the drawer opens.
+    expect(screen.queryByRole('button', { name: 'Select customer Energy Test Company' })).toBeNull();
+    fireEvent.click(trigger);
+    const drawer = screen.getByRole('dialog', { name: 'Customer list' });
+    expect(drawer.getAttribute('aria-modal')).toBe('true');
+    expect(drawer.contains(document.activeElement)).toBe(true);
+    expect(within(drawer).getByRole('heading', { name: 'My Customers' })).toBeTruthy();
+    // Escape closes and focus returns to the trigger.
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Customer list' })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    // Scrim click closes too.
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByTestId('customer-drawer-scrim'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Picking a customer closes the drawer.
+    fireEvent.click(trigger);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Select customer Energy Test Company' }));
+    await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('the trigger names the current customer and the X button closes the drawer', async () => {
+    stubViewport(true);
+    render(<CustomerDashboard onNavigate={() => undefined} />);
+    const trigger = await screen.findByTestId('customer-drawer-trigger', {}, { timeout: 5000 });
+    fireEvent.click(trigger);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Select customer Energy Test Company' }));
+    await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('customer-drawer-trigger').textContent).toBe('Customers: Energy Test Company');
+    fireEvent.click(screen.getByTestId('customer-drawer-trigger'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close customer list' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

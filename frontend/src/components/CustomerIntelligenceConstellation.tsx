@@ -50,7 +50,7 @@ type DeepLink = { target: string; label: string };
 
 /** Customer-area deep link per data domain (the established rail ids in
  *  CustomerDashboard). Risks and opportunities are synthesis cards — they
- *  live in Sales → Opportunities & Attention. */
+ *  live in Pipeline → Opportunities. */
 const AREA_FOR_DOMAIN: Record<string, DeepLink> = {
   technology: { target: 'technology-inventory', label: 'Open in Technology Inventory' },
   use_case: { target: 'use-cases', label: 'Open in Use Cases' },
@@ -58,8 +58,8 @@ const AREA_FOR_DOMAIN: Record<string, DeepLink> = {
   assessment: { target: 'assessments', label: 'Open in Assessments' },
   assessment_generic: { target: 'assessments', label: 'Open in Assessments' },
   sales_evaluation: { target: 'sales-evaluations', label: 'Open in Sales Evaluations' },
-  risk: { target: 'sales-opportunities', label: 'Open in Attention' },
-  opportunity: { target: 'sales-opportunities', label: 'Open in Attention' },
+  risk: { target: 'sales-opportunities', label: 'Open in Opportunities' },
+  opportunity: { target: 'sales-opportunities', label: 'Open in Opportunities' },
 };
 
 /** Where a risk/opportunity card's evidence record lives (its `evidence.source`). */
@@ -71,7 +71,7 @@ const AREA_FOR_EVIDENCE: Record<string, DeepLink & { name: string }> = {
   sales_evaluation: { name: 'Sales evaluation', target: 'sales-evaluations', label: 'Open evidence in Sales Evaluations' },
   customer_knowledge: { name: 'Customer knowledge', target: 'customer-knowledge', label: 'Open evidence in Knowledge' },
   customer_contacts: { name: 'Contacts', target: 'contacts', label: 'Open evidence in Contacts' },
-  partner_pipeline: { name: 'Partner pipeline', target: 'sales-opportunities', label: 'Open in Attention' },
+  partner_pipeline: { name: 'Partner pipeline', target: 'sales-opportunities', label: 'Open in Opportunities' },
 };
 
 function evidenceOf(node: RenderNode): { source?: string; source_name?: string | null } | null {
@@ -81,7 +81,7 @@ function evidenceOf(node: RenderNode): { source?: string; source_name?: string |
 
 /** Map a selected node to a customer-area deep link: a record opens its
  *  area; a risk/opportunity opens the area holding its evidence record
- *  (else Opportunities & Attention); a domain hub or portion group opens
+ *  (else Opportunities); a domain hub or portion group opens
  *  its domain's area. The account itself has no link. */
 export function deepLinkFor(node: RenderNode): DeepLink | null {
   if (node.metadata?.source === 'rep_deal') return { target: `deal:${node.metadata.deal_id}`, label: 'Open in Deals' };

@@ -205,7 +205,7 @@ describe('long-operation feedback', () => {
     const customerRow = await screen.findByRole('button', { name: 'Select customer Energy Test Company' }, { timeout: 5000 });
     fireEvent.click(customerRow);
     // the use-case table lives under Assessments ▸ Use Cases.
-    fireEvent.click(await screen.findByRole('tab', { name: 'Navigate to Discovery & Value' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Navigate to Value' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Navigate to Use Cases' }));
     const row = await screen.findByRole('button', { name: 'Open assessment Improve operational efficiency' });
     fireEvent.click(row);

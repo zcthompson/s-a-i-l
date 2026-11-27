@@ -102,7 +102,7 @@ const tab = (label: string) => screen.getByRole('tab', { name: `Navigate to ${la
 async function openArea(label: string) {
   render(<MemoryRouter><CustomerDashboard onNavigate={vi.fn()} selectedCustomerName="Acme" /></MemoryRouter>);
   await screen.findByRole('heading', { name: 'Acme' });
-  fireEvent.click(tab('Discovery & Value'));
+  fireEvent.click(tab('Value'));
   if (label !== 'Rounds') fireEvent.click(tab(label));
   if (label === 'Rounds') { fireEvent.click(await screen.findByText('New assessment round', { selector: 'summary' })); fireEvent.click(screen.getByText('Start a new assessment', { selector: 'summary' })); }
 }

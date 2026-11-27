@@ -1,7 +1,7 @@
 /**
  * OpportunitiesPanel tests.
  *
- * Verifies the Opportunities & Attention panel on the redesigned Overview:
+ * Verifies the Opportunities panel on the redesigned Overview:
  * typed opportunity cards with visible evidence/"why",
  * severity semantics, the Generate Sales
  * Evaluation call to action, and defensive behavior —
@@ -78,7 +78,7 @@ describe('OpportunitiesPanel', () => {
     apiMock.getAccountWorkspace.mockResolvedValue(workspace);
     render(<OpportunitiesPanel customerId={1} />);
 
-    expect(await screen.findByText('Attention')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /^Opportunities/ })).toBeTruthy();
     // Typed cards, not generic AI recommendations.
     expect(screen.getByText('Lifecycle Risk')).toBeTruthy();
     expect(screen.getByText('Discovery Needed')).toBeTruthy();

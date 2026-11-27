@@ -371,13 +371,13 @@ describe('selection card wiring', () => {
     expect(rows).toEqual([['Evidence', 'Customer knowledge']]);
   });
 
-  it('risk/opportunity deep-link to the area holding their evidence, else Attention', () => {
+  it('risk/opportunity deep-link to the area holding their evidence, else Opportunities', () => {
     expect(deepLinkFor(node({ metadata: { evidence: { source: 'technology', source_id: 1, source_name: 'RHEL' } } })))
       .toEqual({ target: 'technology-inventory', label: 'Open evidence in Technology Inventory' });
     expect(deepLinkFor(node({ type: 'opportunity', category: 'opportunity', metadata: { evidence: { source: 'sales_note', source_id: 2 } } }))?.target)
       .toBe('sales-notes');
     expect(deepLinkFor(node({ metadata: { evidence: { source: 'unknown_source' } } })))
-      .toEqual({ target: 'sales-opportunities', label: 'Open in Attention' });
+      .toEqual({ target: 'sales-opportunities', label: 'Open in Opportunities' });
   });
 
   it('domain hubs and portion groups open their domain area; the account has no link', () => {
