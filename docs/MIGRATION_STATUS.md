@@ -1,5 +1,49 @@
 # Migration status — restart point
 
+## Resume here (next session, 2026-11-26)
+
+- **State:** W0 (all 10 P0) + W1 (design-system foundation) complete.
+  Tip `f189e5f`, working tree clean, unpushed (push only on owner
+  authorization). Plan of record: `docs/UX_PLAN.md` — read its §5 waves,
+  §6 validation log, §8 owner decisions.
+- **Next action:** W2 (shell, navigation, IA) with LOW-effort workers
+  (owner directive 2026-11-26: low effort only for Claude/Codex; see the
+  DELEGATION POLICY line below and AGENTS.md). W2 scope is in
+  `docs/UX_PLAN.md` §5 (PageHeader adoption, real-button sidebar rows,
+  workspace regrouping, glossary, id deep links, history fixes, responsive
+  master-detail).
+- **Owner decisions still open:** `docs/UX_PLAN.md` §8 items 4–5 —
+  orphaned global views (surface a Portfolio Analytics nav group vs
+  remove) and which API-only features to surface vs deprecate (score
+  governance, Jira, membership transfer, tech dependencies). The wave
+  choice is settled: W2 after this ruling.
+- **Live dev environment (if still running after the Hermes update):**
+  uvicorn on 127.0.0.1:8097 (`SERVE_FRONTEND=1`, SQLite `./sail.db` with
+  the full multi-user demo seed — 33 users, 32 ownership junctions; admin
+  password is the bootstrap value). Restart if dead:
+  `cd /home/zcthompson/s-a-i-l && set -a && . ./.env && set +a &&
+  .venv/bin/uvicorn backend.main:app --port 8097` (rebuild dist first if
+  the frontend changed: `cd frontend && npm run build`). Stop with
+  `pkill -f 'uvicorn backend.main'`. The `:8097` SPA serves the built
+  `frontend/dist` — rebuild after frontend edits or you are looking at a
+  stale app.
+- **Validation baseline at this restart point:** ruff clean; backend
+  2707 passed / 2 skipped (`SAIL_SKIP_REAL_INFERENCE=1`); frontend 868
+  passed + lint/typecheck/build; both design gates pass. Evidence:
+  `.hermes/ux-review-2026-11-26/` (gitignored: full review reports,
+  worker reports `*-w0.out`/`*-w1.out` under
+  `~/.hermes/cache/scratch/sail-ux/`, screenshots 00–36).
+- **Working conventions that carried this phase:** orchestrator (Hermes)
+  keeps architecture decisions, reviews the actual worker diffs, and runs
+  primary validation (full suites + live-browser acceptance); workers get
+  bounded briefs with explicit file ownership (no overlap), acceptance
+  criteria, and privacy limits (never open `.private-migration/`,
+  `s-i-l-t.tar`, `.env`, `.denylist`, `data/`, `sail.db`); commits are
+  human-voiced, no co-author trailers; browser work is text-first (the
+  local model has no vision — use DOM/computed styles, screenshots are
+  user evidence only); real `mousedown` dispatch is required to test
+  click-outside handlers (synthetic `.click()` misses them).
+
 Restart point tag: `w1-complete-2026-11-26` (local). Read
 `AGENTS.md` first. Private working notes live in the ignored
 `.private-migration/HANDOFF.md`.
