@@ -3,20 +3,22 @@
 ## Resume here (next session, 2026-11-27)
 
 - **State:** W0 (all 10 P0) + W1 (design-system foundation) + W2 (shell,
-  navigation, IA) complete. Working tree clean, unpushed (push only on
-  owner authorization). Plan of record: `docs/UX_PLAN.md` — read its §5
-  waves, §6 validation log, §8 owner decisions.
-- **Next action:** W3 (states & a11y) with LOW-effort workers (owner
-  directive 2026-11-26: low effort only for Claude/Codex — see the
-  DELEGATION POLICY line below and AGENTS.md). The W2 UX-20 follow-up
-  slice is DONE (commit `e87de5b` + baseline `cc50e87`): the Portfolio
-  Analytics nav group is live and the four duplicate URL-only views are
-  removed with legacy aliases. W3 scope is in `docs/UX_PLAN.md` §5:
-  loading/empty/error/success contracts applied screen by screen (UX-18
-  toast/skeleton contracts now exist in the kit), contrast fixes, dialog
-  keyboard lifecycle, the login overhaul (W0 left the login
-  labels/autocomplete + weak bootstrap password threads here), mobile
-  overflow table items.
+  navigation, IA) + W3 (states & a11y) complete. Working tree clean,
+  unpushed (push only on owner authorization). Plan of record:
+  `docs/UX_PLAN.md` — read its §5 waves, §6 validation log, §8 owner
+  decisions.
+- **Next action:** W4 (architecture parity + polish) with LOW-effort
+  workers (owner directive 2026-11-26: low effort only for Claude/Codex —
+  see the DELEGATION POLICY line below and AGENTS.md). Ruled W4 scope
+  (`docs/UX_PLAN.md` §5/§8, owner 2026-11-27): surface SCORE GOVERNANCE
+  (review/approve-reject scores + dimension config — use-case detail +
+  Admin); hide/deprecate Jira ticket creation + its config section,
+  team-ops actions (membership grants, ownership transfer), admin project
+  config (app name, maintenance mode, category CRUD) and tech dependency
+  CRUD; bundle split (UX-29 — CustomerDashboard is ~987 kB), the icon-set
+  replacement of the emoji (owner ruling 2026-11-26: revisit), compact-mode
+  zoom removal once paddings are tokenized, UX-50 generic source labels,
+  P2 polish batch.
 - **Owner decisions:** all §8 items RESOLVED 2026-11-27. Items 4–5
   (orphaned views, API-only features) were ruled after W2 shipped:
   UX-20 = surface the four portfolio-grade views as a "Portfolio
@@ -57,7 +59,14 @@
   it; a CDP device-metrics override does not fire `matchMedia` change
   events, so breakpoint browser checks need resize + reload; vitest
   `findBy*` defaults to 1s — the first test of a file pays jsdom
-  cold-start and needs an explicit timeout on slow hosts).
+  cold-start and needs an explicit timeout on slow hosts). W3 added:
+  worker "typecheck clean" self-reports are NOT trusted for final state —
+  W3 workers' last edits left duplicated content appended to 8 files
+  (entire components repeated up to 11×; undetected by the workers' own
+  test runs because the corruption landed after their validation). The
+  orchestrator re-ran tsc + a duplication scan (repeated `export
+  default`/long-block scan) before committing and repaired the first
+  complete copy of each file. Keep that check in every wave.
 
 Restart point tag: `w2-complete-2026-11-27` (local). Read
 `AGENTS.md` first. Private working notes live in the ignored
@@ -213,6 +222,53 @@ deliberately NOT started in W2; API-only features UX-47…49 — W4 scope).
   the assessment list; the customer workspace's Business Impact area
   still shows the matrix with the single customer h1 (no competing
   header/title).
+
+## Validation at W3 restart point (2026-11-27, post-W3)
+- Three concurrent LOW-effort workers (Claude ×2, Codex ×1) partitioned by
+  component area: auth/login/global-shell (Login, index.html, theme.css,
+  DepartmentManager, NotificationBell, backend seed/auth, README),
+  customer workspace (CustomerDashboard, knowledge browser, assessment
+  form, deals/tasks/comments/strategy/analytics panels), global surfaces
+  (App boot, Home, HomeDashboard, AdminPage, Settings, the page roots,
+  import panes, admin dashboard). Workers exceeded their declared file
+  lists into adjacent surfaces (states/confirms are cross-cutting) — all
+  reviewed, suite-verified as a whole.
+- **Orchestrator repairs (W3 incident):** the workers' final edits left
+  duplicated content appended in 8 files (IntegrationSettings ×11 copies,
+  AdminPage ×7, AnalyticsDashboard ×3, Settings ×3, AssessmentForm/
+  ScoringDashboard/ConstellationErrorBoundary/GlobalErrorBoundary ×2,
+  CustomerExport +1 partial block) — landed AFTER the workers' own
+  validation, so their green typecheck/test reports predate it.
+  Repaired by truncating each file to its first complete copy (verified:
+  worker change markers present in the kept copy, tsc clean, tests
+  green). Lesson recorded in the working conventions above.
+- Orchestrator fixes on top: `--on-positive`/`--on-warning` per-theme
+  tokens + the verification-badge contrast (raw `#1f2937` on amber and
+  white-on-solid-status → tokens, SalesNotes/TechnologyInventory/
+  ThirdPartyServices/DepartmentManager); the "Create customer"
+  accessible-name collision (EmptyState action → "New customer");
+  AdminDestinationGates cold-start timeout; UX-45 codemod (185 redundant
+  `role="button"` on real buttons/ActionButton props removed; the ~28
+  remaining are legit div/span rows).
+- Backend: 2707 passed / 2 skipped (`SAIL_SKIP_REAL_INFERENCE=1`), ruff
+  clean; `SAIL_ADMIN_BOOTSTRAP_PASSWORD` honored (weak value → startup
+  error; unset → documented default + warning; 4 new tests).
+- frontend: 975 passed (937 + 38 new), zero unhandled errors;
+  `lint`, `typecheck`, `build` pass (isolated, post-repair). Both design
+  gates pass (baseline re-keyed to 961: 0 new debt, 32 removed).
+- Live (127.0.0.1:8097, fresh dist, admin): login labels/autocomplete +
+  primary/quiet actions + fluid card; register form with real email
+  (required, validated, `new-password`/`email` autocomplete); reset
+  ConfirmDialog (danger variant, cancel path); notification panel —
+  focus in on open, Escape closes + focus back to the bell, live region
+  on the panel, width clamped; dashboard money — zero per-row currency
+  notes, one caption; Settings/Admin tabs are SegmentedNav
+  (role=tablist); skip link reveals on focus (computed left 8px when
+  focused); edit-customer kit Dialog (focus in, associated Field labels,
+  Escape); Portfolio Analytics nav group intact (W2 regression spot).
+  Note: Settings shows an honest "Unsaved changes" until the first
+  account appearance save (server `appearance: null` for fresh
+  accounts) — by design, clears on Save Appearance.
 
 ## Review evidence (name review, restart session)
 - Name-list cross-reference: a fresh extraction from the archived data CSVs

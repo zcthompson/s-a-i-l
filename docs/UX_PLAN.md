@@ -356,6 +356,24 @@ test + a live-browser pass on the touched surfaces):
 - **W3 — States & a11y.** Loading/empty/error/success contracts applied
   screen by screen, contrast fixes, dialog keyboard lifecycle, login
   overhaul, mobile overflow table items.
+  **COMPLETE 2026-11-27** (three concurrent LOW-effort workers partitioned
+  by component area; orchestrator reviewed, repaired 8 worker-corrupted
+  files — see MIGRATION_STATUS "Validation at W3 restart point" — and ran
+  primary validation). Delivered: skeleton/empty/inline-retry/toast
+  contracts across the dashboard, admin, workspace and import surfaces;
+  the boot phase is a branded screen; all custom modals/overlays are kit
+  Dialog/ConfirmDialog on `useDialogFocus` (edit-customer + Fields,
+  assessment discard, knowledge upload + dialog, every native
+  confirm/alert app-wide — semantics preserved); login rework (real
+  labels + autocomplete, register in a `<form>` with a real email, one
+  primary action, fluid card); `SAIL_ADMIN_BOOTSTRAP_PASSWORD` with the
+  password policy enforced; skip-link focus reveal; NotificationBell
+  keyboard contract + clamped width; contrast tokens
+  (`--status-*-on-soft`, `--on-positive`, `--on-warning`, per theme) and
+  the sub-12px / neutral-400 floor; Settings + Admin tabs on
+  SegmentedNav; admin tables in a contained scroll frame; mobile tab-bar
+  scroll affordance; UX-45 redundant `role="button"` codemod (0 left on
+  real buttons).
 - **W4 — Architecture parity + polish.** Ruled scope (owner 2026-11-27):
   surface score governance (review/approve-reject scores + dimension
   config); hide/deprecate Jira ticket creation + its config section,
@@ -450,8 +468,9 @@ primary validation.
 6. **Wave selection**: which wave to start (recommendation: W0 — all P0,
    ~1–2 weeks of worker time).
 
-Status: **W0 + W1 + W2 complete (2026-11-26/27), all §8 owner rulings
-resolved and applied (2026-11-27; UX-20 slice landed as `e87de5b` +
-baseline `cc50e87`).** W3–W4 open. Next start = W3 (states & a11y,
-low-effort workers); W4 begins with the ruled score-governance surface
-and the hide/deprecate work.
+Status: **W0 + W1 + W2 + W3 complete (2026-11-26/27); all §8 owner
+rulings resolved and applied (2026-11-27).** W4 open. Next start = W4
+(architecture parity + polish): the ruled score-governance surface, the
+hide/deprecate work (Jira, team-ops, admin project config, tech
+dependency CRUD), bundle split (UX-29), the icon-set revisit,
+compact-mode zoom removal, UX-50 generic source labels, P2 batch.
