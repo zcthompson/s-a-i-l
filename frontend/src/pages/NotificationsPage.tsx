@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/kit';
 /**
  * NotificationsPage — full-screen notifications view with real-time WebSocket updates.
  */
@@ -166,30 +167,16 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
 
   return (
     <div style={{ maxWidth: '800px', margin: '0 auto', padding: '24px' }}>
-      {/* Header */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: '24px',
-        paddingBottom: '16px',
-        borderBottom: '1px solid var(--divider)',
-      }}>
-        <div>
-          <h2 style={{ margin: '0 0 4px 0', color: 'var(--ink)', fontSize: '1.2rem' }}>
-            Notifications
-          </h2>
-          <p style={{ margin: 0, color: 'var(--neutral-500)', fontSize: '0.85rem' }}>
+      <PageHeader title="Notifications" pageTitle="Notifications · S-A-I-L" subtitle={<>
             {count.unread > 0
               ? `${count.unread} unread notification${count.unread > 1 ? 's' : ''}`
               : 'All caught up'}
             {countStale && (
-              <span role="status" aria-live="polite" style={{ marginLeft: '8px', fontSize: '0.78rem', color: 'var(--status-warning)' }}>
+              <span role="status" aria-live="polite" style={{ marginLeft: '8px', fontSize: 'var(--text-12)', color: 'var(--status-warning)' }}>
                 · counts may be out of date
               </span>
             )}
-          </p>
-        </div>
+      </>} actions={
         <button
           role="button"
           aria-label="Go back"
@@ -207,7 +194,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
         >
           ← Back
         </button>
-      </div>
+      } />
 
       {/* View Tabs */}
       <div style={{

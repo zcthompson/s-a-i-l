@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/kit';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { GlobalStats, PortfolioAccountImpact, AccountImpactCoverage, Customer } from '../types/use_case';
@@ -132,13 +133,8 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
   return (
     <div style={{ padding: 'clamp(10px, 3vw, 24px)', maxWidth: '1400px', minWidth: 0, margin: '0 auto' }}>
       <style>{`#dashboard-portfolio-table th button:focus-visible { outline: 3px solid var(--brand-700); outline-offset: 2px; border-radius: 2px; }`}</style>
-      <div style={{ marginBottom: '24px' }}>
-        <h1 style={{ margin: '0 0 4px 0', fontSize: '1.8rem', color: 'var(--ink)' }}>Dashboard</h1>
-        <p style={{ margin: 0, color: 'var(--neutral-500)', fontSize: '0.95rem' }}>
-          {/* UX audit #12: pluralize the count ("1 customers" → "1 customer"). */}
-          {!scopeReady && !activeError ? 'Portfolio updating…' : customerCount == null ? 'Customer portfolio unavailable' : `Customer portfolio — ${customerCount} customer${customerCount === 1 ? '' : 's'}`}
-        </p>
-      </div>
+      <PageHeader title="Dashboard" pageTitle="Dashboard · S-A-I-L"
+        subtitle={!scopeReady && !activeError ? 'Portfolio updating…' : customerCount == null ? 'Customer portfolio unavailable' : `Customer portfolio — ${customerCount} customer${customerCount === 1 ? '' : 's'}`} />
 
       {username && <div style={{ marginBottom: '24px' }}><MyTasksBlock username={username} onOpenAccount={name => onNavigate('customers', name)} /></div>}
       {username && <div style={{ marginBottom: '24px' }}><MyWorkBlock onOpenCustomer={(id, dealId) => {

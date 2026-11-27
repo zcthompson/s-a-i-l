@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/kit';
 import { ActionButton } from '../components/ActionButton';
 import { needsAccountAppearanceSave, saveAccountAppearance } from '../lib/accountAppearance';
 import { SectionIcon } from '../components/SectionIcon';
@@ -228,8 +229,7 @@ export function Settings({ onBack }: SettingsProps) {
 
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto', padding: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-        <h1 style={{ margin: 0, fontSize: '1.8rem', color: 'var(--ink)' }}><SectionIcon name="⚙️" /> Settings</h1>
+      <PageHeader title="Settings" pageTitle="Settings · S-A-I-L" actions={<>
         {onBack && (
           <button role="button" aria-label="Back to previous page"
             onClick={onBack}
@@ -247,7 +247,7 @@ export function Settings({ onBack }: SettingsProps) {
             ← Back
           </button>
         )}
-      </div>
+      </>} />
 
       {/* Save indicator */}
       {saved && (

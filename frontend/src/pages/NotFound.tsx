@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/kit';
 import { SectionIcon } from '../components/SectionIcon';
 /**
  * NotFound — catch-all route view. UX audit #2 (2026-09-13): unknown paths
@@ -26,13 +27,8 @@ export function NotFound({ path }: NotFoundProps) {
     >
       <div style={{ textAlign: 'center', maxWidth: '420px' }}>
         <div style={{ fontSize: '3rem', marginBottom: '12px' }} aria-hidden="true"><SectionIcon name="🧭" size={40} /></div>
-        <h1 style={{ margin: '0 0 8px 0', fontSize: '1.4rem', color: 'var(--ink)' }}>
-          Page not found
-        </h1>
-        <p style={{ margin: '0 0 6px 0', color: 'var(--neutral-500)', fontSize: '0.95rem' }}>
-          The page you were looking for doesn't exist — the link may be stale or the address was
-          mistyped.
-        </p>
+        <PageHeader title="Page not found" pageTitle="Page not found · S-A-I-L"
+          subtitle="The page you were looking for doesn't exist — the link may be stale or the address was mistyped." />
         {path && (
           <p style={{ margin: '0 0 16px 0', color: 'var(--neutral-500)', fontSize: '0.8rem', overflowWrap: 'anywhere' }}>
             {/* useMatch('/*') drops the leading slash — restore it for display. */}

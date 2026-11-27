@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/kit';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -5,7 +6,7 @@ import { UseCase, StatsResponse, Customer } from '../types/use_case';
 import { ImpactMatrix } from '../components/ImpactMatrix';
 import { AnalyticsDashboard } from '../components/AnalyticsDashboard';
 
-export function BusinessImpact({ onBack, customer, embedded }: { onBack?: () => void; customer?: { id: number; name: string }; embedded?: boolean } = {}) {
+export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embedded ?? false }: { onBack?: () => void; customer?: { id: number; name: string }; embedded?: boolean; inWorkspace?: boolean } = {}) {
   const navigate = useNavigate();
   const [useCases, setUseCases] = useState<UseCase[]>([]);
   const [stats, setStats] = useState<StatsResponse | null>(null);
@@ -70,36 +71,10 @@ export function BusinessImpact({ onBack, customer, embedded }: { onBack?: () => 
     }
   };
 
-  if (loading) return <div role="status" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading business impact analysis...</div>;
-  if (error) return <div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', marginBottom: '24px' }}>
-    <span aria-hidden="true">⚠️ </span>{error}
-    <button role="button" aria-label="Retry loading business impact" onClick={loadData} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
-  </div>;
-  if (!stats) return <div role="alert" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>No data available for business impact analysis.</div>;
-
-  const scored = useCases.filter(uc => uc.overall_score != null);
-  const avgSavings = scored.length > 0 ? (stats.impact_summary.total_savings / scored.length) : 0;
-  const avgRevenue = scored.length > 0 ? (stats.impact_summary.total_revenue / scored.length) : 0;
-
-  const getScoreColor = (score: number) => {
-    if (score >= 70) return 'var(--status-positive)';
-    if (score >= 35) return 'var(--status-warning)';
-    return 'var(--status-negative)';
-  };
-
-  return (
-    <div style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-        <div>
-          <h1 style={{ margin: '0 0 4px 0', fontSize: '1.8rem', color: 'var(--ink)' }}>
-            {customer ? `Business Impact — ${customer.name}` : 'Business Impact Analysis'}
-          </h1>
-          <p style={{ margin: 0, color: 'var(--neutral-500)', fontSize: '0.95rem' }}>
-            {customer
-              ? `ROI analysis, savings, and revenue projections from ${customer.name}'s AI assessments`
-              : 'ROI analysis, savings, and revenue projections from AI assessments'}
-          </p>
-        </div>
+  const label = customer ? `Business Impact — ${customer.name}` : 'Business Impact Analysis';
+  const header = !inWorkspace && <PageHeader title={label} pageTitle={`${label} · S-A-I-L`}
+    subtitle={customer ? `ROI analysis, savings, and revenue projections from ${customer.name}'s AI assessments` : 'ROI analysis, savings, and revenue projections from AI assessments'}
+    actions={<>
         {embedded ? null : onBack ? (
           <button role="button" aria-label="Back to dashboard" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 500 }}>
             ← Back to Dashboard
@@ -121,7 +96,28 @@ export function BusinessImpact({ onBack, customer, embedded }: { onBack?: () => 
           ))}
         </select>
         )}
-      </div>
+    </>} />;
+
+  if (loading) return <>{header}<div role="status" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading business impact analysis...</div></>;
+  if (error) return <>{header}<div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', marginBottom: '24px' }}>
+    <span aria-hidden="true">⚠️ </span>{error}
+    <button role="button" aria-label="Retry loading business impact" onClick={loadData} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
+  </div></>;
+  if (!stats) return <>{header}<div role="alert" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>No data available for business impact analysis.</div></>;
+
+  const scored = useCases.filter(uc => uc.overall_score != null);
+  const avgSavings = scored.length > 0 ? (stats.impact_summary.total_savings / scored.length) : 0;
+  const avgRevenue = scored.length > 0 ? (stats.impact_summary.total_revenue / scored.length) : 0;
+
+  const getScoreColor = (score: number) => {
+    if (score >= 70) return 'var(--status-positive)';
+    if (score >= 35) return 'var(--status-warning)';
+    return 'var(--status-negative)';
+  };
+
+  return (
+    <div style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto' }}>
+      {header}
 
       {/* Business Impact Matrix + Quadrant — customer-scoped only, at the top
           of the customer section (moved here from the customer analytics tab) */}

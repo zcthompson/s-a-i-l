@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/kit';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { UseCase, Customer } from '../types/use_case';
@@ -146,14 +147,7 @@ export function AssessmentList({ onSelect, onScore, onEdit }: AssessmentListProp
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-        <div>
-          <h1 style={{ margin: '0 0 4px 0', fontSize: '1.5rem', color: 'var(--ink)' }}>My Assessments</h1>
-          <p style={{ margin: 0, color: 'var(--neutral-500)', fontSize: '0.9rem' }}>
-            {useCases.length} use cases · {pageLabel}
-          </p>
-        </div>
-      </div>
+      <PageHeader title="My Assessments" subtitle={`${useCases.length} use cases · ${pageLabel}`} pageTitle="My Assessments · S-A-I-L" />
 
       {/* Filters */}
       <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap', alignItems: 'flex-start' }}>

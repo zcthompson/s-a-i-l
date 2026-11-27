@@ -1,5 +1,5 @@
+import { PageHeader } from '../components/kit';
 import { ExportOption } from '../components/ExportOption';
-import { SectionIcon } from '../components/SectionIcon';
 /**
  * Export section parent page — exports a full customer assessment round
  * (active or archived) as a formatted PDF/Excel/CSV report.
@@ -124,29 +124,22 @@ export function ExportPage({ initialFormat }: ExportPageProps = {}) {
     }
   };
 
+  const label = `Export${initialFormat ? ` — ${FORMAT_LABELS[initialFormat]}` : ''}`;
+  const header = <PageHeader title={label} pageTitle={`${label} · S-A-I-L`}
+    subtitle={<>Export an active or archived customer assessment round as a formatted report, with every sheet computed from exactly that round's use cases.{initialFormat && ` Focused format: ${FORMAT_LABELS[initialFormat]} — other formats below.`}</>} />;
+
   if (loading) {
     return (
-      <div role="status" style={{ padding: '2rem', textAlign: 'center', color: 'var(--brand-700)' }}>
+      <>{header}<div role="status" style={{ padding: '2rem', textAlign: 'center', color: 'var(--brand-700)' }}>
         Loading export options...
-      </div>
+      </div></>
     );
   }
 
   return (
     <div style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto' }}>
-      <h2 style={{ color: 'var(--ink)', marginBottom: '12px', fontSize: '1.4rem' }}>
-        <SectionIcon name="📤" /> Export{initialFormat ? ` — ${FORMAT_LABELS[initialFormat]}` : ''}
-      </h2>
-      <p style={{ color: 'var(--neutral-500)', marginBottom: '24px', fontSize: '0.95rem', lineHeight: 1.5 }}>
-        Export a full customer assessment — an active or archived round — as a formatted report.
-        The report contains exactly the selected round's use cases; every sheet is computed from
-        the same scoped set.
-        {initialFormat && (
-          <span style={{ display: 'block', marginTop: '4px', fontSize: '0.85rem', color: 'var(--brand-700)' }}>
-            Focused format: {FORMAT_LABELS[initialFormat]} — other formats below.
-          </span>
-        )}
-      </p>
+      {header}
+
 
       {error && (
         <div role="alert" style={{

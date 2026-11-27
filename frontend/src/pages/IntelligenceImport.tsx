@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/kit';
 /**
  * Intelligence Import (Global Intelligence) — source-selectable surface. Each
  * source pane is self-contained (form + history + detail). The selector is a
@@ -72,8 +73,8 @@ export function IntelligenceImport({ onOpenCustomer }: IntelligenceImportProps =
 
   return (
     <div style={{ padding: '2rem', maxWidth: '1100px', margin: '0 auto' }} data-testid="intelligence-import">
-      <h2 style={{ color: 'var(--ink)', marginBottom: '8px', fontSize: '1.4rem' }}>Intelligence Import</h2>
-      <p style={{ color: 'var(--neutral-500)', fontSize: '0.85rem' }}>Refreshing or leaving this page clears any unsubmitted file and form entries. Select the file again to import it.</p>
+      <PageHeader title="Intelligence Import" pageTitle="Intelligence Import · S-A-I-L"
+        subtitle="Refreshing or leaving this page clears any unsubmitted file and form entries; select the file again to import it." />
       <div style={{ margin: '0 0 16px' }}>
         <label htmlFor="intelligence-import-source" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--neutral-500)', marginBottom: '4px' }}>
           Import source
