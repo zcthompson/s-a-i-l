@@ -593,20 +593,23 @@ export function Home() {
   const handleEdit = async (data: any) => {
     if (!selectedUseCase) return;
     const signal = startLoading('Saving changes…');
-    // FE-06: refresh from the mutation's response, not by scanning the first
-    // list page — a save followed by a refresh failure is NOT an unsaved
-    // edit, and the record is always present (no silent 100-row truncation).
-    const updated = await api.update(selectedUseCase.id, data, signal);
-    stopLoading();
-    setSelectedUseCase(updated);
-    const ret = customerReturn;
-    setCustomerReturn(null);
-    if (ret) {
-      // Edit was started from a customer dashboard: return to that customer
-      setSelectedCustomerName(ret);
-      setView('customers');
-    } else {
-      setView('detail');
+    try {
+      // FE-06: refresh from the mutation's response, not by scanning the first
+      // list page — a save followed by a refresh failure is NOT an unsaved
+      // edit, and the record is always present (no silent 100-row truncation).
+      const updated = await api.update(selectedUseCase.id, data, signal);
+      setSelectedUseCase(updated);
+      const ret = customerReturn;
+      setCustomerReturn(null);
+      if (ret) {
+        // Edit was started from a customer dashboard: return to that customer
+        setSelectedCustomerName(ret);
+        setView('customers');
+      } else {
+        setView('detail');
+      }
+    } finally {
+      stopLoading();
     }
   };
 

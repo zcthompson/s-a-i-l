@@ -91,8 +91,8 @@ export function PDFReport({ useCases = [], selectedIds = [], onBack }: PDFReport
       {exporting && <div role="status" aria-live="polite" style={{ padding: '12px', textAlign: 'center', color: 'var(--neutral-500)' }}>Preparing PDF report…</div>}
 
       <div style={{ marginBottom: '1rem' }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.75rem' }}>
-          <input aria-label="P D F Report field"
+        <label htmlFor="pdf-report-select-all" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.75rem' }}>
+          <input id="pdf-report-select-all"
             type="checkbox"
             checked={allChecked}
             onChange={(e) => setAllChecked(e.target.checked)}
@@ -105,6 +105,7 @@ export function PDFReport({ useCases = [], selectedIds = [], onBack }: PDFReport
           {useCases.map((useCase) => (
             <label
               key={useCase.id}
+              htmlFor={`pdf-report-use-case-${useCase.id}`}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -114,7 +115,7 @@ export function PDFReport({ useCases = [], selectedIds = [], onBack }: PDFReport
                 cursor: 'pointer',
               }}
             >
-              <input aria-label="P D F Report field"
+              <input id={`pdf-report-use-case-${useCase.id}`}
                 type="checkbox"
                 checked={!allChecked && selectedIds.includes(useCase.id)}
                 onChange={(e) => {

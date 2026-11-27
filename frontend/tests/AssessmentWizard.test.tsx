@@ -76,6 +76,27 @@ const VIEWED_RECORD = {
 const next = () => fireEvent.click(screen.getByRole('button', { name: 'Go to next step' }));
 
 describe('AssessmentForm wizard (FE-02/06/07)', () => {
+  it('gives basic, repeated, and impact fields distinct accessible names', async () => {
+    render(<AssessmentForm editMode initialData={VIEWED_RECORD} onSubmit={() => {}} onCancel={() => {}} />);
+    await screen.findByText('Step 1: Basic Info');
+    expect(screen.getByRole('combobox', { name: 'Customer *' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Department' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Use Case Title *' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Description' })).toBeTruthy();
+    for (const [label, add] of [['Goal', 'Add a goal'], ['Challenge', 'Add a challenge'], ['Pain Point', 'Add a pain point']]) {
+      next();
+      fireEvent.click(screen.getByRole('button', { name: add }));
+      expect(screen.getByRole('textbox', { name: `${label} 1` })).toBeTruthy();
+      expect(screen.getByRole('textbox', { name: `${label} 2` })).toBeTruthy();
+    }
+    next();
+    expect(screen.getByRole('combobox', { name: 'Impact Category' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Impact Description' })).toBeTruthy();
+    expect(screen.getByRole('spinbutton', { name: 'Estimated Savings ($)' })).toBeTruthy();
+    expect(screen.getByRole('spinbutton', { name: 'Estimated Revenue ($)' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Timeline Estimate' })).toBeTruthy();
+  });
+
   it('FE-07: edit mode starts at "Step 1: Basic Info" and shows 6 steps', async () => {
     render(<AssessmentForm editMode initialData={VIEWED_RECORD} onSubmit={() => {}} onCancel={() => {}} />);
     await waitFor(() => expect(screen.getByText('Step 1: Basic Info')).toBeTruthy());
@@ -127,8 +148,7 @@ describe('AssessmentForm wizard (FE-02/06/07)', () => {
     next();
     await waitFor(() => expect(screen.getByText('Step 2: Basic Info')).toBeTruthy());
     // Pick customer + set title.
-    const selects = screen.getAllByLabelText('Assessment Form selection');
-    fireEvent.change(selects[0], { target: { value: 'CustA' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Customer *' }), { target: { value: 'CustA' } });
     const title = screen.getByPlaceholderText('e.g., AI-Powered Customer Support');
     fireEvent.change(title, { target: { value: 'New blank assessment' } });
     // Forward to Review (Goals → Challenges → Pain Points → Impact → Review).

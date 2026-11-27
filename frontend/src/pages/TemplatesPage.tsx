@@ -349,7 +349,7 @@ export function TemplatesPage({ customer, onCreated, onCancel, onBack, onStartBl
       <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '24px', border: '1px solid var(--divider)' }}>
         {!customer && (
           <div style={{ marginBottom: '20px' }}>
-            <label style={{
+            <label htmlFor="template-customer" style={{
               display: 'block',
               marginBottom: '8px',
               fontSize: '0.95rem',
@@ -359,7 +359,7 @@ export function TemplatesPage({ customer, onCreated, onCancel, onBack, onStartBl
               Customer *
             </label>
             <select
-              aria-label="Templates Page field"
+              id="template-customer"
               value={globalCustomerId ?? ''}
               onChange={(e) => setGlobalCustomerId(e.target.value ? Number(e.target.value) : null)}
               style={{

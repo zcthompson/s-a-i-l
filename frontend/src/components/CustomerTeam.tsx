@@ -255,6 +255,7 @@ export const CustomerTeam: React.FC<CustomerTeamProps> = ({ customerName, custom
                   {isAdmin ? (
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <RoleSelect
+                        username={user.username || String(user.user_id)}
                         value={user.role}
                         onChange={(newRole) => handleUpdateRole(user, newRole)}
                         disabled={user.role === 'owner'}
@@ -295,11 +296,11 @@ export const CustomerTeam: React.FC<CustomerTeamProps> = ({ customerName, custom
             <h3 style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--neutral-900)', marginBottom: '16px' }}>Add User to {customerName}</h3>
 
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: 'var(--neutral-700)', marginBottom: '4px' }}>
+              <label htmlFor="customer-team-user-id" style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: 'var(--neutral-700)', marginBottom: '4px' }}>
                 User ID
               </label>
               <input
-                aria-label="Customer Team field"
+                id="customer-team-user-id"
                 type="number"
                 value={newUserId}
                 onChange={(e) => setNewUserId(e.target.value)}
@@ -309,11 +310,11 @@ export const CustomerTeam: React.FC<CustomerTeamProps> = ({ customerName, custom
             </div>
 
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: 'var(--neutral-700)', marginBottom: '4px' }}>
+              <label htmlFor="customer-team-new-role" style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: 'var(--neutral-700)', marginBottom: '4px' }}>
                 Role
               </label>
               <select
-                aria-label="Customer Team selection"
+                id="customer-team-new-role"
                 value={newRole}
                 onChange={(e) => setNewRole(e.target.value)}
                 style={styles.select}
@@ -381,14 +382,15 @@ function RoleBadge({ role }: { role: string }) {
   );
 }
 
-function RoleSelect({ value, onChange, disabled }: {
+function RoleSelect({ username, value, onChange, disabled }: {
+  username: string;
   value: string;
   onChange: (role: string) => void;
   disabled: boolean;
 }) {
   return (
     <select
-      aria-label="Customer Team selection"
+      aria-label={`Role for ${username}`}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       disabled={disabled}

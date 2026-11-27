@@ -387,8 +387,8 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
         <div>
           {/* Customer selection */}
           <div style={{ marginBottom: 16 }}>
-            <label style={labelStyle}>Customer *</label>
-            <select aria-label="Assessment Form selection"
+            <label htmlFor="assessment-customer" style={labelStyle}>Customer *</label>
+            <select id="assessment-customer"
               style={inputStyle}
               value={selectedCustomerName}
               onChange={e => {
@@ -464,8 +464,8 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
 
           {/* Department selection */}
           <div style={{ marginBottom: 16 }}>
-            <label style={labelStyle}>Department</label>
-            <select aria-label="Assessment Form selection"
+            <label htmlFor="assessment-department" style={labelStyle}>Department</label>
+            <select id="assessment-department"
               style={inputStyle}
               value={selectedDepartmentId ?? ''}
               onChange={e => {
@@ -512,12 +512,12 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
           </div>
 
           <div style={{ marginBottom: 16 }}>
-            <label style={labelStyle}>Use Case Title *</label>
-            <input aria-label="Assessment Form field" style={inputStyle} value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., AI-Powered Customer Support" />
+            <label htmlFor="assessment-title" style={labelStyle}>Use Case Title *</label>
+            <input id="assessment-title" style={inputStyle} value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., AI-Powered Customer Support" />
           </div>
           <div style={{ marginBottom: 16 }}>
-            <label style={labelStyle}>Description</label>
-            <textarea aria-label="Assessment Form field" style={{ ...inputStyle, minHeight: 100 }} value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe the use case and its purpose..." />
+            <label htmlFor="assessment-description" style={labelStyle}>Description</label>
+            <textarea id="assessment-description" style={{ ...inputStyle, minHeight: 100 }} value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe the use case and its purpose..." />
           </div>
         </div>
       );
@@ -528,7 +528,7 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
           {goals.map((g, i) => (
             <div key={i} style={{ marginBottom: 10, display: 'flex', gap: 8, alignItems: 'center' }}>
               <span style={{ color: 'var(--brand-700)', fontWeight: 600, minWidth: 20 }}>{i + 1}.</span>
-              <input aria-label="Assessment Form field" style={{ ...inputStyle, flex: 1 }} value={g} onChange={e => updateGoal(i, e.target.value)} placeholder={`Goal ${i + 1}`} />
+              <input aria-label={`Goal ${i + 1}`} style={{ ...inputStyle, flex: 1 }} value={g} onChange={e => updateGoal(i, e.target.value)} placeholder={`Goal ${i + 1}`} />
               {goals.length > 1 && (
                 <button role="button" aria-label={`Remove goal ${i + 1}`} onClick={() => removeGoal(i)} style={{ background: 'var(--status-negative-soft)', border: 'none', borderRadius: 'var(--radius-sm)', padding: '4px 8px', cursor: 'pointer', color: 'var(--status-negative)', fontSize: '0.8rem' }}>X</button>
               )}
@@ -544,7 +544,7 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
           {challenges.map((c, i) => (
             <div key={i} style={{ marginBottom: 10, display: 'flex', gap: 8, alignItems: 'center' }}>
               <span style={{ color: 'var(--brand-700)', fontWeight: 600, minWidth: 20 }}>{i + 1}.</span>
-              <input aria-label="Assessment Form field" style={{ ...inputStyle, flex: 1 }} value={c} onChange={e => updateChallenge(i, e.target.value)} placeholder={`Challenge ${i + 1}`} />
+              <input aria-label={`Challenge ${i + 1}`} style={{ ...inputStyle, flex: 1 }} value={c} onChange={e => updateChallenge(i, e.target.value)} placeholder={`Challenge ${i + 1}`} />
               {challenges.length > 1 && (
                 <button role="button" aria-label={`Remove challenge ${i + 1}`} onClick={() => removeChallenge(i)} style={{ background: 'var(--status-negative-soft)', border: 'none', borderRadius: 'var(--radius-sm)', padding: '4px 8px', cursor: 'pointer', color: 'var(--status-negative)', fontSize: '0.8rem' }}>X</button>
               )}
@@ -560,7 +560,7 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
           {painPoints.map((p, i) => (
             <div key={i} style={{ marginBottom: 10, display: 'flex', gap: 8, alignItems: 'center' }}>
               <span style={{ color: 'var(--brand-700)', fontWeight: 600, minWidth: 20 }}>{i + 1}.</span>
-              <input aria-label="Assessment Form field" style={{ ...inputStyle, flex: 1 }} value={p} onChange={e => updatePainPoint(i, e.target.value)} placeholder={`Pain Point ${i + 1}`} />
+              <input aria-label={`Pain Point ${i + 1}`} style={{ ...inputStyle, flex: 1 }} value={p} onChange={e => updatePainPoint(i, e.target.value)} placeholder={`Pain Point ${i + 1}`} />
               {painPoints.length > 1 && (
                 <button role="button" aria-label={`Remove pain point ${i + 1}`} onClick={() => removePainPoint(i)} style={{ background: 'var(--status-negative-soft)', border: 'none', borderRadius: 'var(--radius-sm)', padding: '4px 8px', cursor: 'pointer', color: 'var(--status-negative)', fontSize: '0.8rem' }}>X</button>
               )}
@@ -573,8 +573,8 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
         <div>
           <h3 style={{ margin: '0 0 16px 0', color: 'var(--neutral-700)' }}>Business Impact</h3>
           <div style={{ marginBottom: 16 }}>
-            <label style={labelStyle}>Impact Category</label>
-            <select aria-label="Assessment Form selection" style={inputStyle} value={impactCategory} onChange={e => setImpactCategory(e.target.value)}>
+            <label htmlFor="assessment-impact-category" style={labelStyle}>Impact Category</label>
+            <select id="assessment-impact-category" style={inputStyle} value={impactCategory} onChange={e => setImpactCategory(e.target.value)}>
               <option value="">Select category...</option>
               {['Cost Reduction', 'Revenue Growth', 'Risk Mitigation', 'Efficiency', 'Innovation', 'Compliance'].map(c => (
                 <option key={c} value={c}>{c}</option>
@@ -582,8 +582,8 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
             </select>
           </div>
           <div style={{ marginBottom: 16 }}>
-            <label style={labelStyle}>Impact Description</label>
-            <textarea aria-label="Assessment Form field" style={{ ...inputStyle, minHeight: 80 }} value={impactDescription} onChange={e => setImpactDescription(e.target.value)} placeholder="Describe the expected business impact..." />
+            <label htmlFor="assessment-impact-description" style={labelStyle}>Impact Description</label>
+            <textarea id="assessment-impact-description" style={{ ...inputStyle, minHeight: 80 }} value={impactDescription} onChange={e => setImpactDescription(e.target.value)} placeholder="Describe the expected business impact..." />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
             <div style={{ gridColumn: '1 / -1' }}>
@@ -637,17 +637,17 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
               </p>
             </div>
             <div>
-              <label style={labelStyle}>Estimated Savings ($)</label>
-              <input aria-label="Assessment Form field" style={inputStyle} type="number" value={estimatedSavings ?? ''} onChange={e => setEstimatedSavings(e.target.value ? Number(e.target.value) : undefined)} placeholder="AI estimated or enter manually" />
+              <label htmlFor="assessment-savings" style={labelStyle}>Estimated Savings ($)</label>
+              <input id="assessment-savings" style={inputStyle} type="number" value={estimatedSavings ?? ''} onChange={e => setEstimatedSavings(e.target.value ? Number(e.target.value) : undefined)} placeholder="AI estimated or enter manually" />
             </div>
             <div>
-              <label style={labelStyle}>Estimated Revenue ($)</label>
-              <input aria-label="Assessment Form field" style={inputStyle} type="number" value={estimatedRevenue ?? ''} onChange={e => setEstimatedRevenue(e.target.value ? Number(e.target.value) : undefined)} placeholder="AI estimated or enter manually" />
+              <label htmlFor="assessment-revenue" style={labelStyle}>Estimated Revenue ($)</label>
+              <input id="assessment-revenue" style={inputStyle} type="number" value={estimatedRevenue ?? ''} onChange={e => setEstimatedRevenue(e.target.value ? Number(e.target.value) : undefined)} placeholder="AI estimated or enter manually" />
             </div>
           </div>
           <div style={{ marginTop: 16 }}>
-            <label style={labelStyle}>Timeline Estimate</label>
-            <select aria-label="Assessment Form selection" style={inputStyle} value={timeline} onChange={e => setTimeline(e.target.value)}>
+            <label htmlFor="assessment-timeline" style={labelStyle}>Timeline Estimate</label>
+            <select id="assessment-timeline" style={inputStyle} value={timeline} onChange={e => setTimeline(e.target.value)}>
               <option value="">Select timeline...</option>
               {['Immediate (0-3 months)', 'Short-term (3-6 months)', 'Medium-term (6-12 months)', 'Long-term (12+ months)'].map(t => (
                 <option key={t} value={t}>{t}</option>

@@ -97,8 +97,7 @@ describe('FE-12 assessment discard guard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start a blank assessment' }));
     next();
     await waitFor(() => expect(screen.getByText('Step 2: Basic Info')).toBeTruthy());
-    const selects = screen.getAllByLabelText('Assessment Form selection');
-    fireEvent.change(selects[0], { target: { value: 'CustA' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Customer *' }), { target: { value: 'CustA' } });
     fireEvent.change(titleInput(), { target: { value: 'Saved draft' } });
     await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
     // Advance to Review and submit (success).

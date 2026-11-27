@@ -175,11 +175,11 @@ export function BulkScore({ onBack, selectedCustomerId, selectedCustomerName, ai
               </div>
             ) : (
               <>
-                <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.9rem', fontWeight: 500, color: 'var(--neutral-700)' }}>
+                <label htmlFor="bulk-score-customer" style={{ display: 'block', marginBottom: '6px', fontSize: '0.9rem', fontWeight: 500, color: 'var(--neutral-700)' }}>
                   Customer:
                 </label>
                 <select
-                  aria-label="Bulk Score customer selection"
+                  id="bulk-score-customer"
                   value={selectedCustomer?.id ?? ''}
                   onChange={(e) => {
                     const selected = customers.find(c => String(c.id) === e.target.value);
@@ -235,7 +235,7 @@ export function BulkScore({ onBack, selectedCustomerId, selectedCustomerName, ai
                           <thead>
                             <tr style={{ borderBottom: '2px solid var(--divider)' }}>
                               <th style={{ padding: '12px 16px', textAlign: 'left', fontSize: '0.85rem', fontWeight: 600, color: 'var(--neutral-500)', width: '40px' }}>
-                                <input aria-label="Bulk Score field"
+                                <input aria-label="Select all scorable use cases"
                                   type="checkbox"
                                   checked={scorable.length > 0 && selectedIds.size === scorable.length}
                                   disabled={scorable.length === 0}

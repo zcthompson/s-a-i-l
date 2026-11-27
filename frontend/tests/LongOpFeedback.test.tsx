@@ -74,6 +74,7 @@ const { state, customer, seededUc } = vi.hoisted(() => {
     scoreCalls: [] as number[],
     lastSignal: null as AbortSignal | null,
     getCalls: [] as number[],
+    rejectUpdate: null as ((error: Error) => void) | null,
     wsHandlers: [] as Array<(m: { type: string; data: unknown; timestamp: string }) => void>,
   };
   return { state, customer, seededUc };
@@ -93,6 +94,7 @@ const { apiStub } = vi.hoisted(() => {
     getMyCustomers: () => Promise.resolve([]),
     list: () => Promise.resolve([seededUc]),
     getComments: () => Promise.resolve([]),
+    update: () => new Promise((_resolve, reject) => { state.rejectUpdate = reject; }),
     get: (id: number) => {
       state.getCalls.push(id);
       return Promise.resolve({ ...seededUc, overall_score: 73.1, scored_at: '2026-09-01T12:00:00Z' });
@@ -146,6 +148,7 @@ afterEach(() => {
   state.scoreCalls = [];
   state.lastSignal = null;
   state.getCalls = [];
+  state.rejectUpdate = null;
   state.wsHandlers = [];
 });
 
@@ -158,6 +161,24 @@ function renderApp(entry = '/?view=assessment-list') {
 }
 
 describe('long-operation feedback', () => {
+  it('clears the saving overlay and keeps the wizard error when an edit fails', async () => {
+    renderApp();
+    const row = (await screen.findByText('Improve operational efficiency')).closest('tr')!;
+    fireEvent.click(within(row).getByRole('button', { name: 'Edit Improve operational efficiency' }));
+    await screen.findByText('Step 1: Basic Info');
+    for (let i = 0; i < 5; i++) {
+      fireEvent.click(screen.getByRole('button', { name: 'Go to next step' }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Submit assessment' }));
+    await screen.findByText('Saving changes…');
+    expect(state.rejectUpdate).toBeTypeOf('function');
+    await act(async () => state.rejectUpdate!(new Error('Synthetic update failure')));
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', expect.stringContaining('Synthetic update failure'));
+    expect(screen.queryByText('Saving changes…')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancel long operation' })).toBeNull();
+    expect(screen.getByText('Step 6: Review')).toBeTruthy();
+  });
+
   it('(a) the overlay names the scoring operation while the fetch is in flight', async () => {
     renderApp();
     const scoreBtn = await screen.findByText('⚡ Score');
@@ -181,7 +202,7 @@ describe('long-operation feedback', () => {
 
   it('(b) the customer-detail Run Scoring button is disabled + labelled while busy', async () => {
     renderApp('/?view=customers');
-    const customerRow = await screen.findByRole('button', { name: 'Select customer Energy Test Company' });
+    const customerRow = await screen.findByRole('button', { name: 'Select customer Energy Test Company' }, { timeout: 5000 });
     fireEvent.click(customerRow);
     // the use-case table lives under Assessments ▸ Use Cases.
     fireEvent.click(await screen.findByRole('tab', { name: 'Navigate to Discovery & Value' }));

@@ -8,6 +8,7 @@ export function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
   const [pendingUsers, setPendingUsers] = useState<UserResponse[]>([]);
@@ -72,6 +73,7 @@ export function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSuccess('');
     setLoading(true);
     try {
       const result = await api.login(username, password);
@@ -96,6 +98,7 @@ export function LoginPage() {
       return;
     }
     setError('');
+    setSuccess('');
     setLoading(true);
     try {
       await api.register({
@@ -106,7 +109,8 @@ export function LoginPage() {
         department: regDepartment || undefined,
       });
       setIsRegistering(false);
-      setError('Registration successful — log in');
+      setError('');
+      setSuccess('Registration successful — log in');
     } catch (err: any) {
       setError(err.message || 'Registration failed');
     } finally {
@@ -449,9 +453,11 @@ export function LoginPage() {
           </p>
         )}
         {loading && <p role="status" aria-live="polite" style={{ color: 'var(--neutral-500)', textAlign: 'center' }}>Processing your request…</p>}
-        <p style={{ color: 'var(--neutral-500)', textAlign: 'center', fontSize: '0.85rem', marginTop: '1rem' }}>
-          Auth is optional — set SAIL_API_KEYS to require login
-        </p>
+        {success && (
+          <p role="status" aria-live="polite" style={{ color: 'var(--status-positive)', background: 'var(--status-positive-soft)', borderLeft: '4px solid var(--status-positive)', padding: '12px 16px', textAlign: 'center', marginTop: '1rem' }}>
+            <span aria-hidden="true">✓ </span>{success}
+          </p>
+        )}
       </div>
     </div>
   );

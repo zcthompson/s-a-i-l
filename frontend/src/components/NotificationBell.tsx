@@ -31,6 +31,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const portalPanelRef = useRef<HTMLDivElement>(null);
   const username = getAuthUsername();
 
   useEffect(() => {
@@ -45,7 +46,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: MouseEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
+      if (panelRef.current && !panelRef.current.contains(e.target as Node) && !portalPanelRef.current?.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
@@ -175,6 +176,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
               flexDirection: 'column',
               overflow: 'hidden',
             }}
+            ref={portalPanelRef}
             role="dialog"
             aria-label="Notifications"
           >
