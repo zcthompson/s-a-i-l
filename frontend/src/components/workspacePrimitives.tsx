@@ -205,11 +205,8 @@ export function ActionMenu({ label, items, variant = 'ghost', ariaLabel, title, 
   const positionMenu = () => {
     const trigger = triggerRef.current;
     if (!trigger) return;
-    // Compact mode sets `zoom: 0.85` on #root (theme.css). Modern Chrome
-    // reports getBoundingClientRect in post-zoom viewport pixels (the portal
-    // menu is fixed-positioned in that same space), so the raw rect is the
-    // correct anchor. Legacy-Chrome pre-zoom rects were considered — the
-    // real-browser pass must re-check menu placement in compact mode.
+    // The trigger rect and fixed portal menu share viewport coordinates.
+    // Compact mode changes design tokens, so no coordinate scaling is needed.
     const rect = trigger.getBoundingClientRect();
     const menuWidth = Math.max(200, menuRef.current?.offsetWidth || 0);
     const menuHeight = menuRef.current?.offsetHeight || 0;

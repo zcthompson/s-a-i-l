@@ -10,17 +10,9 @@
  * while the Settings page is open.
  */
 
-/* Full-viewport height that still spans the full viewport after the
- * compact-mode zoom on #root (zoom scales a 100vh element down to 0.85×
- * its specified size, so a plain 100vh sidebar would end 15% short of
- * the page bottom). The app shell uses this for its height/min-height
- * (the Home.tsx flex row, the Sidebar.tsx asides); the inline fallback
- * 100vh keeps the layout intact if this stylesheet is absent. */
+/* The shell and sidebar share the viewport height in every density mode. */
 :root {
   --full-viewport: 100vh;
-}
-html[data-compact='true'] {
-  --full-viewport: calc(100vh / 0.85);
 }
 
 /* ── Design tokens (the compact token system) ─────────
@@ -233,31 +225,6 @@ html[data-fontsize='medium'] {
 }
 html[data-fontsize='large'] {
   font-size: 18px;
-}
-
-/* Compact layout ("Reduce padding and spacing for denser data display"):
- * the app is built from light-themed inline styles with no CSS classes to
- * hook, so a stylesheet cannot reduce individual inline padding/margin
- * values. `zoom` on #root is the single global rule that deterministically
- * scales every rendered dimension (padding, spacing, and type) down to a
- * denser display. Fixed-positioned overlays are rendered via createPortal
- * to document.body (outside #root), so they are intentionally unaffected.
- * The attribute is written as "true"/"false" by Settings.tsx and set only
- * when true by main.tsx at startup, so keying on 'true' covers both. */
-html[data-compact='true'] #root {
-  zoom: 0.85;
-}
-
-/* The zoomed #root renders at 85% of the viewport, so the body shows a thin
- * strip along the bottom/right edges. Paint it with the app's own page
- * background token so the strip blends in. The body itself is
- * never given a filter: portaled fixed-positioned overlays live in
- * document.body and must keep the viewport as their containing block. */
-html[data-compact='true'] body {
-  background: #ffffff;
-}
-html[data-theme='dark'][data-compact='true'] body {
-  background: var(--neutral-0);
 }
 
 /* Customer CRM: shared surfaces and controls, including contained mobile overflow. */
@@ -568,3 +535,34 @@ a[data-ui='skip-link'] {
 a[data-ui='skip-link']:focus, a[data-ui='skip-link']:focus-visible {
   left: var(--space-2); outline: 2px solid var(--focus-ring); outline-offset: 2px;
 }
+
+/* Compact density: preserve viewport geometry while tightening tokenized content. */
+html[data-compact='true'] {
+  --space-1: 3px;
+  --space-2: 7px;
+  --space-3: 10px;
+  --space-4: 14px;
+  --space-5: 20px;
+  --space-6: 27px;
+  --text-12: 11px; --lh-12: 16px;
+  --text-14: 13px; --lh-14: 18px;
+  --text-16: 14px; --lh-16: 22px;
+  --text-20: 18px; --lh-20: 25px;
+  --text-24: 22px; --lh-24: 29px;
+  --text-32: 29px; --lh-32: 36px;
+}
+
+/* Home navigation and application boot animations (formerly runtime styles). */
+@keyframes sail-boot-spin { to { transform: rotate(360deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+#mobile-nav-toggle, #mobile-nav-close, #mobile-nav-backdrop { display: none; }
+#navigation-shell { display: contents; }
+@media (max-width: 700px) {
+  #mobile-nav-toggle, #mobile-nav-close { display: inline-flex; }
+  #mobile-nav-backdrop[data-open="true"] { display: block; position: fixed; inset: 0; z-index: 199; border: 0; background: rgba(0,0,0,.45); }
+  #navigation-shell { display: none; position: fixed; inset: 0 auto 0 0; z-index: 200; max-width: 100vw; }
+  #navigation-shell[data-open="true"] { display: block; }
+  #navigation-shell aside { max-width: 100vw; }
+  #main-content { min-width: 0; }
+}
+@media (max-width: 250px) { #main-content > header { flex-wrap: wrap; } #main-content details button { max-width: 100%; overflow-wrap: anywhere; } }

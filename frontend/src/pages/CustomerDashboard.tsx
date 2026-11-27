@@ -2,46 +2,18 @@ import { useWorkspaceActions } from '../lib/useWorkspaceActions';
 import { useAssessmentRounds } from '../lib/useAssessmentRounds';
 import { KIND_AREAS, useCustomerRecord } from '../lib/useCustomerRecord';
 import { SelectedCustomerRecord } from '../components/SelectedCustomerRecord';
-import { lazy, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, getAuthIsAdmin, getAuthSalesRole } from '../lib/api';
 import { ws } from '../lib/websocket';
 import { UseCase, Customer, AssessmentType } from '../types/use_case';
-import { AssessmentForm } from '../components/AssessmentForm';
-import { UseCaseDetail } from '../components/UseCaseDetail';
-import { TemplatesPage } from './TemplatesPage';
-import { BusinessImpact } from './BusinessImpact';
-import { BulkScore, AI_SCORING_REQUIRES_AI_ASSESSMENT } from '../components/BulkScore';
-import { DeptComparison } from '../components/DeptComparison';
-import { AnalyticsDashboard } from '../components/AnalyticsDashboard';
-import { CustomerExport } from '../components/CustomerExport';
-import { CustomerProjections } from '../components/CustomerProjections';
-import { CustomerKnowledgeBrowser } from '../components/CustomerKnowledgeBrowser';
-import { TechnologyInventory } from '../components/TechnologyInventory';
-import { SalesNotes } from '../components/SalesNotes';
-import { ContactsPanel } from '../components/ContactsPanel';
-import { ActivitiesPanel } from '../components/ActivitiesPanel';
-import { TasksPanel } from '../components/TasksPanel';
-import { AccountBriefPanel } from '../components/AccountBriefPanel';
-import { AccountTimelinePanel } from '../components/AccountTimelinePanel';
-import AccountSearchPanel from '../components/AccountSearchPanel';
-import { AccountStrategyPanel } from '../components/AccountStrategyPanel';
-import { AccountOverview, IntelligencePanels } from '../components/AccountOverview';
-import { CustomerIntelligenceConstellation } from '../components/CustomerIntelligenceConstellation';
-import { CustomerTeam } from '../components/CustomerTeam';
-import { SalesEvaluation } from '../components/SalesEvaluation';
-import { DepartmentManager } from '../components/DepartmentManager';
+import { AI_SCORING_REQUIRES_AI_ASSESSMENT } from '../lib/assessmentLabels';
 import { CustomerHeader } from '../components/CustomerHeader';
 import { CustomerAliasesField } from '../components/CustomerAliasesField';
 import { CustomerSalesTeam } from '../components/CustomerSalesTeam';
 import { Dialog, ConfirmDialog, Field, Skeleton, TableSkeleton, toast } from '../components/kit';
 import { Breadcrumbs, EmptyState, RowActions, SegmentedNav } from '../components/workspacePrimitives';
 import { WORKSPACE_GROUPS, groupOf, type WorkspaceArea } from '../lib/workspaceGroups';
-import { OpportunitiesPanel } from '../components/OpportunitiesPanel';
-import { DealsPanel } from '../components/DealsPanel';
-import { CustomerPipeline } from '../components/CustomerPipeline';
-import { CustomerRedHatOpportunities } from '../components/CustomerRedHatOpportunities';
-import { CustomerRvTools } from '../components/CustomerRvTools';
 import { CustomerListPager } from '../components/CustomerListPager';
 import { PortfolioFilterBar } from '../components/PortfolioFilterBar';
 import { activeFilterSummary, filterRows, isFiltered, sortRows } from '../lib/portfolioNav';
@@ -62,6 +34,38 @@ function WorkspaceNavOverflow({ children }: { children: React.ReactNode }) {
   }, [children]);
   return <div ref={wrapper}>{children}{overflow && <p data-ui="workspace-scroll-hint" style={{ margin: '0 0 var(--space-3)', color: 'var(--text-muted)', fontSize: 'var(--text-12)' }}>Swipe to see more sections, or use the arrow keys on a tab.</p>}</div>;
 }
+
+// Workspace panels load only when their area is opened.
+const AssessmentForm = lazy(() => import('../components/AssessmentForm').then(m => ({ default: m.AssessmentForm })));
+const UseCaseDetail = lazy(() => import('../components/UseCaseDetail').then(m => ({ default: m.UseCaseDetail })));
+const TemplatesPage = lazy(() => import('./TemplatesPage').then(m => ({ default: m.TemplatesPage })));
+const BusinessImpact = lazy(() => import('./BusinessImpact').then(m => ({ default: m.BusinessImpact })));
+const BulkScore = lazy(() => import('../components/BulkScore').then(m => ({ default: m.BulkScore })));
+const DeptComparison = lazy(() => import('../components/DeptComparison').then(m => ({ default: m.DeptComparison })));
+const AnalyticsDashboard = lazy(() => import('../components/AnalyticsDashboard').then(m => ({ default: m.AnalyticsDashboard })));
+const CustomerExport = lazy(() => import('../components/CustomerExport').then(m => ({ default: m.CustomerExport })));
+const CustomerProjections = lazy(() => import('../components/CustomerProjections').then(m => ({ default: m.CustomerProjections })));
+const CustomerKnowledgeBrowser = lazy(() => import('../components/CustomerKnowledgeBrowser').then(m => ({ default: m.CustomerKnowledgeBrowser })));
+const TechnologyInventory = lazy(() => import('../components/TechnologyInventory').then(m => ({ default: m.TechnologyInventory })));
+const SalesNotes = lazy(() => import('../components/SalesNotes').then(m => ({ default: m.SalesNotes })));
+const ContactsPanel = lazy(() => import('../components/ContactsPanel').then(m => ({ default: m.ContactsPanel })));
+const ActivitiesPanel = lazy(() => import('../components/ActivitiesPanel').then(m => ({ default: m.ActivitiesPanel })));
+const TasksPanel = lazy(() => import('../components/TasksPanel').then(m => ({ default: m.TasksPanel })));
+const AccountBriefPanel = lazy(() => import('../components/AccountBriefPanel').then(m => ({ default: m.AccountBriefPanel })));
+const AccountTimelinePanel = lazy(() => import('../components/AccountTimelinePanel').then(m => ({ default: m.AccountTimelinePanel })));
+const AccountSearchPanel = lazy(() => import('../components/AccountSearchPanel'));
+const AccountStrategyPanel = lazy(() => import('../components/AccountStrategyPanel').then(m => ({ default: m.AccountStrategyPanel })));
+const AccountOverview = lazy(() => import('../components/AccountOverview').then(m => ({ default: m.AccountOverview })));
+const IntelligencePanels = lazy(() => import('../components/AccountOverview').then(m => ({ default: m.IntelligencePanels })));
+const CustomerIntelligenceConstellation = lazy(() => import('../components/CustomerIntelligenceConstellation').then(m => ({ default: m.CustomerIntelligenceConstellation })));
+const CustomerTeam = lazy(() => import('../components/CustomerTeam').then(m => ({ default: m.CustomerTeam })));
+const SalesEvaluation = lazy(() => import('../components/SalesEvaluation').then(m => ({ default: m.SalesEvaluation })));
+const DepartmentManager = lazy(() => import('../components/DepartmentManager').then(m => ({ default: m.DepartmentManager })));
+const OpportunitiesPanel = lazy(() => import('../components/OpportunitiesPanel').then(m => ({ default: m.OpportunitiesPanel })));
+const DealsPanel = lazy(() => import('../components/DealsPanel').then(m => ({ default: m.DealsPanel })));
+const CustomerPipeline = lazy(() => import('../components/CustomerPipeline').then(m => ({ default: m.CustomerPipeline })));
+const CustomerRedHatOpportunities = lazy(() => import('../components/CustomerRedHatOpportunities').then(m => ({ default: m.CustomerRedHatOpportunities })));
+const CustomerRvTools = lazy(() => import('../components/CustomerRvTools').then(m => ({ default: m.CustomerRvTools })));
 
 const ThirdPartyServices = lazy(() => import('../components/ThirdPartyServices'));
 
@@ -1066,12 +1070,14 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
 
             {/* in-account cross-module search (the account workspace's
                 one search box; results deep-link to the owning rail area). */}
+            <Suspense fallback={<div role="status" aria-label="Loading account search"><Skeleton height={40} /></div>}>
             <AccountSearchPanel key={selectedCustomer.id}
               customerId={selectedCustomer.id}
               onSelect={(module, id) => {
                 customerRecord.select(module, id);
               }}
             />
+            </Suspense>
 
             {/* Admin-only per-customer sales-team correction surface. */}
             {getAuthIsAdmin() && (
@@ -1107,6 +1113,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
 
             </WorkspaceNavOverflow>
             <section id={workspacePanelId} role="tabpanel" aria-label={`${PRIMARY_AREAS.find(item => item.id === primaryActive)?.label || primaryActive} content`} tabIndex={0}>
+            <Suspense fallback={<div role="status" aria-label="Loading account" style={{ display: 'grid', gap: 'var(--space-3)', padding: 'var(--space-5) 0' }}><Skeleton height={32} width="40%" /><Skeleton height={240} /></div>}>
             {customerRecord.record && <SelectedCustomerRecord onChanged={() => setRecordRefresh(value => value + 1)} customerName={selectedCustomer.name} onOpenRecord={customerRecord.select} key={`${customerRecord.record.customerId}-${customerRecord.record.module}-${customerRecord.record.id}-${recordRefresh}`} onEditDeal={id => setQuickCreate(previous => ({ customer: selectedCustomer.id, target: 'deal-edit', request: (previous?.request ?? 0) + 1, id }))} selection={customerRecord.record} onClose={customerRecord.clear} />}
 
             {/* Area content */}
@@ -1790,6 +1797,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                 commentsLabel="💬 Open Comments"
               />
             )}
+            </Suspense>
             </section>
           </div>
         )}

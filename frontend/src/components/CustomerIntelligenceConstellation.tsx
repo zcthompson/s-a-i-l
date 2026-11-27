@@ -18,7 +18,7 @@
  * hover all reset. This component owns NO second copy of the graph: the
  * Overview never renders it (a lightweight Summary teaser lives elsewhere).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import type { CustomerIntelligenceGraph as GraphType } from '../types/sail';
 import {
@@ -34,7 +34,10 @@ import {
 } from '../lib/intelligenceGraph';
 import { useReducedMotion } from '../lib/theme';
 import { MOBIUS_SURFACE, mobiusColor } from '../lib/mobiusPalette';
-import MobiusGraphCanvas, { MobiusCanvasHandle } from './MobiusGraphCanvas';
+import type { MobiusCanvasHandle } from './MobiusGraphCanvas';
+import { Skeleton } from './kit';
+
+const MobiusGraphCanvas = lazy(() => import('./MobiusGraphCanvas'));
 import ConstellationCanvasFrame from './ConstellationCanvasFrame';
 import ConstellationErrorBoundary from './ConstellationErrorBoundary';
 
@@ -370,6 +373,7 @@ function CustomerIntelligenceConstellationInner({
           <div style={{ position: 'relative', maxWidth: 900, margin: '0 auto', aspectRatio: '3 / 2', minHeight: 280, display: 'grid' }}>
             <ConstellationCanvasFrame aria-label="Customer intelligence constellation canvas">
               <div style={{ position: 'absolute', inset: 0 }}>
+                <Suspense fallback={<div role="status" aria-label="Loading visualization"><Skeleton height={280} /></div>}>
                 <MobiusGraphCanvas
                   ref={canvasRef}
                   graph={base}
@@ -381,6 +385,7 @@ function CustomerIntelligenceConstellationInner({
                   onSelect={setSelectedId}
                   onUnavailable={onUnavailable}
                 />
+                </Suspense>
                 <div style={{ position: 'absolute', top: 16, left: 16, pointerEvents: 'none', userSelect: 'none' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <div style={{ color: MOBIUS_SURFACE.textPrimary, fontSize: 14, fontWeight: 500 }}>Customer intelligence network</div>

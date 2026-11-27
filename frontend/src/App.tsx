@@ -69,7 +69,6 @@ export function BootScreen() {
         gap: 'var(--space-4)', background: 'var(--surface-page)', color: 'var(--text-primary)', fontFamily: 'var(--font-ui)',
       }}
     >
-      {!reduced && <style>{'@keyframes sail-boot-spin { to { transform: rotate(360deg); } }'}</style>}
       <img src="/sail_logo.svg" alt="" aria-hidden="true" width={56} height={56} style={{ display: 'block' }} />
       <div style={{ fontSize: 'var(--text-20)', lineHeight: 'var(--lh-20)', fontWeight: 600, letterSpacing: '0.04em' }}>S-A-I-L</div>
       <span

@@ -16,6 +16,7 @@ import { AI_SCORING_REQUIRES_AI_ASSESSMENT } from '../lib/assessmentLabels';
 import { useWorkspaceScroll } from '../lib/useWorkspaceScroll';
 import { useReducedMotion } from '../lib/theme';
 import { ConfirmDialog, PageHeader, Skeleton } from '../components/kit';
+import { EmptyState } from '../components/workspacePrimitives';
 import { PORTFOLIO_FILTER_PARAMS } from '../lib/useDashboardScope';
 import { resolveCustomerName, canonicalCustomerParams, customerParamsMatch, applyCustomerParams, isCustomerIdPending, isOwnCustomerWrite, type CustomerRow } from '../lib/customerDeepLink';
 
@@ -812,7 +813,7 @@ export function Home() {
             <div role="status" aria-live="polite">Opening the first available use case…</div>
           )}
           {commentsStatus === 'empty' && (
-            <div>No use cases are available to display a comment thread.</div>
+            <EmptyState title="No use cases are available to display a comment thread." explanation="Open a customer workspace to create a use case and start a conversation." />
           )}
           {commentsStatus === 'error' && (
             <div role="alert" aria-live="assertive">{commentsError}</div>
@@ -821,23 +822,11 @@ export function Home() {
       );
     }
     if (view === 'collab-notifications') return <NotificationsPage onBack={() => setView('dashboard')} username={username} />;
-    return withHeader(<div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Select a section from the sidebar</div>);
+    return withHeader(<EmptyState title="Select a section from the sidebar" explanation="Choose a workspace to begin." />);
   };
 
   return (
     <>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }
-        #mobile-nav-toggle, #mobile-nav-close, #mobile-nav-backdrop { display: none; }
-        #navigation-shell { display: contents; }
-        @media (max-width: 700px) {
-          #mobile-nav-toggle, #mobile-nav-close { display: inline-flex; }
-          #mobile-nav-backdrop[data-open="true"] { display: block; position: fixed; inset: 0; z-index: 199; border: 0; background: rgba(0,0,0,.45); }
-          #navigation-shell { display: none; position: fixed; inset: 0 auto 0 0; z-index: 200; max-width: 100vw; }
-          #navigation-shell[data-open="true"] { display: block; }
-          #navigation-shell aside { max-width: 100vw; }
-          #main-content { min-width: 0; }
-        }
-        @media (max-width: 250px) { #main-content > header { flex-wrap: wrap; } #main-content details button { max-width: 100%; overflow-wrap: anywhere; } }`}</style>
       <div style={{ display: 'flex', minHeight: 'var(--full-viewport, 100vh)', background: 'var(--neutral-0)' }}>
       <button id="mobile-nav-backdrop" data-open={mobileNavOpen} aria-hidden="true" tabIndex={-1} onClick={closeMobileNav} />
       <div id="navigation-shell" data-open={mobileNavOpen} role={mobileNavOpen ? 'dialog' : undefined} aria-modal={mobileNavOpen ? true : undefined} aria-label={mobileNavOpen ? 'Navigation' : undefined} onKeyDown={event => {
