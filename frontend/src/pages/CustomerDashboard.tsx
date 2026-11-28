@@ -1793,6 +1793,17 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                 onOpenScoring={(uc) => (onOpenScoring ? onOpenScoring(uc) : onNavigate('scoring-dashboard'))}
                 onOpenDrilldown={(uc) => (onOpenDrilldown ? onOpenDrilldown(uc) : onNavigate('scoring-drilldown'))}
                 onOpenComments={(uc) => (onOpenComments ? onOpenComments(uc) : onNavigate('collab-comments'))}
+                onScoresChanged={() => {
+                  // UX-47: an approve applies the score server-side; re-fetch
+                  // the scoped use-case list so the detail shows it (same
+                  // loader contract as the area effect above).
+                  if (!detailId || !selectedCustomer) return;
+                  const customer = selectedCustomer;
+                  void api.getCustomerUseCases(customer.name).then((items) => {
+                    const found = items.find((item) => item.id === detailId && item.customer_id === customer.id);
+                    if (found) setSelectedUseCase(found);
+                  });
+                }}
                 onBack={() => { setSelectedUseCase(null); setArea('use-cases'); }}
                 commentsLabel="💬 Open Comments"
               />

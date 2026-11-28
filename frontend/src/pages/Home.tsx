@@ -765,6 +765,12 @@ export function Home() {
         onOpenScoring={handleOpenScoring}
         onOpenDrilldown={handleOpenDrilldown}
         onOpenComments={handleOpenComments}
+        onScoresChanged={() => {
+          if (!selectedUseCase) return;
+          void api.get(selectedUseCase.id).then((refreshed) => {
+            if (refreshed) setSelectedUseCase(refreshed);
+          });
+        }}
         onBack={() => setView('assessment-list')}
       />
     );

@@ -266,11 +266,13 @@ class ScoringService:
         return [c.to_dict() for c in configs]
 
     @staticmethod
-    def dimension_version_exists(db: Session, version: str) -> bool:
-        """True if any dimension config rows exist for the version."""
+    def dimension_config_exists(db: Session, version: str, name: str) -> bool:
+        """True if the named dimension already exists in the version. A
+        version holds one row per dimension; only an exact (version, name)
+        duplicate is a conflict."""
         return (
             db.query(DimensionConfig)
-            .filter(DimensionConfig.version == version)
+            .filter(DimensionConfig.version == version, DimensionConfig.name == name)
             .count() > 0
         )
 
@@ -304,14 +306,19 @@ class ScoringService:
         history.status = "approved"
         use_case = db.query(UseCase).filter(UseCase.id == history.use_case_id).first()
         if use_case:
+            # A use case that has never been scored has scores = None; build
+            # the envelope from an empty dict instead of indexing into None.
             if history.dimension_scores:
-                use_case.scores = {"dimension_scores": history.dimension_scores}
+                scores = {"dimension_scores": history.dimension_scores}
+            else:
+                scores = use_case.scores if isinstance(use_case.scores, dict) else {}
+            scores["overall_score"] = history.score
+            scores["scored_at"] = history.scored_at.isoformat() if history.scored_at else None
+            scores["scored_by"] = history.scored_by
+            scores["reasoning"] = history.reasoning
+            use_case.scores = scores
             use_case.overall_score = history.score
             use_case.scored_at = history.scored_at
-            use_case.scores["overall_score"] = history.score
-            use_case.scores["scored_at"] = history.scored_at.isoformat() if history.scored_at else None
-            use_case.scores["scored_by"] = history.scored_by
-            use_case.scores["reasoning"] = history.reasoning
         db.commit()
         db.refresh(history)
         return use_case

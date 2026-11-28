@@ -206,8 +206,8 @@ async def create_dimension_config(config: DimensionConfigCreate, req: Request, d
     if not user.get("is_admin"):
         raise HTTPException(status_code=403, detail="Admin access required")
 
-    if ScoringService.dimension_version_exists(db, config.version):
-        raise HTTPException(status_code=409, detail=f"Version {config.version} already exists")
+    if ScoringService.dimension_config_exists(db, config.version, config.name):
+        raise HTTPException(status_code=409, detail=f"Dimension '{config.name}' already exists in version {config.version}")
 
     return ScoringService.create_dimension_config(
         db, config.version, config.name, config.weight
