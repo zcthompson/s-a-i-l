@@ -1,3 +1,4 @@
+import { useImportDraft } from './shared';
 /**
  * VMware — RVTools (XLSX) pane of the Intelligence Import surface: upload an
  * RVTools export against an existing customer (picked by name or alias —
@@ -63,6 +64,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
   const [file, setFile] = useState<File | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [customerFilter, setCustomerFilter] = useState('');
+  useImportDraft(!!file || !!customerName || !!customerFilter);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<RVToolsImportDetail | null>(null);
   const [detail, setDetail] = useState<RVToolsImportDetail | null>(null);
@@ -202,8 +204,9 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => { void performDelete(); }}
       />
+      <p>Source: RVTools import</p>
       <p style={{ color: 'var(--neutral-500)', margin: '0 0 16px', fontSize: '0.9rem' }}>
-        Upload an RVTools export (.xlsx). The VMware footprint — hosts, VMs, clusters, datastores, licenses — is recorded against the chosen customer and populates its technology inventory. License keys and serial numbers are never stored.
+        Upload an RVTools export (.xlsx). The infrastructure footprint — hosts, VMs, clusters, datastores, licenses — is recorded against the chosen customer and populates its technology inventory. License keys and serial numbers are never stored.
       </p>
 
       {error && (
@@ -286,7 +289,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
         )}
       </section>
 
-      <section style={cardStyle} data-testid="rvtools-import-history" aria-label="RVTools import history">
+      <section style={cardStyle} data-testid="rvtools-import-history" aria-label="Infrastructure import history">
         <h3 style={h3Style}>Import history</h3>
         {!loaded ? (
           <div role="status" aria-label="Loading import history"><TableSkeleton columns={5} /></div>
@@ -357,7 +360,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
 
       {detail && (
         <div data-testid="rvtools-import-detail">
-          <section style={cardStyle} data-testid="rvtools-import-detail-footprint" aria-label="VMware footprint">
+          <section style={cardStyle} data-testid="rvtools-import-detail-footprint" aria-label="Infrastructure footprint">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' }}>
               <h3 style={{ ...h3Style, margin: 0 }}>Footprint — {detail.file_name}</h3>
               <button

@@ -1,3 +1,4 @@
+import { useImportDraft } from './shared';
 /**
  * Red Hat — Partner Pipeline (CSV) pane of the Intelligence Import surface:
  * upload a partner pipeline report CSV, review import history, inspect an
@@ -35,6 +36,7 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  useImportDraft(!!file);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<IntelligenceImportResult | null>(null);
   const [detail, setDetail] = useState<IntelligenceImportDetail | null>(null);
@@ -133,6 +135,7 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => { void performDelete(); }}
       />
+      <p>Source: Red Hat report</p>
       <p style={{ color: 'var(--neutral-500)', margin: '0 0 16px', fontSize: '0.9rem' }}>
         Upload a partner pipeline report (.csv). Each row is matched to an existing customer by customer name or alias (case-insensitive). Rows that do not match are skipped and reported — the rest of the file still imports, and no customers are created.
       </p>

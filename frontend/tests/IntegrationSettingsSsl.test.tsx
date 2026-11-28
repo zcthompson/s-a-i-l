@@ -64,7 +64,7 @@ function mount(category: 'ai' | 'documents' | 'notifications' = 'ai') {
   apiMock.getIntegrationConfig.mockResolvedValue({});
   apiMock.integrationStatus.mockResolvedValue({ slack: false, teams: false, jira: false });
   const view = render(<IntegrationSettings />);
-  fireEvent.click(screen.getByRole('link', { name: category === 'ai' ? 'AI service' : category === 'documents' ? 'Document processing' : 'Notifications & ticketing' }));
+  fireEvent.click(screen.getByRole('link', { name: category === 'ai' ? 'AI service' : category === 'documents' ? 'Document processing' : 'Notifications' }));
   return view;
 }
 
@@ -283,9 +283,9 @@ it('category navigation retains drafts and exposes only the selected settings', 
   const key = await screen.findByLabelText('Inference API key');
   await waitFor(() => expect(key.closest('fieldset')?.disabled).toBe(false));
   fireEvent.change(key, { target: { value: 'draft-key' } });
-  fireEvent.click(screen.getByRole('link', { name: 'Notifications & ticketing' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Notifications' }));
   expect(screen.queryByRole('button', { name: 'Save AI service settings' })).toBeNull();
-  expect(screen.getByRole('link', { name: 'Notifications & ticketing' }).getAttribute('aria-current')).toBe('location');
+  expect(screen.getByRole('link', { name: 'Notifications' }).getAttribute('aria-current')).toBe('location');
   fireEvent.click(screen.getByRole('link', { name: 'AI service' }));
   expect((screen.getByLabelText('Inference API key') as HTMLInputElement).value).toBe('draft-key');
 });
@@ -417,4 +417,15 @@ it('keeps the AI save label stable and blocks duplicate submission while busy', 
   reject(new Error('Synthetic connection failure'));
   await screen.findByText('Synthetic connection failure');
   expect(save.disabled).toBe(false);
+});
+
+
+it('keeps Jira configuration unsurfaced while Slack and Teams remain available', async () => {
+  mount('notifications');
+  await screen.findByLabelText('Slack webhook URL');
+  expect(screen.getByLabelText('Microsoft Teams webhook URL')).toBeTruthy();
+  expect(screen.queryByLabelText('Jira URL')).toBeNull();
+  expect(screen.queryByLabelText('Jira project key')).toBeNull();
+  expect(screen.queryByLabelText('Jira API token')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Save Jira settings' })).toBeNull();
 });

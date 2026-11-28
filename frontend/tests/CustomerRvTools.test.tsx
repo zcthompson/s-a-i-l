@@ -31,6 +31,8 @@ describe('CustomerRvTools', () => {
     apiMock.getCustomerRvTools.mockResolvedValue(full());
     render(<CustomerRvTools customerName="Acme" />);
     const totals = await screen.findByTestId('customer-rvtotals');
+    expect(screen.getByRole('heading', { name: 'Infrastructure footprint' })).toBeTruthy();
+    expect(screen.getByText('Source: RVTools import')).toBeTruthy();
     expect(apiMock.getCustomerRvTools).toHaveBeenCalledWith('Acme');
     expect(totals.textContent).toContain('3 hosts');
     expect(totals.textContent).toContain('13 VMs');
@@ -58,7 +60,7 @@ describe('CustomerRvTools', () => {
     }));
     render(<CustomerRvTools customerName="Acme" />);
     expect((await screen.findByTestId('customer-rvtools-empty')).textContent)
-      .toContain('No VMware footprint imported for this account');
+      .toContain('No infrastructure footprint imported for this account');
     expect(screen.queryByTestId('customer-rvtotals')).toBeNull();
     expect(screen.queryByTestId('customer-rvtools-technologies')).toBeNull();
   });

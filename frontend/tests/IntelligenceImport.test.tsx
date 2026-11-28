@@ -287,10 +287,10 @@ describe('IntelligenceImport — source selector', () => {
       options: Array.from(g.querySelectorAll('option')).map((o) => [o.value, o.textContent]),
     }));
     expect(groups).toEqual([
-      { label: 'Vendor/Distributor Provided', options: [['redhat', 'Red Hat Partner Pipeline Import'], ['redhat-opportunity', 'Red Hat Opportunity Import']] },
-      { label: 'Customer Provided Accepted Imports', options: [['vmware', 'VMware RVTools Import']] },
-      { label: 'Rep Provided', options: [['rep', 'Generic Account Intelligence Import (CSV)']] },
-      { label: 'NetSuite', options: [['netsuite', 'NetSuite Intelligence Import']] },
+      { label: 'Vendor/Distributor Provided', options: [['redhat', 'Pipeline report'], ['redhat-opportunity', 'Opportunity report']] },
+      { label: 'Customer Provided Accepted Imports', options: [['vmware', 'Infrastructure inventory']] },
+      { label: 'Rep Provided', options: [['rep', 'Rep intelligence']] },
+      { label: 'ERP exports', options: [['netsuite', 'ERP ledger']] },
     ]);
     expect(screen.queryByTestId('intelligence-import-vendors')).toBeNull();
   });
@@ -541,4 +541,86 @@ describe('IntelligenceImport — NetSuite pane', () => {
     expect(denied.textContent).toContain('Requires a system admin or sales manager');
     expect(screen.queryByTestId('netsuite-import-error')).toBeNull();
   });
+});
+
+
+describe('IntelligenceImport draft protection', () => {
+  it('keeps the file on Stay and changes sources only on Discard', async () => {
+    render(<IntelligenceImport />);
+    await screen.findByTestId('intelligence-import-row-1');
+    fireEvent.change(screen.getByTestId('intelligence-import-file'), {
+      target: { files: [new File(['a,b'], 'draft.csv', { type: 'text/csv' })] },
+    });
+    pick('rep');
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
+    expect((screen.getByTestId('intelligence-import-submit') as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByTestId('rep-intel')).toBeNull();
+    pick('rep');
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    await screen.findByTestId('rep-intel');
+    expect(screen.queryByTestId('intelligence-import-redhat')).toBeNull();
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(false);
+  });
+
+  it('guards shell navigation and reload while a file is selected', async () => {
+    const leave = vi.fn();
+    render(<><button onClick={leave}>Go home</button><IntelligenceImport /></>);
+    await screen.findByTestId('intelligence-import-row-1');
+    fireEvent.change(screen.getByTestId('intelligence-import-file'), {
+      target: { files: [new File(['a,b'], 'draft.csv', { type: 'text/csv' })] },
+    });
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Go home' }));
+    expect(leave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
+    expect(leave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Go home' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+it('restores indexed browser history before confirming draft loss', async () => {
+  window.history.replaceState({ idx: 2 }, '', '/?view=gi-import');
+  const go = vi.spyOn(window.history, 'go').mockImplementation(() => {});
+  render(<IntelligenceImport />);
+  await screen.findByTestId('intelligence-import-row-1');
+  fireEvent.change(screen.getByTestId('intelligence-import-file'), {
+    target: { files: [new File(['a,b'], 'draft.csv', { type: 'text/csv' })] },
+  });
+  fireEvent(window, new PopStateEvent('popstate', { state: { idx: 1 } }));
+  expect(go).toHaveBeenCalledWith(1);
+  fireEvent(window, new PopStateEvent('popstate', { state: { idx: 2 } }));
+  fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
+  expect(screen.getByTestId('intelligence-import-file')).toBeTruthy();
+  fireEvent(window, new PopStateEvent('popstate', { state: { idx: 1 } }));
+  fireEvent(window, new PopStateEvent('popstate', { state: { idx: 2 } }));
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+  expect(go).toHaveBeenLastCalledWith(-1);
+});
+
+
+it('allows shell expansion but guards navigation inside a mobile drawer', async () => {
+  const expand = vi.fn();
+  const leave = vi.fn();
+  render(<><div role="dialog" aria-label="Navigation">
+    <button aria-label="Expand navigation" onClick={expand}>Expand</button>
+    <button onClick={leave}>Accounts</button>
+  </div><IntelligenceImport /></>);
+  await screen.findByTestId('intelligence-import-row-1');
+  fireEvent.change(screen.getByTestId('intelligence-import-file'), {
+    target: { files: [new File(['a,b'], 'draft.csv', { type: 'text/csv' })] },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Expand navigation' }));
+  expect(expand).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('dialog', { name: 'Discard unsubmitted import?' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Accounts' }));
+  expect(leave).not.toHaveBeenCalled();
+  expect(screen.getByRole('dialog', { name: 'Discard unsubmitted import?' })).toBeTruthy();
 });

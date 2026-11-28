@@ -1,3 +1,4 @@
+import { useImportDraft } from './shared';
 /**
  * NetSuite — NetSuite Intelligence Import pane of the Intelligence Import
  * surface: upload a NetSuite/distributor subscription billing export
@@ -57,6 +58,7 @@ export function NetSuiteImportPane() {
   const [notice, setNotice] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  useImportDraft(!!file);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<NetSuiteImportDetail | null>(null);
   const [detail, setDetail] = useState<NetSuiteImportDetail | null>(null);
@@ -137,6 +139,7 @@ export function NetSuiteImportPane() {
 
   return (
     <div data-testid="netsuite-import">
+      <p>Source: NetSuite export</p>
       <p style={{ color: 'var(--neutral-500)', margin: '0 0 16px', fontSize: '0.9rem' }}>
         Upload a NetSuite or distributor subscription billing export (.csv or .xlsx). Rows are matched to existing customers by End Customer Name — the customer name or an alias, case-insensitive. No customers are created and no money is imported.
       </p>
@@ -197,12 +200,12 @@ export function NetSuiteImportPane() {
         )}
       </section>
 
-      <section style={cardStyle} data-testid="netsuite-import-history" aria-label="NetSuite import history">
+      <section style={cardStyle} data-testid="netsuite-import-history" aria-label="ERP import history">
         <h3 style={{ margin: '0 0 8px', fontSize: '1rem', color: 'var(--neutral-700)' }}>Import history</h3>
         {!loaded ? (
           <div role="status" style={{ color: 'var(--neutral-500)' }}>Loading import history…</div>
         ) : history.length === 0 ? (
-          <p data-testid="netsuite-import-history-empty" style={{ margin: 0, color: 'var(--neutral-500)' }}>No NetSuite imports yet.</p>
+          <p data-testid="netsuite-import-history-empty" style={{ margin: 0, color: 'var(--neutral-500)' }}>No ERP imports yet.</p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -240,7 +243,7 @@ export function NetSuiteImportPane() {
                     <td style={tdStyle}>
                       <button
                        
-                        aria-label={`Open NetSuite import ${h.file_name}`}
+                        aria-label={`Open ERP import ${h.file_name}`}
                         style={linkBtn}
                         onClick={(e) => { e.stopPropagation(); setDetailId(h.import_id); }}
                       >
@@ -259,7 +262,7 @@ export function NetSuiteImportPane() {
 
       {detail && (
         <div data-testid="netsuite-import-detail">
-          <section style={cardStyle} aria-label="NetSuite import detail">
+          <section style={cardStyle} aria-label="ERP import detail">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' }}>
               <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--neutral-700)' }}>
                 {detail.file_name} — {statusLabel(detail.status)}

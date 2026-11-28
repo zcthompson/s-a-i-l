@@ -111,43 +111,15 @@ describe('TechnologyInventory component', () => {
     expect(screen.getByText('Aging platform')).toBeTruthy();
   });
 
-  it('creates a technology and calls the api with the payload', async () => {
-    render(<TechnologyInventory customerId={5} userRole="member" allowWrite={true} />);
-    await screen.findByText('Oracle VM');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Add technology' }));
-    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'New Tech' } });
-    fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: 'software' } });
-
-    await fireEvent.click(screen.getByRole('button', { name: 'Save technology' }));
-
-    expect(apiMock.createTechnology).toHaveBeenCalledTimes(1);
-    const arg = apiMock.createTechnology.mock.calls[0];
-    expect(arg[0]).toBe(5);
-    expect(arg[1].name).toBe('New Tech');
-    expect(arg[1].category).toBe('software');
-  });
-
-  it('refuses to save when name/category are missing', async () => {
-    render(<TechnologyInventory customerId={5} userRole="member" allowWrite={true} />);
-    await screen.findByText('Oracle VM');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Add technology' }));
-    await fireEvent.click(screen.getByRole('button', { name: 'Save technology' }));
-
-    expect(screen.getByText(/Name and category are required/)).toBeTruthy();
+  it('stays read-only even when legacy write permission is supplied', async () => {
+    render(<TechnologyInventory customerId={5} allowWrite={true} />);
+    fireEvent.click(await screen.findByText('Oracle VM'));
+    for (const name of ['Add technology', 'Edit technology', 'Delete technology', 'Save technology']) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
     expect(apiMock.createTechnology).not.toHaveBeenCalled();
-  });
-
-  it('deletes an item after confirmation', async () => {
-    render(<TechnologyInventory customerId={5} userRole="member" allowWrite={true} />);
-    const row = await screen.findByText('Oracle VM');
-    fireEvent.click(row);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Delete technology' }));
-    await fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
-
-    expect(apiMock.deleteTechnology).toHaveBeenCalledWith(1);
+    expect(apiMock.updateTechnology).not.toHaveBeenCalled();
+    expect(apiMock.deleteTechnology).not.toHaveBeenCalled();
   });
 
   it('hides create/edit/delete affordances for an auditor', async () => {

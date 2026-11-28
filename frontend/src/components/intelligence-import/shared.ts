@@ -1,3 +1,4 @@
+import { createContext, useContext, useEffect } from 'react';
 import type { CSSProperties } from 'react';
 
 /** Inline-style conventions shared by the Intelligence Import vendor panes. */
@@ -24,4 +25,14 @@ export function unmatchedRowsWarning(rows: number): string {
 
 export function isForbidden(err: unknown): boolean {
   return (err as { status?: number } | null)?.status === 403;
+}
+
+/** A pane reports only unsubmitted input; persisted import history is safe to leave. */
+export const ImportDraftContext = createContext<(dirty: boolean) => void>(() => {});
+export function useImportDraft(dirty: boolean) {
+  const report = useContext(ImportDraftContext);
+  useEffect(() => {
+    report(dirty);
+    return () => report(false);
+  }, [dirty, report]);
 }

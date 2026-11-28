@@ -1,5 +1,5 @@
 /**
- * VMware Footprint panel (Intelligence Import) — the latest RVTools import
+ * Infrastructure footprint panel (Intelligence Import) — the latest RVTools import
  * for one account, from GET /api/customers/{name}/rvtools/. Read-only; an
  * honest empty state when nothing has been imported for the account. The
  * full host/VM/license data lives in the import detail (Intelligence Import).
@@ -34,7 +34,7 @@ export function CustomerRvTools({ customerName }: CustomerRvToolsProps) {
     api.getCustomerRvTools(customerName)
       .then((d) => { if (!cancelled) setData(d); })
       .catch((e: unknown) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load VMware footprint');
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load infrastructure footprint');
       });
     return () => { cancelled = true; };
   }, [customerName]);
@@ -46,20 +46,21 @@ export function CustomerRvTools({ customerName }: CustomerRvToolsProps) {
   const esxi = data?.esxi_versions ?? [];
 
   return (
-    <section style={cardStyle} data-testid="customer-rvtools" aria-label="VMware footprint">
+    <section style={cardStyle} data-testid="customer-rvtools" aria-label="infrastructure footprint">
       <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--divider)' }}>
-        <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--neutral-700)' }}>VMware Footprint</h3>
+        <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--neutral-700)' }}>Infrastructure footprint</h3>
+        <span>Source: RVTools import</span>
       </div>
       <div style={{ padding: '16px 20px' }}>
         {error && (
           <div role="alert" data-testid="customer-rvtools-error" style={{ color: 'var(--status-negative)', fontSize: '0.9rem' }}>{error}</div>
         )}
         {!error && !data && (
-          <div role="status" style={{ color: 'var(--neutral-500)', fontSize: '0.9rem' }}>Loading VMware footprint…</div>
+          <div role="status" style={{ color: 'var(--neutral-500)', fontSize: '0.9rem' }}>Loading infrastructure footprint…</div>
         )}
         {data && !hasData && (
           <p data-testid="customer-rvtools-empty" style={{ margin: 0, color: 'var(--neutral-500)', fontSize: '0.9rem' }}>
-            No VMware footprint imported for this account
+            No infrastructure footprint imported for this account
           </p>
         )}
         {data && hasData && (

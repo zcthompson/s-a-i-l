@@ -1,4 +1,4 @@
-import { PageHeader } from '../components/kit';
+import { ConfirmDialog, PageHeader } from '../components/kit';
 /**
  * Intelligence Import (Global Intelligence) — source-selectable surface. Each
  * source pane is self-contained (form + history + detail). The selector is a
@@ -9,7 +9,8 @@ import { PageHeader } from '../components/kit';
  * and other params). Manager-gated panes render their own access-denied state
  * when the API 403s; the Rep Provided pane is open to every authenticated user.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ImportDraftContext } from '../components/intelligence-import/shared';
 import { useInRouterContext, useSearchParams } from 'react-router-dom';
 import { RedHatPipelinePane } from '../components/intelligence-import/RedHatPipelinePane';
 import { RedHatOpportunityPane } from '../components/intelligence-import/RedHatOpportunityPane';
@@ -69,10 +70,61 @@ export function IntelligenceImport({ onOpenCustomer }: IntelligenceImportProps =
   // Router context remains stable for the lifetime of this mounted page.
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const [source, changeSource] = inRouter ? useRoutedSource() : useLocalSource();
+  const [dirty, setDirty] = useState(false);
+  const [pending, setPending] = useState<(() => void) | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const bypass = useRef(false);
+  useEffect(() => {
+    if (!dirty) return;
+    const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    // Shell navigation uses links and buttons outside this page. Replay the
+    // original control only after the operator confirms discarding the draft.
+    const navigate = (event: MouseEvent) => {
+      if (bypass.current || !(event.target instanceof Element)) return;
+      const control = event.target.closest<HTMLElement>('a[href], button');
+      if (!control || root.current?.contains(control) || control.closest('.sail-kit-dialog')) return;
+      const label = control.getAttribute('aria-label') || '';
+      if (control.id === 'mobile-nav-backdrop' || /^(Expand |Collapse |Open navigation|Close navigation|Dismiss |Mark .*read|Notifications(?:,|$))/.test(label)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setPending(() => () => { bypass.current = true; control.click(); bypass.current = false; });
+    };
+    const originalIndex = window.history.state?.idx as number | undefined;
+    let restoring = false;
+    let pendingDelta = 0;
+    const historyNavigation = (event: PopStateEvent) => {
+      if (bypass.current) { bypass.current = false; return; }
+      // BrowserRouter indexes entries. Restore the current entry before asking
+      // so Stay preserves both the URL and the mounted pane's selected file.
+      const nextIndex = event.state?.idx as number | undefined;
+      if (originalIndex === undefined || nextIndex === undefined) return;
+      event.stopImmediatePropagation();
+      if (restoring) {
+        restoring = false;
+        const delta = pendingDelta;
+        setPending(() => () => { bypass.current = true; window.history.go(-delta); });
+        return;
+      }
+      const delta = originalIndex - nextIndex;
+      if (!delta) return;
+      restoring = true;
+      pendingDelta = delta;
+      window.history.go(delta);
+    };
+    window.addEventListener('popstate', historyNavigation, true);
+    window.addEventListener('beforeunload', unload);
+    document.addEventListener('click', navigate, true);
+    return () => {
+      window.removeEventListener('popstate', historyNavigation, true);
+      window.removeEventListener('beforeunload', unload);
+      document.removeEventListener('click', navigate, true);
+    };
+  }, [dirty]);
   const current = IMPORT_SOURCES.find((s) => s.id === source) ?? IMPORT_SOURCES[0];
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '1100px', margin: '0 auto' }} data-testid="intelligence-import">
+    <ImportDraftContext.Provider value={setDirty}>
+    <div ref={root} style={{ padding: '2rem', maxWidth: '1100px', margin: '0 auto' }} data-testid="intelligence-import">
       <PageHeader title="Intelligence Import" pageTitle="Intelligence Import · S-A-I-L"
         subtitle="Refreshing or leaving this page clears any unsubmitted file and form entries; select the file again to import it." />
       <div style={{ margin: '0 0 16px' }}>
@@ -83,7 +135,7 @@ export function IntelligenceImport({ onOpenCustomer }: IntelligenceImportProps =
           id="intelligence-import-source"
           data-testid="intelligence-import-source-select"
           value={source}
-          onChange={(e) => changeSource(e.target.value)}
+          onChange={(e) => { const next = e.target.value; if (next === source) return; if (dirty) setPending(() => () => changeSource(next)); else changeSource(next); }}
           style={{ width: '100%', maxWidth: '420px', padding: '8px 12px', borderRadius: 'var(--radius)', border: '1px solid var(--divider)', background: 'var(--neutral-0)', color: 'var(--neutral-700)', fontSize: '0.9rem' }}
         >
           {groupImportSources().map((g) => (
@@ -98,12 +150,18 @@ export function IntelligenceImport({ onOpenCustomer }: IntelligenceImportProps =
           Accepted: {current.formats}
         </div>
       </div>
+      <ConfirmDialog open={pending !== null} title="Discard unsubmitted import?"
+        consequence="The selected file and unsubmitted form entries will be cleared."
+        cancelLabel="Stay" confirmLabel="Discard" confirmVariant="danger"
+        onCancel={() => setPending(null)}
+        onConfirm={() => { const action = pending; setPending(null); action?.(); }} />
       {source === 'redhat' && <RedHatPipelinePane onOpenCustomer={onOpenCustomer} />}
       {source === 'redhat-opportunity' && <RedHatOpportunityPane />}
       {source === 'vmware' && <VMwareRvToolsPane onOpenCustomer={onOpenCustomer} />}
       {source === 'rep' && <GenericRepIntelligencePane onOpenCustomer={onOpenCustomer} />}
       {source === 'netsuite' && <NetSuiteImportPane />}
     </div>
+    </ImportDraftContext.Provider>
   );
 }
 

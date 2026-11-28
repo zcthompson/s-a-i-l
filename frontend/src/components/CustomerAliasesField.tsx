@@ -97,7 +97,7 @@ export function CustomerAliasesField({ customerName, canManage = false, onChange
     <div data-testid="customer-aliases-field" style={{ margin: '18px 0 0' }}>
       <div id="customer-aliases-label" style={{ fontWeight: 600, color: 'var(--neutral-700)', marginBottom: '4px' }}>Aliases</div>
       <div style={{ fontSize: '0.82rem', color: 'var(--neutral-500)', marginBottom: '10px' }}>
-        Other names this account goes by in imports (pipeline reports, RVTools, rep files). Matching ignores case and extra spaces.
+        Other names this account goes by in imports (pipeline reports, infrastructure inventories, rep files). Matching ignores case and extra spaces.
         {canManage && ' Each alias is saved as soon as you add or remove it.'}
       </div>
       {aliases === null ? (

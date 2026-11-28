@@ -15,7 +15,9 @@ it('labels the source representative and keeps indicators as observations', asyn
         redhat_representatives: [] },
     ] });
   render(<CustomerRedHatOpportunities customerId={9} />);
-  expect((await screen.findByText('Synthetic RH Rep')).textContent).toContain('Red Hat representative: Synthetic RH Rep');
+  expect((await screen.findByText('Synthetic RH Rep')).textContent).toContain('Report representative: Synthetic RH Rep');
+  expect(screen.getByRole('heading', { name: 'Reported opportunities' })).toBeTruthy();
+  expect(screen.getByText(/Source: Red Hat report/)).toBeTruthy();
   expect(screen.getByText(/not confirmed deals/)).toBeTruthy();
   expect(screen.getByText('OpenShift Virtualization')).toBeTruthy();
   expect(screen.getByText('Ansible Network Automation')).toBeTruthy();

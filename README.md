@@ -36,6 +36,13 @@ is set (it must meet the 12-character password policy, or seeding stops). The
 seeder prints a warning when the default is used — set the variable for any
 deployment that others can reach.
 
+## Integrations & API-only features
+
+Jira integration, team-ops actions (membership grants and ownership
+transfer), admin project settings (app name, maintenance mode, and
+categories), and technology dependency management are available via API in
+this release without a UI surface.
+
 ## Tests
 
 ```sh

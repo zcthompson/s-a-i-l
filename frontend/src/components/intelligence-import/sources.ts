@@ -17,15 +17,15 @@ export interface ImportSource {
 
 export const IMPORT_SOURCES: readonly ImportSource[] = [
   { id: 'redhat', group: 'Vendor/Distributor Provided',
-    label: 'Red Hat Partner Pipeline Import', formats: '.csv', template: false },
+    label: 'Pipeline report', formats: '.csv', template: false },
   { id: 'redhat-opportunity', group: 'Vendor/Distributor Provided',
-    label: 'Red Hat Opportunity Import', formats: '.xlsx', template: false },
+    label: 'Opportunity report', formats: '.xlsx', template: false },
   { id: 'vmware', group: 'Customer Provided Accepted Imports',
-    label: 'VMware RVTools Import', formats: '.xlsx, .xlsm', template: false },
+    label: 'Infrastructure inventory', formats: '.xlsx, .xlsm', template: false },
   { id: 'rep', group: 'Rep Provided',
-    label: 'Generic Account Intelligence Import (CSV)', formats: '.csv', template: true },
-  { id: 'netsuite', group: 'NetSuite',
-    label: 'NetSuite Intelligence Import', formats: '.csv, .xlsx', template: false },
+    label: 'Rep intelligence', formats: '.csv', template: true },
+  { id: 'netsuite', group: 'ERP exports',
+    label: 'ERP ledger', formats: '.csv, .xlsx', template: false },
 ] as const;
 
 export type ImportSourceId = ImportSource['id'];

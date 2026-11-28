@@ -1,3 +1,4 @@
+import { useImportDraft } from './shared';
 /**
  * Rep Provided — Generic Account Intelligence (CSV) pane of the Intelligence
  * Import surface: download the header-only template, upload a rep-supplied
@@ -74,6 +75,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  useImportDraft(!!file);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<RepIntelligenceResult | null>(null);
   const [detail, setDetail] = useState<RepIntelligenceDetail | null>(null);
@@ -177,6 +179,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => { void performDelete(); }}
       />
+      <p>Source: rep-provided CSV</p>
       <p style={{ color: 'var(--neutral-500)', margin: '0 0 16px', fontSize: '0.9rem' }}>
         Upload account intelligence you collected (.csv). Rows are matched to customers you can access by customer name or alias (case-insensitive); problem rows are skipped and reported while the rest import. No customers are created. Imported technologies are recorded as unverified rep observations.
       </p>

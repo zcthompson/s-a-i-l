@@ -677,7 +677,7 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
 
           {detailEntry.knowledge_type === 'rvtools_report' && detailEntry.processor_version !== 'rvtools-summary/2' && (
             <p style={{ margin: '14px 20px', color: 'var(--status-warning)' }}>
-              This older report may contain incomplete totals in its original download. Its extracted intelligence and linked records may also reflect those totals and should be reviewed. Use the current VMware Footprint for corrected totals.
+              This older report may contain incomplete totals in its original download. Its extracted intelligence and linked records may also reflect those totals and should be reviewed. Use the current Infrastructure footprint for corrected totals.
             </p>
           )}
 

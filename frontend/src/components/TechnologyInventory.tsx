@@ -1,16 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { formatDate } from '../lib/pipelineFormat';
-import {
-  CustomerTechnology,
-  CustomerTechnologyCreate,
-  TECH_CATEGORIES,
-  DEPLOYMENT_MODELS,
-  LIFECYCLE_STATES,
-  SUPPORT_STATES,
-  BUSINESS_CRITICALITIES,
-  VERIFICATION_STATES,
-} from '../types/sail';
+import { CustomerTechnology, VERIFICATION_STATES } from '../types/sail';
 
 interface Props {
   customerId: number;
@@ -39,44 +30,11 @@ function critColor(c: string | null): string {
   }
 }
 
-  // Optional dated end-of-support evidence. Sent additively through the
-// existing create/update payloads (the backend accepts both fields).
-
-const emptyForm = (): CustomerTechnologyCreate & { id?: number } => ({
-  name: '',
-  category: '',
-  vendor: null,
-  version_edition: null,
-  deployment_model: null,
-  quantity: null,
-  footprint: null,
-  purpose: null,
-  lifecycle_state: null,
-  support_state: null,
-  business_criticality: null,
-  source: null,
-  date_observed: null,
-  verification_state: 'unverified',
-  confidence: null,
-  notes: null,
-  end_of_support_date: null,
-  eol_source: null,
-});
-
-// A single labeled form field (text/number/date/select/textarea).
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem', color: 'var(--neutral-600)' }}>
-      {label}
-      {children}
-    </label>
-  );
-}
 const inputStyle: React.CSSProperties = {
   padding: '8px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: '0.85rem', background: 'var(--neutral-0)', color: 'var(--ink)',
 };
 
-export function TechnologyInventory({ customerId, allowWrite = false }: Props) {
+export function TechnologyInventory({ customerId }: Props) {
   const [items, setItems] = useState<CustomerTechnology[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -87,15 +45,6 @@ export function TechnologyInventory({ customerId, allowWrite = false }: Props) {
   const [sort, setSort] = useState<SortKey>('name');
 
   const [expandedId, setExpandedId] = useState<number | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [form, setForm] = useState(emptyForm());
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
-
-  const canEdit = allowWrite;
-
   const load = async () => {
     setLoading(true);
     setError(null);
@@ -112,7 +61,6 @@ export function TechnologyInventory({ customerId, allowWrite = false }: Props) {
   useEffect(() => {
     setItems([]);
     setExpandedId(null);
-    setFormOpen(false);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customerId]);
@@ -164,80 +112,6 @@ export function TechnologyInventory({ customerId, allowWrite = false }: Props) {
     return { total, verified, unverified, eol };
   }, [items]);
 
-  const startCreate = () => {
-    if (!canEdit) return;
-    setEditingId(null);
-    setForm(emptyForm());
-    setSaveError(null);
-    setFormOpen(true);
-    setExpandedId(null);
-  };
-  const startEdit = (it: CustomerTechnology) => {
-    if (!canEdit) return;
-    setEditingId(it.id);
-    setForm({ ...it });
-    setSaveError(null);
-    setFormOpen(true);
-    setExpandedId(null);
-  };
-  const set = <K extends keyof CustomerTechnologyCreate>(k: K, v: CustomerTechnologyCreate[K]) =>
-    setForm((f) => ({ ...f, [k]: v }));
-
-  const submit = async () => {
-    if (!canEdit) return;
-    if (!form.name.trim() || !form.category.trim()) {
-      setSaveError('Name and category are required.');
-      return;
-    }
-    setSaving(true);
-    setSaveError(null);
-    try {
-      const payload: CustomerTechnologyCreate = {
-        name: form.name.trim(),
-        category: form.category,
-        vendor: form.vendor || null,
-        version_edition: form.version_edition || null,
-        deployment_model: form.deployment_model || null,
-        quantity: form.quantity || null,
-        footprint: form.footprint || null,
-        purpose: form.purpose || null,
-        lifecycle_state: form.lifecycle_state || null,
-        support_state: form.support_state || null,
-        business_criticality: form.business_criticality || null,
-        source: form.source || null,
-        date_observed: form.date_observed || null,
-        verification_state: form.verification_state || 'unverified',
-        confidence: form.confidence ?? null,
-        notes: form.notes || null,
-        end_of_support_date: form.end_of_support_date || null,
-        eol_source: form.eol_source || null,
-      };
-      if (editingId) {
-        await api.updateTechnology(editingId, payload);
-      } else {
-        await api.createTechnology(customerId, payload);
-      }
-      setFormOpen(false);
-      await load();
-    } catch (e: any) {
-      setSaveError(e?.message || 'Failed to save');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const doDelete = async (id: number) => {
-    if (!canEdit) return;
-    setConfirmDeleteId(null);
-    try {
-      await api.deleteTechnology(id);
-      if (expandedId === id) setExpandedId(null);
-      await load();
-    } catch (e: any) {
-      setError(e?.message || 'Failed to delete');
-    }
-  };
-
   return (
     <div>
       {/* Header */}
@@ -248,12 +122,6 @@ export function TechnologyInventory({ customerId, allowWrite = false }: Props) {
             Structured, relational technology records. Verified facts vs. inferred/unverified observations are distinguished.
           </div>
         </div>
-        {canEdit && (
-          <button aria-label="Add technology" onClick={startCreate}
-            style={{ padding: '10px 18px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
-            ➕ Add Technology
-          </button>
-        )}
       </div>
 
       {/* Summary */}
@@ -293,85 +161,6 @@ export function TechnologyInventory({ customerId, allowWrite = false }: Props) {
       {error && (
         <div style={{ padding: '10px 14px', background: 'rgba(220,53,69,0.1)', color: 'var(--status-negative)', borderRadius: 'var(--radius)', marginBottom: '12px', fontSize: '0.85rem' }}>
           {error}
-        </div>
-      )}
-
-      {/* Create / Edit form */}
-      {formOpen && canEdit && (
-        <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '16px', boxShadow: 'var(--shadow-card)', marginBottom: '16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-            <h3 style={{ margin: 0, fontSize: '1rem' }}>{editingId ? 'Edit Technology' : 'Add Technology'}</h3>
-            <button aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
-          </div>
-          {saveError && (
-            <div style={{ padding: '8px 12px', background: 'rgba(220,53,69,0.1)', color: 'var(--status-negative)', borderRadius: 'var(--radius)', marginBottom: '12px', fontSize: '0.85rem' }}>{saveError}</div>
-          )}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
-            <Field label="Name *"><input style={inputStyle} value={form.name} onChange={(e) => set('name', e.target.value)} /></Field>
-            <Field label="Category *">
-              <select style={inputStyle} value={form.category} onChange={(e) => set('category', e.target.value)}>
-                <option value="">Select…</option>
-                {TECH_CATEGORIES.map((c) => (<option key={c} value={c}>{c}</option>))}
-              </select>
-            </Field>
-            <Field label="Vendor"><input style={inputStyle} value={form.vendor || ''} onChange={(e) => set('vendor', e.target.value || null)} /></Field>
-            <Field label="Version / Edition"><input style={inputStyle} value={form.version_edition || ''} onChange={(e) => set('version_edition', e.target.value || null)} /></Field>
-            <Field label="Deployment Model">
-              <select style={inputStyle} value={form.deployment_model || ''} onChange={(e) => set('deployment_model', e.target.value || null)}>
-                <option value="">Unknown</option>
-                {DEPLOYMENT_MODELS.map((d) => (<option key={d} value={d}>{d}</option>))}
-              </select>
-            </Field>
-            <Field label="Quantity"><input type="number" min={1} style={inputStyle} value={form.quantity ?? ''} onChange={(e) => set('quantity', e.target.value ? Number(e.target.value) : null)} /></Field>
-            <Field label="Footprint"><input style={inputStyle} value={form.footprint || ''} placeholder="e.g. 12 VMs, 2 sites" onChange={(e) => set('footprint', e.target.value || null)} /></Field>
-            <Field label="Purpose"><input style={inputStyle} value={form.purpose || ''} onChange={(e) => set('purpose', e.target.value || null)} /></Field>
-            <Field label="Lifecycle State">
-              <select style={inputStyle} value={form.lifecycle_state || ''} onChange={(e) => set('lifecycle_state', e.target.value || null)}>
-                <option value="">Unknown</option>
-                {LIFECYCLE_STATES.map((l) => (<option key={l} value={l}>{l}</option>))}
-              </select>
-            </Field>
-            <Field label="Support State">
-              <select style={inputStyle} value={form.support_state || ''} onChange={(e) => set('support_state', e.target.value || null)}>
-                <option value="">Unknown</option>
-                {SUPPORT_STATES.map((s) => (<option key={s} value={s}>{s}</option>))}
-              </select>
-            </Field>
-            <Field label="End-of-Support Date"><input type="date" style={inputStyle} value={form.end_of_support_date || ''} onChange={(e) => setForm((f) => ({ ...f, end_of_support_date: e.target.value || null }))} /></Field>
-            <Field label="EOL Source"><input style={inputStyle} maxLength={255} placeholder="e.g. vendor lifecycle page" value={form.eol_source || ''} onChange={(e) => setForm((f) => ({ ...f, eol_source: e.target.value || null }))} /></Field>
-            <div style={{ gridColumn: '1 / -1', fontSize: '0.75rem', color: 'var(--neutral-500)' }}>
-              Dated end-of-support evidence feeds the account health End-of-support component and EOL attention cards.
-            </div>
-            <Field label="Business Criticality">
-              <select style={inputStyle} value={form.business_criticality || ''} onChange={(e) => set('business_criticality', e.target.value || null)}>
-                <option value="">Unknown</option>
-                {BUSINESS_CRITICALITIES.map((c) => (<option key={c} value={c}>{c}</option>))}
-              </select>
-            </Field>
-            <Field label="Verification State">
-              <select style={inputStyle} value={form.verification_state || ''} onChange={(e) => set('verification_state', e.target.value as any)}>
-                {VERIFICATION_STATES.map((v) => (<option key={v} value={v}>{v}</option>))}
-              </select>
-            </Field>
-            <Field label="Confidence (0–1)"><input type="number" min={0} max={1} step={0.05} style={inputStyle} value={form.confidence ?? ''} onChange={(e) => set('confidence', e.target.value ? Number(e.target.value) : null)} /></Field>
-            <Field label="Date Observed"><input type="date" style={inputStyle} value={form.date_observed || ''} onChange={(e) => set('date_observed', e.target.value || null)} /></Field>
-            <Field label="Source (provenance)"><input style={inputStyle} placeholder="e.g. discovery call, assessment, customer document" value={form.source || ''} onChange={(e) => set('source', e.target.value || null)} /></Field>
-          </div>
-          <div style={{ marginTop: '12px' }}>
-            <Field label="Notes">
-              <textarea rows={2} style={inputStyle} value={form.notes || ''} onChange={(e) => set('notes', e.target.value || null)} />
-            </Field>
-          </div>
-          <div style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
-            <button aria-label="Save technology" disabled={saving} onClick={submit}
-              style={{ padding: '10px 18px', background: saving ? 'var(--neutral-300)' : 'var(--brand-500)', color: saving ? 'var(--neutral-700)' : 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: saving ? 'not-allowed' : 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
-              {saving ? 'Saving…' : editingId ? 'Save Changes' : 'Add Technology'}
-            </button>
-            <button aria-label="Cancel" onClick={() => setFormOpen(false)}
-              style={{ padding: '10px 18px', background: 'var(--neutral-0)', color: 'var(--neutral-600)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem' }}>
-              Cancel
-            </button>
-          </div>
         </div>
       )}
 
@@ -432,25 +221,6 @@ export function TechnologyInventory({ customerId, allowWrite = false }: Props) {
                         <div style={{ gridColumn: '1 / -1' }}>
                           <div style={{ color: 'var(--neutral-500)', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.3px' }}>Notes</div>
                           <div style={{ color: 'var(--ink)' }}>{it.notes}</div>
-                        </div>
-                      )}
-                      {canEdit && (
-                        <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', marginTop: '4px' }}>
-                          <button aria-label="Edit technology" onClick={() => startEdit(it)}
-                            style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--brand-700)', border: '1px solid var(--brand-500)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>
-                            ✏️ Edit
-                          </button>
-                          {confirmDeleteId === it.id ? (
-                            <button aria-label="Confirm delete" onClick={() => doDelete(it.id)}
-                              style={{ padding: '6px 14px', background: 'var(--status-negative)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>
-                              Confirm delete?
-                            </button>
-                          ) : (
-                            <button aria-label="Delete technology" onClick={() => setConfirmDeleteId(it.id)}
-                              style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--status-negative)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}>
-                              🗑️ Delete
-                            </button>
-                          )}
                         </div>
                       )}
                     </div>

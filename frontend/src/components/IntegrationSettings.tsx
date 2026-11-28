@@ -2,7 +2,7 @@ import { ActionButton } from './ActionButton';
 import { SectionIcon } from './SectionIcon';
 import { ConfirmDialog } from './kit';
 /**
- * Application Settings component for configuring Slack, Teams, and Jira.
+ * Application Settings component for configuring Slack and Teams.
  * Toggle integrations, enter credentials, and test connections.
  */
 
@@ -76,7 +76,6 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
   const [configs, setConfigs] = useState<Record<string, boolean>>({
     slack: false,
     teams: false,
-    jira: false,
   });
   const [loading, setLoading] = useState(true);
   const [statusUnavailable, setStatusUnavailable] = useState(false);
@@ -480,9 +479,6 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
   const [forms, setForms] = useState({
     slack_webhook: '',
     teams_webhook: '',
-    jira_url: '',
-    jira_api_key: '',
-    jira_project_key: '',
   });
   const [testing, setTesting] = useState<string | null>(null);
   const [connectionTests, setConnectionTests] = useState<Record<string, string>>({});
@@ -520,7 +516,6 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
       if (!c || typeof c !== 'object' || Array.isArray(c)) throw new Error('Integration settings unavailable');
       const next = {
         slack_webhook: c.slack?.webhook_url || '', teams_webhook: c.teams?.webhook_url || '',
-        jira_url: c.jira?.url || '', jira_api_key: c.jira?.api_key || '', jira_project_key: c.jira?.project_key || '',
       };
       setStored(c);
       integrationBaseline.current = next;
@@ -602,14 +597,6 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
       const platforms: Array<{ id: string; values: Record<string, string> }> = [
         { id: 'slack', values: { webhook_url: forms.slack_webhook.trim() } },
         { id: 'teams', values: { webhook_url: forms.teams_webhook.trim() } },
-        {
-          id: 'jira',
-          values: {
-            url: forms.jira_url.trim(),
-            api_key: forms.jira_api_key.trim(),
-            project_key: forms.jira_project_key.trim(),
-          },
-        },
       ];
       for (const platform of platforms.filter(p => !only || p.id === only)) {
         const toSave: Record<string, string> = {};
@@ -631,11 +618,8 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
         const next: Record<string, Record<string, any>> = {};
         if (c?.slack?.webhook_url) next.slack = { webhook_url: c.slack.webhook_url };
         if (c?.teams?.webhook_url) next.teams = { webhook_url: c.teams.webhook_url };
-        if (c?.jira && (c.jira.url || c.jira.api_key || c.jira.project_key)) {
-          next.jira = { url: c.jira.url || '', api_key: c.jira.api_key || '', project_key: c.jira.project_key || '' };
-        }
         setStored(next);
-        integrationBaseline.current = { slack_webhook: next.slack?.webhook_url || '', teams_webhook: next.teams?.webhook_url || '', jira_url: next.jira?.url || '', jira_api_key: next.jira?.api_key || '', jira_project_key: next.jira?.project_key || '' };
+        integrationBaseline.current = { slack_webhook: next.slack?.webhook_url || '', teams_webhook: next.teams?.webhook_url || '' };
         setForms(current => {
           const next = { ...current };
           for (const key of Object.keys(next) as Array<keyof typeof next>) {
@@ -696,7 +680,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
       <nav aria-label="Application settings sections" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
         <a href={sectionHref('ai')} aria-current={category === 'ai' ? 'location' : undefined} onClick={selectSection('ai')}>AI service</a>
         <a href={sectionHref('documents')} aria-current={category === 'documents' ? 'location' : undefined} onClick={selectSection('documents')}>Document processing</a>
-        <a href={sectionHref('notifications')} aria-current={category === 'notifications' ? 'location' : undefined} onClick={selectSection('notifications')}>Notifications &amp; ticketing</a>
+        <a href={sectionHref('notifications')} aria-current={category === 'notifications' ? 'location' : undefined} onClick={selectSection('notifications')}>Notifications</a>
         <a href={sectionHref('directory')} aria-current={category === 'directory' ? 'location' : undefined} onClick={selectSection('directory')}>Sign-in &amp; directory</a>
       </nav>
       <div className="application-settings-content">
@@ -982,8 +966,8 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
 </div></section>
 
       </div>
-      <section id="settings-notifications" hidden={category !== 'notifications'} aria-label="Notifications and ticketing" style={{ scrollMarginTop: 24 }}>
-        <h2><SectionIcon name="🔔" /> Notifications &amp; ticketing</h2>
+      <section id="settings-notifications" hidden={category !== 'notifications'} aria-label="Notifications" style={{ scrollMarginTop: 24 }}>
+        <h2><SectionIcon name="🔔" /> Notifications</h2>
         <div id="settings-email-card" className="settings-card" style={{ background: 'var(--neutral-0)', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', padding: '20px', marginBottom: '1.5rem' }}><div role="status">{savingEmail ? 'Saving settings…' : serviceLoading.email ? 'Loading settings…' : !loadedSections.email ? 'Settings unavailable' : serviceDirty.email ? 'Unsaved changes' : emailSaved ? 'Settings saved successfully' : 'Saved configuration loaded'}</div>
           {!loadedSections.email && !serviceLoading.email && <ActionButton variant="quiet" type="button" onClick={() => void loadService('email')}>Retry email settings</ActionButton>}
           <h4 style={{ margin: '0 0 0.75rem 0', display: 'flex', alignItems: 'center', gap: '8px' }}><SectionIcon name="📧" />Email notifications</h4>
@@ -1164,90 +1148,6 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
           disabled={!!testing || saving || !configLoaded || !forms.teams_webhook || forms.teams_webhook.trim() !== (stored.teams?.webhook_url || '')}
         >
           Test Connection
-        </ActionButton>
-      </div>
-
-      {/* Jira Integration */}
-      <div style={{ marginBottom: '1.5rem' }}>
-        <h4 style={{ margin: '0 0 0.75rem 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <SectionIcon name="🎫" />
-          Jira Integration
-        </h4>
-        <p style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: 'var(--neutral-500)' }}>
-          Create Jira tickets from use cases for tracking and project management.
-        </p>
-
-        <p id="settings-jira-help" className="settings-help">Enter the Jira URL, project key and API token to configure ticket creation. Clearing a saved value removes that value when you save. The token is hidden; no token is included in status messages.</p>
-        <div className="settings-integration-status">
-          <span>Changes take effect after saving</span>
-          <strong>Jira configuration</strong>
-          <span>{loading ? 'Checking configuration…' : statusUnavailable ? 'Configuration status unavailable' : configs.jira ? 'Configured' : 'Not configured'}</span>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '0.75rem', marginBottom: '0.75rem' }}>
-          <div>
-            <label htmlFor="settings-jira-url" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', fontWeight: 500 }}>
-              Jira URL
-            </label><span id="settings-jira-url-hint" style={HINT_STYLE}>Base URL of your Jira site.</span>
-            <input id="settings-jira-url" data-settings-platform="jira" aria-describedby="settings-jira-url-hint" aria-errormessage={error ? 'settings-integrations-error' : undefined} aria-label="Jira URL"
-              type="url"
-              placeholder="https://yourcompany.atlassian.net"
-              value={forms.jira_url}
-              onChange={(e) => handleInputChange('jira_url', e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px',
-                border: '1px solid var(--divider)',
-                borderRadius: 'var(--radius-sm)',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-          <div>
-            <label htmlFor="settings-jira-project-key" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', fontWeight: 500 }}>
-              Project Key
-            </label><span id="settings-jira-project-key-hint" style={HINT_STYLE}>Project key for new tickets.</span>
-            <input id="settings-jira-project-key" data-settings-platform="jira" aria-describedby="settings-jira-project-key-hint" aria-errormessage={error ? 'settings-integrations-error' : undefined} aria-label="Jira project key"
-              type="text"
-              placeholder="AI"
-              value={forms.jira_project_key}
-              onChange={(e) => handleInputChange('jira_project_key', e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px',
-                border: '1px solid var(--divider)',
-                borderRadius: 'var(--radius-sm)',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-        </div>
-
-        <div style={{ marginBottom: '0.75rem' }}>
-          <label htmlFor="settings-jira-api-token" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', fontWeight: 500 }}>
-            API Key / Token
-          </label><span id="settings-jira-api-token-hint" style={HINT_STYLE}>Hidden token. Clearing a saved token removes it when saved.</span>
-          <input id="settings-jira-api-token" data-settings-platform="jira" aria-describedby="settings-jira-api-token-hint" aria-errormessage={error ? 'settings-integrations-error' : undefined} aria-label="Jira API token" autoComplete="new-password"
-            type="password"
-            placeholder="Your Jira API key"
-            value={forms.jira_api_key}
-            onChange={(e) => handleInputChange('jira_api_key', e.target.value)}
-            style={{
-              width: '100%',
-              padding: '8px',
-              border: '1px solid var(--divider)',
-              borderRadius: 'var(--radius-sm)',
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-
-        <ActionButton variant="quiet" type="button" disabled={!configLoaded || saving || !!testing || !Object.keys(forms).some(key => key.startsWith('jira_') && forms[key as keyof typeof forms] !== integrationBaseline.current[key as keyof typeof forms])} onClick={() => { setForms(current => { const next = { ...current }; for (const key of Object.keys(next) as Array<keyof typeof next>) if (key.startsWith('jira_')) next[key] = integrationBaseline.current[key]; return next; }); setSuccess(null); }}>Reset Jira changes</ActionButton>
-        <ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingIntegration === 'jira'} aria-label="Save Jira settings"
-          onClick={() => handleSave('jira')}
-          disabled={saving || !configLoaded || !!testing}
-        >
-          Save Jira Settings
         </ActionButton>
       </div>
 

@@ -5,7 +5,7 @@
  * Mocks the api module (repo pattern: vi.hoisted + vi.mock factory).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { CustomerOwnership } from '../src/components/CustomerOwnership';
 import type { OwnershipReviewItem, UserResponse } from '../src/types/use_case';
 
@@ -95,19 +95,15 @@ describe('CustomerOwnership', () => {
     expect((screen.getByRole('button', { name: 'Next page' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('resolves an account with the standard audited transfer call', async () => {
+  it('shows current owners without assignment or transfer actions', async () => {
     render(<CustomerOwnership />);
-    await screen.findByRole('heading', { name: 'Customer Ownership' });
-    const select = screen.getByLabelText('New primary owner for Acme 1') as HTMLSelectElement;
-    const resolveBtn = screen.getByRole('button', { name: 'Resolve ownership for Acme 1' }) as HTMLButtonElement;
-    // Disabled until an owner is chosen.
-    expect(resolveBtn.disabled).toBe(true);
-    fireEvent.change(select, { target: { value: '201' } });
-    expect(resolveBtn.disabled).toBe(false);
-    fireEvent.click(resolveBtn);
-    await waitFor(() => expect(apiMock.resolveOwnershipReview).toHaveBeenCalledTimes(1));
-    expect(apiMock.resolveOwnershipReview).toHaveBeenCalledWith(1001, 201);
-    await screen.findByText(/Acme 1 resolved — ownership transferred and audited\./);
+    await screen.findByText('Acme 1');
+    expect(screen.getAllByText('Administrator')).toHaveLength(20);
+    expect(screen.getByText('Placeholder accounts — no named owner recorded.')).toBeTruthy();
+    expect(screen.queryByLabelText('New primary owner for Acme 1')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Resolve ownership/ })).toBeNull();
+    expect(apiMock.getAllUsers).not.toHaveBeenCalled();
+    expect(apiMock.resolveOwnershipReview).not.toHaveBeenCalled();
   });
 
   it('deep-links the account to its customer dashboard', async () => {

@@ -1,9 +1,11 @@
+import { useImportDraft } from './shared';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import type { RedHatOpportunityImportResult, RedHatOpportunityImportSummary } from '../../types/redhatOpportunity';
 
 export function RedHatOpportunityPane() {
   const [file, setFile] = useState<File | null>(null);
+  useImportDraft(!!file);
   const [result, setResult] = useState<RedHatOpportunityImportResult | null>(null);
   const [history, setHistory] = useState<RedHatOpportunityImportSummary[]>([]);
   const [error, setError] = useState('');
@@ -37,8 +39,9 @@ export function RedHatOpportunityPane() {
     catch (err) { setError(err instanceof Error ? err.message : 'Unable to load unmatched rows.'); }
   }
 
-  return <section aria-label="Red Hat Opportunity Import">
-    <h3>Red Hat Opportunity Import</h3>
+  return <section aria-label="Opportunity report">
+    <h3>Opportunity report</h3>
+    <p>Source: Red Hat report.</p>
     <p>Import a Red Hat account opportunity workbook. Accounts match existing customer names or aliases; no customers are created. The workbook’s account owner is shown as the Red Hat representative and does not change the S-A-I-L owner.</p>
     <label>Opportunity workbook (.xlsx) <input ref={input} type="file" accept=".xlsx" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>{' '}
     <button type="button" disabled={!file || busy} onClick={upload}>{busy ? 'Importing…' : 'Import workbook'}</button>

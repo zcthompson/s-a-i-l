@@ -622,9 +622,9 @@ export const api = {
   testEmailConnection: () => request<EmailTestResponse>('/admin/config/email/test', undefined, { method: 'POST', body: JSON.stringify({}) }),
   getAuthPublicSettings: () => request<AuthPublicSettingsResponse>('/auth/settings/public/'),
   getIntegrationConfig: () =>
-    request<{ slack?: Record<string, any>; teams?: Record<string, any>; jira?: Record<string, any> }>('/admin/config/integration'),
+    request<{ slack?: Record<string, any>; teams?: Record<string, any> }>('/admin/config/integration'),
   updateIntegrationConfig: (platform: string, data: Record<string, any>) =>
-    request<{ slack?: Record<string, any>; teams?: Record<string, any>; jira?: Record<string, any> }>(`/admin/config/integration/${platform}`, undefined, { method: 'PUT', body: JSON.stringify(data) }),
+    request<{ slack?: Record<string, any>; teams?: Record<string, any> }>(`/admin/config/integration/${platform}`, undefined, { method: 'PUT', body: JSON.stringify(data) }),
   deleteConfigEntry: (category: string, key: string) =>
     request<void>(`/admin/config/category/${category}/${encodeURIComponent(key)}`, undefined, { method: 'DELETE' }),
   appHealth: async () => {

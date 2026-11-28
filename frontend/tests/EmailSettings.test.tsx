@@ -1,6 +1,6 @@
 /**
  * Component tests for the Application Settings "Email notifications" card
- * (EL-05/06 frontend slice) inside Notifications & ticketing.
+ * (EL-05/06 frontend slice) inside Notifications.
  *
  * Pins: card placement + verbatim copy; loaded config populates every
  * field; env-only password status line (no password input); Configured /
@@ -78,7 +78,7 @@ function mount(email: Record<string, unknown> = EMAIL_FULL, openNotifications = 
   apiMock.integrationStatus.mockResolvedValue({ slack: false, teams: false, jira: false });
   apiMock.getEmailConfig.mockResolvedValue(email);
   const view = render(<IntegrationSettings />);
-  if (openNotifications) fireEvent.click(screen.getByRole('link', { name: 'Notifications & ticketing' }));
+  if (openNotifications) fireEvent.click(screen.getByRole('link', { name: 'Notifications' }));
   return view;
 }
 
@@ -105,7 +105,7 @@ describe('Application Settings — Email notifications card (EL-05/06)', () => {
     const section = document.getElementById('settings-notifications') as HTMLElement;
     expect(section.hidden).toBe(false);
     expect(section.contains(card())).toBe(true);
-    expect(section.querySelector('h2')!.textContent).toContain('Notifications & ticketing');
+    expect(section.querySelector('h2')!.textContent).toContain('Notifications');
     const firstH4 = section.querySelector('h4')!;
     expect(firstH4.textContent).toBe('Email notifications');
     expect(card().contains(firstH4)).toBe(true);
@@ -232,7 +232,7 @@ describe('Application Settings — Email notifications card (EL-05/06)', () => {
     const section = document.getElementById('settings-notifications') as HTMLElement;
     expect(section.hidden).toBe(true);
     expect(card().closest('[hidden]')).toBe(section);
-    fireEvent.click(screen.getByRole('link', { name: 'Notifications & ticketing' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Notifications' }));
     expect(section.hidden).toBe(false);
     fireEvent.click(screen.getByRole('link', { name: 'Sign-in & directory' }));
     expect(section.hidden).toBe(true);
