@@ -12,14 +12,16 @@
   the workspace (handoff notes, name lists, scan outputs) is archived
   outside the repository on the owner's machine. Local history was
   rewritten to reword one commit message that named the predecessor's
-  internal codename — the next push of this branch must be a force-push.
+  internal codename. The required one-time force-push was performed
+  2026-11-28 (origin/main = `4556efc`, rewritten lineage verified on the
+  remote) and the w2/w3/w4-complete tags were pushed the same day; the
+  restart/hermes-* tags intentionally stay local.
 - **Next action:** none in the UX phase (W4 landed 2026-11-27/28). The
-  only remaining items are the owner's own: the one-time force-push
-  (branch is rewritten locally; origin still holds the pre-rewrite
-  lineage, so `git push` must be `git push --force-with-lease`) and the
-  final human review pass (private name lists + scan outputs are
-  archived outside the repository on the owner's machine). Any further
-  work starts from a fresh owner ruling against the plan of record.
+  force-push and wave-tag items above are done; the only remaining item
+  is the owner's own final human review pass (private name lists + scan
+  outputs are archived outside the repository on the owner's machine).
+  Any further work starts from a fresh owner ruling against the plan of
+  record.
 - **Owner decisions:** all §8 items RESOLVED 2026-11-27. Items 4–5
   (orphaned views, API-only features) were ruled after W2 shipped:
   UX-20 = surface the four portfolio-grade views as a "Portfolio
@@ -383,7 +385,7 @@ deliberately NOT started in W2; API-only features UX-47…49 — W4 scope).
 1. Owner's final human review pass (agent review above states its coverage
    and limits; private name lists and scan outputs are archived outside
    the repository on the owner's machine).
-2. Push only when the user authorizes it (local is ahead of origin —
-   and the next push must be a one-time force-push: local history was
-   reworded after the last push, so origin still holds the
-   pre-rewrite lineage; use `git push --force-with-lease`).
+2. Pushes are owner-authorized only; as of 2026-11-28 the one-time
+   force-push is done (origin/main = `4556efc`, rewritten lineage) and the
+   w2/w3/w4-complete tags are on the remote. Later pushes are ordinary
+   `git push`.
