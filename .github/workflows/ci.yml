@@ -32,11 +32,17 @@ jobs:
         run: python scripts/ci/check_repo_hygiene.py
       - name: No co-author / agent attribution in commits
         run: |
+          before="${{ github.event.before }}"
+          zero="0000000000000000000000000000000000000000"
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             range="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
-          elif [ "${{ github.event.before }}" != "" ] && \
-               [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
-            range="${{ github.event.before }}..${{ github.sha }}"
+          elif [ -n "$before" ] && [ "$before" != "$zero" ] && \
+               git merge-base --is-ancestor "$before" HEAD 2>/dev/null; then
+            range="$before..${{ github.sha }}"
+          elif [ -n "$before" ] && [ "$before" != "$zero" ]; then
+            # 'before' is unreachable from HEAD: a force-push after a history
+            # rewrite. Check the full history instead of a broken range.
+            range="HEAD"
           else
             range="${{ github.sha }}"
           fi
