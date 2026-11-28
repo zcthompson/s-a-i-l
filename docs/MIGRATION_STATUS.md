@@ -3,28 +3,23 @@
 ## Resume here (next session, 2026-11-27)
 
 - **State:** W0 (all 10 P0) + W1 (design-system foundation) + W2 (shell,
-  navigation, IA) + W3 (states & a11y) complete. Working tree clean,
-  unpushed (push only on owner authorization). Plan of record:
-  `docs/UX_PLAN.md` — read its §5 waves, §6 validation log, §8 owner
-  decisions.
+  navigation, IA) + W3 (states & a11y) + W4 (architecture parity +
+  polish) complete — the UX phase is done. Working tree clean, unpushed
+  (push only on owner authorization). Plan of record: `docs/UX_PLAN.md`
+  — read its §5 waves, §6 validation log, §8 owner decisions.
 - **Archive cleanup (2026-11-27):** the predecessor source archive and the
   repo-local private migration workspace are gone from this workspace —
   the workspace (handoff notes, name lists, scan outputs) is archived
   outside the repository on the owner's machine. Local history was
   rewritten to reword one commit message that named the predecessor's
   internal codename — the next push of this branch must be a force-push.
-- **Next action:** W4 (architecture parity + polish) with LOW-effort
-  workers (owner directive 2026-11-26: low effort only for Claude/Codex —
-  see the DELEGATION POLICY line below and AGENTS.md). Ruled W4 scope
-  (`docs/UX_PLAN.md` §5/§8, owner 2026-11-27): surface SCORE GOVERNANCE
-  (review/approve-reject scores + dimension config — use-case detail +
-  Admin); hide/deprecate Jira ticket creation + its config section,
-  team-ops actions (membership grants, ownership transfer), admin project
-  config (app name, maintenance mode, category CRUD) and tech dependency
-  CRUD; bundle split (UX-29 — CustomerDashboard is ~987 kB), the icon-set
-  replacement of the emoji (owner ruling 2026-11-26: revisit), compact-mode
-  zoom removal once paddings are tokenized, UX-50 generic source labels,
-  P2 polish batch.
+- **Next action:** none in the UX phase (W4 landed 2026-11-27/28). The
+  only remaining items are the owner's own: the one-time force-push
+  (branch is rewritten locally; origin still holds the pre-rewrite
+  lineage, so `git push` must be `git push --force-with-lease`) and the
+  final human review pass (private name lists + scan outputs are
+  archived outside the repository on the owner's machine). Any further
+  work starts from a fresh owner ruling against the plan of record.
 - **Owner decisions:** all §8 items RESOLVED 2026-11-27. Items 4–5
   (orphaned views, API-only features) were ruled after W2 shipped:
   UX-20 = surface the four portfolio-grade views as a "Portfolio
@@ -276,6 +271,89 @@ deliberately NOT started in W2; API-only features UX-47…49 — W4 scope).
   account appearance save (server `appearance: null` for fresh
   accounts) — by design, clears on Save Appearance.
 
+## Validation at W4 restart point (2026-11-27/28, post-W4)
+- Five LOW-effort workers per the standing delegation policy: four
+  concurrent (Claude score governance; Codex hide/deprecate + UX-50;
+  Codex bundle split + compact; Codex P2 batch) with disjoint file
+  ownership, then a sequential icon pass (Claude). Orchestrator reviewed
+  every diff and ran primary validation.
+- **Score governance (UX-47):** "Review scores" section in the shared
+  UseCaseDetail (score history: status badge, overall + per-dimension
+  scores, AI/manual, scored_by, date, collapsible reasoning; admin-only
+  Approve/Reject on DRAFT entries via kit ConfirmDialog; W3 states
+  contract). Admin page gained a local "Scoring" tab (Administration
+  heading) with the dimensions + weights table, version picker and
+  create-version form (409/403 inline). New `lib/scoringApi.ts` client
+  (api.ts is shared, so the wrapper is standalone). Orchestrator fixes:
+  `approve_history` 500 on never-scored use cases (`scores=None` → build
+  the envelope from an empty dict), the 409 was per-version so a version
+  could hold only one dimension → now per (version, name) with a
+  dimension-naming detail; `onScoresChanged` wired at both UseCaseDetail
+  call sites (Home + CustomerDashboard) so an approve refreshes the
+  detail; All-Users rows on one visible action + RowActions overflow.
+  +13 backend governance tests (2718 → 2724 passed) + 11 frontend tests.
+- **Hide/deprecate (UX-48/49):** Jira section removed from Application
+  Settings (Slack + Teams kept); Customer Ownership is a read-only
+  queue (transfer actions gone, deep links kept); Technology Inventory
+  read-only (CRUD forms/state removed, filters/details/EOL kept); README
+  documents the API-only features honestly.
+- **UX-50:** all five import sources generic-labeled (Pipeline report,
+  Opportunity report, Infrastructure inventory, Rep intelligence, ERP
+  ledger; groups "ERP exports"/"Vendor/Distributor Provided" kept as
+  categories) with the vendor only as a source subtitle; data-testids
+  and source ids unchanged. Plus an import draft guard: beforeunload +
+  outside-control click interception + popstate cancel through a kit
+  ConfirmDialog (Stay keeps the selection, Discard clears + navigates).
+- **UX-29:** the 29 workspace panels in CustomerDashboard are
+  React.lazy + Suspense (kit Skeleton fallbacks, area/URL contract
+  intact); the three.js canvas is lazy at the constellation consumer.
+  Build: CustomerDashboard chunk 987.39 → 79.81 kB; MobiusGraphCanvas
+  (569.84 kB / 145.72 gzip) loads only when the Intelligence area opens
+  (verified live via loaded resource entries); total output flat
+  (+0.97 kB).
+- **Compact mode:** the `zoom: 0.85` hack (plus the `--full-viewport`
+  calc and body-strip compensation) is gone; compact now overrides the
+  token layer (`--space-1..6` at 3/7/10/14/20/27 px, the type-scale
+  tokens at ~0.9×) — verified live: `#root` zoom 1, `--space-4` 16→14 px,
+  geometry intact. Partial coverage is by design: inline raw-px paddings
+  outside the token system are unaffected until tokenized.
+- **P2 batch:** ~245 dead lines removed from mobile.css (high-DPI radius
+  override dropped — tokens cover it); the second font stack removed
+  (body uses `--font-ui`); runtime `<style>` blocks moved to
+  theme.css/app.css; ImpactMatrix empty data is a quiet kit EmptyState;
+  the unreachable logged-in panel removed from Login; dashboard/knowledge
+  browser polish (tokenized table typography, independent Markdown table
+  scroll regions, filtered-empty EmptyState); `docs/GRAPH_PALETTE.md`
+  documents the constellation palette as intentionally divergent.
+- **Icons (owner ruling "revisit"):** emoji replaced with lucide-react
+  (^0.577, the only new dependency) across 59 files — nav icons typed
+  `LucideIcon` in lib/nav.ts, sidebar renders at 16/18 px, the old
+  glyph-map component deleted, icon props converted to React nodes;
+  accessible names/data-testids unchanged, one missing aria-label added
+  (department-manager close). The single remaining glyph is data, not
+  UI (the server-template icon fallback in lib/templates.ts). Index
+  chunk +18.7 kB raw (tree-shaken icons).
+- **Validation:** backend `SAIL_SKIP_REAL_INFERENCE=1 pytest -q` —
+  2724 passed / 2 skipped (W3 baseline 2707/2); frontend 986/986
+  (975 baseline + governance + icon test updates), `lint`/`typecheck`/
+  `build` clean (isolated); design-token gate PASS after two
+  orchestrator baseline re-keys (phase 1 + icons; both verified
+  content-wise at 0 new debt before regenerating — 941 entries); repo
+  hygiene + gitleaks green per commit. Live-browser acceptance on
+  127.0.0.1:8097 (fresh dist, admin): workspace lazy chunks + the
+  canvas chunk gated to the Intelligence area, Review scores history,
+  Scoring tab create/second-dimension/409 (the dev server needed a
+  restart for the backend fixes — it does not auto-reload), no Jira,
+  read-only ownership + technology, generic import labels + draft guard
+  (Stay/Discard), compact on/off token behavior, sidebar lucide icons
+  with zero emoji.
+- **Orchestrator repairs during verification:** B's README section
+  landed in a new docs/README.md → merged into the root README and the
+  stray file removed; a knowledge-browser cross-reference still read
+  "VMware Footprint" → "Infrastructure footprint" (+ its test
+  assertion); the AdminPage heading settled on "Administration" (+
+  test); one stale test assertion followed the label change.
+
 ## Review evidence (name review, restart session)
 - Name-list cross-reference: a fresh extraction from the archived data CSVs
   (customer companies, employee names, emails) was matched against every
@@ -305,4 +383,7 @@ deliberately NOT started in W2; API-only features UX-47…49 — W4 scope).
 1. Owner's final human review pass (agent review above states its coverage
    and limits; private name lists and scan outputs are archived outside
    the repository on the owner's machine).
-2. Push only when the user authorizes it (local is ahead of origin).
+2. Push only when the user authorizes it (local is ahead of origin —
+   and the next push must be a one-time force-push: local history was
+   reworded after the last push, so origin still holds the
+   pre-rewrite lineage; use `git push --force-with-lease`).

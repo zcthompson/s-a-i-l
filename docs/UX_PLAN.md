@@ -468,9 +468,12 @@ primary validation.
 6. **Wave selection**: which wave to start (recommendation: W0 — all P0,
    ~1–2 weeks of worker time).
 
-Status: **W0 + W1 + W2 + W3 complete (2026-11-26/27); all §8 owner
-rulings resolved and applied (2026-11-27).** W4 open. Next start = W4
-(architecture parity + polish): the ruled score-governance surface, the
-hide/deprecate work (Jira, team-ops, admin project config, tech
-dependency CRUD), bundle split (UX-29), the icon-set revisit,
-compact-mode zoom removal, UX-50 generic source labels, P2 batch.
+Status: **W0 + W1 + W2 + W3 + W4 complete (2026-11-26/28); the UX
+phase is done.** All §8 owner rulings resolved and applied (2026-11-27);
+W4 delivered the score-governance surface, the hide/deprecate work
+(Jira, team-ops, admin project config, tech dependency CRUD), the
+bundle split (UX-29), the icon-set replacement (lucide-react), the
+compact-mode zoom removal (token-driven density), UX-50 generic source
+labels, and the P2 batch. See `docs/MIGRATION_STATUS.md` for the W4
+validation record. Remaining: the owner's one-time force-push and
+final human review pass.
