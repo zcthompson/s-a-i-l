@@ -103,7 +103,7 @@ describe('CustomerKnowledgeBrowser — processing status UI', () => {
   it('warns before downloading an older RVTools report', async () => {
     apiMock.listCustomerKnowledge.mockResolvedValue([base({ file_name: 'old.rvtools.md', knowledge_type: 'rvtools_report', processor: 'rvtools-import', processor_version: null })]);
     render(<MemoryRouter initialEntries={['/?knowledge_owner=5&knowledge_id=1']}><CustomerKnowledgeBrowser allowWrite={true} customerId={5} /></MemoryRouter>);
-    expect((await screen.findByText(/older report may contain incomplete totals/i)).textContent).toContain('current VMware Footprint');
+    expect((await screen.findByText(/older report may contain incomplete totals/i)).textContent).toContain('current Infrastructure footprint');
     expect(screen.getByText(/extracted intelligence and linked records may also reflect those totals/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Close details' }));
     openMenu('old.rvtools.md');
