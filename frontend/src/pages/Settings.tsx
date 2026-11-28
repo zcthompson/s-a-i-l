@@ -457,7 +457,7 @@ export function Settings({ onBack }: SettingsProps) {
               borderBottom: '1px solid var(--divider)',
             }}>
               <span style={{ color: 'var(--neutral-500)', fontSize: '0.9rem' }}>Description</span>
-              <span style={{ maxWidth: '400px', textAlign: 'right', color: 'var(--neutral-700)', fontSize: '0.9rem' }}>Internal AI readiness assessment tool for evaluating and scoring AI use cases across customer organizations</span>
+              <span style={{ maxWidth: '400px', textAlign: 'right', color: 'var(--neutral-700)', fontSize: '0.9rem' }}>Open-source workspace for sales teams: organize customer accounts, assess and score AI/technology use-case readiness with score governance, track deals and team activity, and turn imported pipeline, inventory, and ERP data into account intelligence</span>
             </div>
             <div style={{
               display: 'flex',
