@@ -121,7 +121,7 @@ describe('GapAnalysis component - gap entries + drill-down', () => {
       />
     );
 
-    expect(screen.getByText(/⚠ 1 gap\(s\)/i)).toBeTruthy();
+    expect(screen.getByText(/1 gap\(s\)/i)).toBeTruthy();
   });
 
   it('shows the cell detail panel (scores + matching gaps) when a cell is clicked', () => {

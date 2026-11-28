@@ -1,5 +1,4 @@
 import { ActionButton } from './ActionButton';
-import { SectionIcon } from './SectionIcon';
 import { useAccountListState } from '../lib/useAccountListState';
 /**
  * H4 — Contacts + buying coverage panel (Intelligence secondary rail).
@@ -19,6 +18,7 @@ import {
   ContactCoverage,
   CustomerContact,
 } from '../types/contact';
+import { Plus, X } from 'lucide-react';
 
 interface Props {
   customerId: number;
@@ -260,7 +260,7 @@ export function ContactsPanel({ customerId, userRole, createRequest = 0, allowCr
           </div>
         </div>
         {canEdit && (
-          <ActionButton variant="primary" icon={<SectionIcon name="➕" size={16} />} aria-label="Add contact" onClick={startCreate}>
+          <ActionButton variant="primary" icon={<Plus size={16} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} />} aria-label="Add contact" onClick={startCreate}>
               Add Contact
             </ActionButton>
         )}
@@ -318,7 +318,7 @@ export function ContactsPanel({ customerId, userRole, createRequest = 0, allowCr
         <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '16px', boxShadow: 'var(--shadow-card)', marginBottom: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>{editing ? 'Edit Contact' : 'Add Contact'}</h3>
-            <button aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
+            <button aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}><X size={16} aria-hidden /></button>
           </div>
           {saveError && (
             <div role="alert" style={{ padding: '8px 12px', background: 'rgba(220,53,69,0.1)', color: 'var(--status-negative)', borderRadius: 'var(--radius)', marginBottom: '12px', fontSize: '0.85rem' }}>{saveError}</div>

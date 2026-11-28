@@ -20,6 +20,7 @@ import { activeFilterSummary, filterRows, isFiltered, sortRows } from '../lib/po
 import type { NavDefaults, PortfolioNavRow, SortKey } from '../lib/portfolioNav';
 import { paginateNav, usePortfolioNavState } from '../lib/usePortfolioNavState';
 import { useCustomerArea } from '../lib/useCustomerArea';
+import { AlertTriangle, X } from 'lucide-react';
 
 function WorkspaceNavOverflow({ children }: { children: React.ReactNode }) {
   const wrapper = useRef<HTMLDivElement>(null);
@@ -938,7 +939,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
             onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setCustomerDrawerOpen(false); } }}
             style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: '85vw', background: 'var(--neutral-0)', borderRight: '1px solid var(--divider)', overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
             <span id={drawerTitleId} style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>Customer list</span>
-            <button type="button" aria-label="Close customer list" onClick={() => setCustomerDrawerOpen(false)} style={{ position: 'absolute', top: '12px', right: '12px', padding: '4px 10px', background: 'var(--neutral-100)', color: 'var(--neutral-700)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: 'var(--text-14)' }}>✕</button>
+            <button type="button" aria-label="Close customer list" onClick={() => setCustomerDrawerOpen(false)} style={{ position: 'absolute', top: '12px', right: '12px', padding: '4px 10px', background: 'var(--neutral-100)', color: 'var(--neutral-700)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: 'var(--text-14)' }}><X size={16} aria-hidden /></button>
           {customerListContent}
           </div>
         </div>,
@@ -960,7 +961,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
             input) is no longer unmounted for a full page reload. */}
         {error && (
           <div role="alert" aria-live="assertive" style={{ padding: '12px 24px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-            <span style={{ color: 'var(--status-negative)', fontSize: '0.9rem', fontWeight: 500 }}><span aria-hidden="true">⚠️ </span>{error}</span>
+            <span style={{ color: 'var(--status-negative)', fontSize: '0.9rem', fontWeight: 500 }}><span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}</span>
             <button aria-label="Retry loading customer dashboard"
               onClick={retryLoad}
               style={{ padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600, whiteSpace: 'nowrap' }}
@@ -1450,7 +1451,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                   </details>}
                   {roundError && (
                     <div role="alert" aria-live="assertive" style={{ padding: '10px 14px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', fontSize: '0.85rem', marginBottom: '12px' }}>
-                      <span aria-hidden="true">⚠️ </span>{roundError}
+                      <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{roundError}
                     </div>
                   )}
                   {roundsLoading ? <div role="status" aria-label="Loading assessment rounds"><TableSkeleton columns={5} /></div> : roundsLoadError ? (
@@ -1805,7 +1806,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                   });
                 }}
                 onBack={() => { setSelectedUseCase(null); setArea('use-cases'); }}
-                commentsLabel="💬 Open Comments"
+                commentsLabel="Open Comments"
               />
             )}
             </Suspense>

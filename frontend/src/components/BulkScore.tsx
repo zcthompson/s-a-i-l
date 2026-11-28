@@ -15,6 +15,7 @@ interface BulkScoreProps {
 // the shared label module (source of truth) — imported for
 // this file's own use and re-exported for eager consumers (CustomerDashboard).
 import { AI_SCORING_REQUIRES_AI_ASSESSMENT } from '../lib/assessmentLabels';
+import { AlertTriangle } from 'lucide-react';
 export { AI_SCORING_REQUIRES_AI_ASSESSMENT };
 
 export function BulkScore({ onBack, selectedCustomerId, selectedCustomerName, aiScoringBlockedRoundIds }: BulkScoreProps) {
@@ -135,7 +136,7 @@ export function BulkScore({ onBack, selectedCustomerId, selectedCustomerName, ai
         </div>
       </div>
 
-      {error && <div role="alert" aria-live="assertive" style={{ padding: '12px 16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', marginBottom: '16px', color: 'var(--status-negative)' }}><span aria-hidden="true">⚠️ </span>{error}</div>}
+      {error && <div role="alert" aria-live="assertive" style={{ padding: '12px 16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', marginBottom: '16px', color: 'var(--status-negative)' }}><span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}</div>}
 
       {customerLoading ? (
         <div role="status" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading customers…</div>

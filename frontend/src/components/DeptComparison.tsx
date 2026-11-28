@@ -13,6 +13,7 @@ import {
   Cell,
 } from 'recharts';
 import { api } from '../lib/api';
+import { AlertTriangle } from 'lucide-react';
 
 const scoreColor = (v: number | null | undefined) =>
   v == null ? 'var(--score-unscored)' : v >= 70 ? 'var(--score-high)' : v >= 35 ? 'var(--score-mid)' : 'var(--score-low)';
@@ -111,7 +112,7 @@ function DeptComparisonContent({ customerId, section = 'all' }: DeptComparisonPr
   if (loading) return <div style={{ padding: '20px', textAlign: 'center' }}>Loading...</div>;
   if (!data?.departments.length) return <div style={{ padding: '20px', color: 'var(--neutral-500)', textAlign: 'center' }}>No department comparison data available.</div>;
   if (error) return <div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', marginBottom: '24px' }}>
-    <span aria-hidden="true">⚠️ </span>{error}
+    <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}
     <button aria-label="Retry loading" onClick={() => window.location.reload()} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
   </div>;
 

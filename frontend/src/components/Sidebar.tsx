@@ -1,4 +1,3 @@
-import { SectionIcon } from './SectionIcon';
 import { useEffect, useState } from 'react';
 import {
   NAV_ITEMS,
@@ -13,6 +12,7 @@ import {
 import { loadExpandedSections, saveExpandedSections } from '../lib/sidebarState';
 import { APP_VERSION } from '../lib/version';
 import { useReducedMotion } from '../lib/theme';
+import { LogOut, Rocket } from 'lucide-react';
 
 interface SidebarProps {
   activeView: string;
@@ -166,7 +166,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
               if (!isActiveSection) e.currentTarget.style.background = 'transparent';
             }}
           >
-            <SectionIcon name={item.icon} />
+            <item.icon size={16} aria-hidden style={{ flexShrink: 0 }} />
             <span style={{ flex: 1, textAlign: 'left' }}>{item.label}</span>
           </button>
           {hasChildren && (
@@ -212,7 +212,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
         top: 0,
       }}>
         <button type="button" aria-label="Expand navigation" style={{ padding: 0, border: 'none', background: 'transparent', color: 'inherit', fontFamily: 'inherit', lineHeight: 'inherit', fontSize: '1.5rem', marginBottom: '1rem', cursor: 'pointer' }} onClick={onToggle}>
-          <span aria-hidden="true">🚀</span>
+          <Rocket size={24} aria-hidden />
         </button>
         <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', width: '100%', alignItems: 'center' }} aria-label="Primary">
           {visibleNavItems.map(item => (
@@ -235,7 +235,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
                 transition: reducedMotion ? 'none' : 'all 0.2s',
               }}
             >
-              <SectionIcon name={item.icon} size={18} />
+              <item.icon size={18} aria-hidden />
             </button>
           ))}
         </nav>
@@ -257,7 +257,7 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
               color: 'var(--sidebar-muted)',
             }}
           >
-            <span aria-hidden="true">🚪</span>
+            <LogOut size={18} aria-hidden />
           </button>
         </div>
       </aside>

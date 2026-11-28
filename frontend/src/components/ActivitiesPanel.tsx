@@ -14,6 +14,7 @@ import { getAuthUsername } from '../lib/auth';
 import { localInputToUtcIso, renderOccurred } from '../lib/engagement';
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS, Activity } from '../types/engagement';
 import type { CustomerContact } from '../types/contact';
+import { Plus, Trash2, X } from 'lucide-react';
 
 interface Props {
   customerId: number;
@@ -151,7 +152,7 @@ export function ActivitiesPanel({ customerId, userRole, createRequest = 0, allow
         {canEdit && (
           <button aria-label="Add activity" onClick={() => { setForm(emptyForm()); setSaveError(null); setFormOpen(true); }}
             style={{ padding: '10px 18px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
-            ➕ Add Activity
+            <Plus size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Add Activity
           </button>
         )}
       </div>
@@ -166,7 +167,7 @@ export function ActivitiesPanel({ customerId, userRole, createRequest = 0, allow
         <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '16px', boxShadow: 'var(--shadow-card)', marginBottom: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>Add Activity</h3>
-            <button aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
+            <button aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}><X size={16} aria-hidden /></button>
           </div>
           {saveError && (
             <div role="alert" data-testid="activity-save-error" style={{ padding: '8px 12px', background: 'rgba(220,53,69,0.1)', color: 'var(--status-negative)', borderRadius: 'var(--radius)', marginBottom: '12px', fontSize: '0.85rem' }}>{saveError}</div>
@@ -254,7 +255,7 @@ export function ActivitiesPanel({ customerId, userRole, createRequest = 0, allow
                 ) : (
                   <button aria-label="Delete activity" onClick={() => setConfirmDeleteId(a.id)}
                     style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--status-negative)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}>
-                    🗑️ Delete
+                    <Trash2 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Delete
                   </button>
                 )}
               </div>

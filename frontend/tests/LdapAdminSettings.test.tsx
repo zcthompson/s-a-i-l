@@ -151,9 +151,9 @@ describe('Directory Authentication (LDAP/AD) settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save LDAP settings' }));
     await waitFor(() => expect(testButton.disabled).toBe(false));
     fireEvent.click(testButton);
-    expect(await screen.findByText('✓ Connected in 34 ms')).toBeTruthy();
+    expect(await screen.findByText('Connected in 34 ms')).toBeTruthy();
 
     fireEvent.click(testButton);
-    expect(await screen.findByText('✗ Bind failed')).toBeTruthy();
+    expect(await screen.findByText('Bind failed')).toBeTruthy();
   });
 });

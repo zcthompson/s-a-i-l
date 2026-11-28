@@ -154,7 +154,7 @@ describe('Edit a use case from the customer dashboard Overview', () => {
     // share the same wording elsewhere on the page).
     const h1 = await screen.findByRole('heading', { level: 1, name: 'Improve operational efficiency' });
     const headerRow = h1.parentElement!.parentElement!;
-    fireEvent.click(within(headerRow).getByText('✏️ Edit'));
+    fireEvent.click(within(headerRow).getByText('Edit'));
 
     // Must land on the wizard with the URL carrying the new view.
     expect(headerTitle()).toBe('New Assessment');
@@ -175,7 +175,7 @@ describe('Edit a use case from the customer dashboard Overview', () => {
   it('preserves applied assessment filters when returning from a detail', async () => {
     render(<MemoryRouter initialEntries={['/?view=assessment-list&as_status=active']}><Home /><UrlProbe /></MemoryRouter>);
     const title = await screen.findByText('Improve operational efficiency', {}, { timeout: 5000 });
-    fireEvent.click(within(title.closest('tr')!).getByText('📊 View'));
+    fireEvent.click(within(title.closest('tr')!).getByText('View'));
     await screen.findByRole('button', { name: 'Back' });
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     await screen.findByText('Improve operational efficiency');
@@ -198,7 +198,7 @@ describe('Edit a use case from the customer dashboard Overview', () => {
     // row with the title and per-row action buttons.
     const title = await screen.findByText('Improve operational efficiency');
     const row = title.closest('tr')!;
-    fireEvent.click(within(row).getByText('📊 View'));
+    fireEvent.click(within(row).getByText('View'));
 
     expect(headerTitle()).toBe('Use Case Detail');
     // FE-11: selection-required views carry the selected use-case id in the

@@ -15,6 +15,7 @@ import {
   formatEngagementStatus,
   formatServiceCategory,
 } from '../types/sail';
+import { Pencil, Plus, Trash2, X } from 'lucide-react';
 
 interface Props {
   customerId: number;
@@ -344,7 +345,7 @@ export function ThirdPartyServices({ customerId, userRole }: Props) {
         {canEdit && (
           <button aria-label="Add third-party service" onClick={startCreate}
             style={{ padding: '10px 18px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
-            ➕ Add Service
+            <Plus size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Add Service
           </button>
         )}
       </div>
@@ -367,7 +368,7 @@ export function ThirdPartyServices({ customerId, userRole }: Props) {
         <div role="dialog" aria-label={editingId === null ? 'Add third-party service' : 'Edit third-party service'} style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '16px', boxShadow: 'var(--shadow-card)', marginBottom: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>{editingId === null ? 'Add Third-Party Service' : 'Edit Third-Party Service'}</h3>
-            <button aria-label="Close third-party service form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
+            <button aria-label="Close third-party service form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}><X size={16} aria-hidden /></button>
           </div>
           {saveError && <div role="alert" style={{ padding: '8px 12px', background: 'rgba(220,53,69,0.1)', color: 'var(--status-negative)', borderRadius: 'var(--radius)', marginBottom: '12px', fontSize: '0.85rem' }}>{saveError}</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
@@ -424,8 +425,8 @@ export function ThirdPartyServices({ customerId, userRole }: Props) {
                   ].map(([label, value]) => <div key={label}><div style={{ color: 'var(--neutral-500)', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.3px' }}>{label}</div><div style={{ color: 'var(--ink)', whiteSpace: 'pre-wrap' }}>{value}</div></div>)}
                 </div>
                 {canEdit && <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
-                  <button aria-label="Edit third-party service" onClick={() => startEdit(service)} style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--brand-700)', border: '1px solid var(--brand-500)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>✏️ Edit</button>
-                  {confirmDeleteId === service.id ? <button aria-label="Confirm delete third-party service" onClick={() => deleteService(service.id)} style={{ padding: '6px 14px', background: 'var(--status-negative)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>Confirm delete?</button> : <button aria-label="Delete third-party service" onClick={() => setConfirmDeleteId(service.id)} style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--status-negative)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}>🗑️ Delete</button>}
+                  <button aria-label="Edit third-party service" onClick={() => startEdit(service)} style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--brand-700)', border: '1px solid var(--brand-500)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}><Pencil size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Edit</button>
+                  {confirmDeleteId === service.id ? <button aria-label="Confirm delete third-party service" onClick={() => deleteService(service.id)} style={{ padding: '6px 14px', background: 'var(--status-negative)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>Confirm delete?</button> : <button aria-label="Delete third-party service" onClick={() => setConfirmDeleteId(service.id)} style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--status-negative)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}><Trash2 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Delete</button>}
                 </div>}
 
                 <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--divider)' }}>

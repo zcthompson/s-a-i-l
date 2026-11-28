@@ -1,6 +1,5 @@
 import { Banner, ConfirmDialog, Skeleton, TableSkeleton, toast } from './kit';
 import { EmptyState } from './workspacePrimitives';
-import { SectionIcon } from './SectionIcon';
 import { ActionButton } from './ActionButton';
 import { BASIS_LABELS, TYPE_LABELS, formatDealAmount, probabilityText, toMinor } from '../lib/deals';
 export { formatDealAmount, probabilityText, toMinor } from '../lib/deals';
@@ -21,6 +20,7 @@ import { SavedViewsMenu } from './SavedViewsMenu';
 import { useEffect, useRef, useState } from 'react';
 import { api, getAuthIsAdmin, getAuthSalesRole } from '../lib/api';
 import type { AmountBasis, Deal, DealHistoryEntry, DealInput, DealType, PipelineStage } from '../types/deals';
+import { Plus } from 'lucide-react';
 
 interface Props {
   customerId: number;
@@ -302,7 +302,7 @@ export function DealsPanel({ customerId, userRole, createRequest = 0, allowCreat
         <h3 id="deals-heading" style={{ margin: 0, fontSize: '1.05rem', color: 'var(--neutral-700)' }}>
           Deals{!loading && ` (${deals.filter((d) => d.stage.stage_class === 'open').length} open)`}
         </h3>
-        {canEdit && editing === null && stages.length > 0 && <ActionButton variant="primary" density="compact" icon={<SectionIcon name="➕" size={16} />} onClick={openNew}>New deal</ActionButton>}
+        {canEdit && editing === null && stages.length > 0 && <ActionButton variant="primary" density="compact" icon={<Plus size={16} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} />} onClick={openNew}>New deal</ActionButton>}
       </div>
       <p style={{ ...muted, margin: '0 0 12px' }}>Rep-maintained deals. Imported vendor pipeline and opportunity cards stay separate and are never added in.</p>
       {error && <Banner tone="error">{error} <ActionButton variant="quiet" density="compact" onClick={() => void load()}>Retry deals</ActionButton></Banner>}

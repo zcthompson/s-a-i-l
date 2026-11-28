@@ -1,5 +1,4 @@
 import { ActionButton } from './ActionButton';
-import { SectionIcon } from './SectionIcon';
 import { useState } from 'react';
 import { ScoredUseCaseResponse } from '../types/use_case';
 import { RadarChartComponent } from './RadarChart';
@@ -18,6 +17,7 @@ import {
   Cell,
   Legend,
 } from 'recharts';
+import { AlertTriangle, BarChart3, FileText } from 'lucide-react';
 
 interface ScoringDashboardProps {
   scoredData: ScoredUseCaseResponse;
@@ -64,7 +64,7 @@ export function ScoringDashboard({ scoredData, onBack }: ScoringDashboardProps) 
   if (!scores.dimension_scores.length) {
     return (
       <div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', color: 'var(--status-negative)' }}>
-        <span aria-hidden="true">⚠️ </span>Scoring results are unavailable.
+        <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>Scoring results are unavailable.
         <button aria-label="Return from unavailable scoring results" onClick={onBack} style={{ marginLeft: '16px', padding: '6px 12px', cursor: 'pointer' }}>Back</button>
       </div>
     );
@@ -73,7 +73,7 @@ export function ScoringDashboard({ scoredData, onBack }: ScoringDashboardProps) 
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto', padding: '20px' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <h1 style={{ color: 'var(--ink)' }}><SectionIcon name="📊" /> Scoring Results</h1>
+        <h1 style={{ color: 'var(--ink)' }}><BarChart3 size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Scoring Results</h1>
         <ActionButton variant="quiet" aria-label="Back to assessment list" onClick={onBack}>
           ← Back
         </ActionButton>
@@ -289,8 +289,8 @@ export function ScoringDashboard({ scoredData, onBack }: ScoringDashboardProps) 
       {/* Report export is a neutral action, never a danger/success color. */}
       {exporting && <p role="status">Preparing {exporting === 'pdf' ? 'PDF' : 'Excel'} report…</p>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '2rem', justifyContent: 'center' }}>
-        <ActionButton variant="secondary" aria-label="Export scoring results as PDF" busy={exporting === 'pdf'} disabled={exporting !== null} icon={<SectionIcon name="📄" />} onClick={() => exportResults('pdf')}>Export PDF</ActionButton>
-        <ActionButton variant="secondary" aria-label="Export scoring results as Excel" busy={exporting === 'excel'} disabled={exporting !== null} icon={<SectionIcon name="📊" />} onClick={() => exportResults('excel')}>Export Excel</ActionButton>
+        <ActionButton variant="secondary" aria-label="Export scoring results as PDF" busy={exporting === 'pdf'} disabled={exporting !== null} icon={<FileText size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} />} onClick={() => exportResults('pdf')}>Export PDF</ActionButton>
+        <ActionButton variant="secondary" aria-label="Export scoring results as Excel" busy={exporting === 'excel'} disabled={exporting !== null} icon={<BarChart3 size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} />} onClick={() => exportResults('excel')}>Export Excel</ActionButton>
       </div>
     </div>
   );

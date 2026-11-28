@@ -188,10 +188,10 @@ describe('Integration save and test isolation', () => {
     expect((key as HTMLInputElement).value).toBe('synthetic-key');
     apiMock.updateInferenceConfig.mockResolvedValueOnce({});
     fireEvent.click(screen.getByLabelText('Save AI service settings'));
-    await screen.findByText('✓ Saved');
+    await screen.findByText('Saved');
     expect((key as HTMLInputElement).value).toBe('');
     fireEvent.change(key, { target: { value: 'new-key' } });
-    expect(screen.queryByText('✓ Saved')).toBeNull();
+    expect(screen.queryByText('Saved')).toBeNull();
   });
 });
 

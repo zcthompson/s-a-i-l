@@ -1,5 +1,4 @@
 import { ActionButton } from './ActionButton';
-import { SectionIcon } from './SectionIcon';
 import { ConfirmDialog } from './kit';
 /**
  * Application Settings component for configuring Slack and Teams.
@@ -9,6 +8,7 @@ import { ConfirmDialog } from './kit';
 import { useState, useEffect, useRef, useCallback, type CSSProperties } from 'react';
 import { useInRouterContext, useSearchParams } from 'react-router-dom';
 import { api, type DocumentProvider, type EmailConfigResponse, type LdapSettingsResponse, type SmtpSecurityMode, type SslVerifyMode } from '../lib/api';
+import { Bell, Check, Compass, Eye, EyeOff, FileText, Link, Mail, MessageCircle, Shield, Users, XCircle } from 'lucide-react';
 
 const HINT_STYLE: CSSProperties = {
   position: 'absolute', width: 1, height: 1, padding: 0, margin: -1,
@@ -414,12 +414,12 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
     try {
       const result = await api.testLdapConnection();
       if (result.ok) {
-        setLdapTestSuccess(`✓ Connected in ${result.latency_ms} ms`);
+        setLdapTestSuccess(`Connected in ${result.latency_ms} ms`);
       } else {
-        setLdapError(`✗ ${result.error || 'Directory connection failed'}`);
+        setLdapError(`${result.error || 'Directory connection failed'}`);
       }
     } catch (err: unknown) {
-      setLdapError(`✗ ${err instanceof Error ? err.message : 'Directory connection failed'}`);
+      setLdapError(`${err instanceof Error ? err.message : 'Directory connection failed'}`);
     } finally {
       setTestingLdap(false);
     }
@@ -464,12 +464,12 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
     try {
       const result = await api.testEmailConnection();
       if (result.ok) {
-        setEmailTestSuccess('✓ Test email sent to your own address');
+        setEmailTestSuccess('Test email sent to your own address');
       } else {
-        setEmailTestError(`✗ ${result.error || 'Email send failed'}`);
+        setEmailTestError(`${result.error || 'Email send failed'}`);
       }
     } catch (err: unknown) {
-      setEmailTestError(`✗ ${err instanceof Error ? err.message : 'Email send failed'}`);
+      setEmailTestError(`${err instanceof Error ? err.message : 'Email send failed'}`);
     } finally {
       setTestingEmail(false);
     }
@@ -650,7 +650,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
       maxWidth: 1120, margin: '0 auto', minWidth: 0, width: '100%', boxSizing: 'border-box',
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: '1.5rem' }}>
-        <h1 style={{ margin: 0, fontSize: '1.5rem' }}><SectionIcon name="🔗" /> Application Settings</h1>
+        <h1 style={{ margin: 0, fontSize: '1.5rem' }}><Link size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Application Settings</h1>
         {onBack && (
           <ActionButton variant="quiet" style={{ marginTop: 12 }} aria-label="Back to Dashboard" onClick={() => { if (!anyDirty) onBack?.(); else setConfirmBack(true); }}>
             ← Back to Dashboard
@@ -692,13 +692,13 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--neutral-800)' }}><SectionIcon name="🧭" /> AI service</h2>
+              <h2 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--neutral-800)' }}><Compass size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> AI service</h2>
               <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--neutral-600)' }}>
                 Choose the endpoint and model used for AI features. Saved values take precedence over server defaults.
               </p>
             </div>
             {inferenceSaved && (
-              <span style={{ fontSize: '0.85rem', color: 'var(--status-positive)', fontWeight: 600 }}>✓ Saved</span>
+              <span style={{ fontSize: '0.85rem', color: 'var(--status-positive)', fontWeight: 600 }}><Check size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Saved</span>
             )}
           </div>
           <p id="settings-inference-help" className="settings-help">Endpoint and model are optional: leaving them blank keeps the current server configuration. Saved overrides take precedence over server defaults. Enter an API key only to replace it; blank keeps the existing key.</p>
@@ -737,7 +737,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
                 <button type="button" aria-label={showKey ? "Hide AI service API key" : "Show AI service API key"} aria-pressed={showKey}
                   onClick={() => setShowKey(!showKey)}
                   style={{ padding: '6px 10px', background: 'var(--neutral-200)', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}>
-                  {showKey ? '🙈 Hide' : '👁 Show'}
+                  {showKey ? <><EyeOff size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Hide</> : <><Eye size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Show</>}
                 </button>
               </div>
             </label><span id="settings-inference-api-key-hint" style={HINT_STYLE}>Optional replacement. Blank keeps the stored key.</span>
@@ -787,7 +787,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
 
         {/* Document Processing provider */}
         <section id="settings-documents" aria-labelledby="settings-documents-title" hidden={category !== 'documents'}>
-          <h2 id="settings-documents-title"><SectionIcon name="📄" /> Document processing</h2>
+          <h2 id="settings-documents-title"><FileText size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Document processing</h2>
           <p>Choose how uploaded documents are converted. Only the selected provider is used; Markdown is normalized within S-A-I-L.</p>
 <div className="settings-card" style={{ background: 'var(--neutral-0)', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', padding: '20px' }}><div role="status">{savingDocuments ? 'Saving settings…' : serviceLoading.documents ? 'Loading settings…' : !loadedSections.documents ? 'Settings unavailable' : serviceDirty.documents ? 'Unsaved changes' : documentsSaved ? 'Settings saved successfully' : 'Saved configuration loaded'}</div>
           {!loadedSections.documents && !serviceLoading.documents && <ActionButton variant="quiet" type="button" onClick={() => void loadService('documents')}>Retry documents settings</ActionButton>}
@@ -796,13 +796,13 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--neutral-800)' }}><SectionIcon name="📄" /> Document provider</h3>
+              <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--neutral-800)' }}><FileText size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Document provider</h3>
               <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--neutral-600)' }}>
                 Choose the provider that converts uploaded documents. Provider-specific settings are below.
               </p>
             </div>
             {documentsSaved && (
-              <span style={{ fontSize: '0.85rem', color: 'var(--status-positive)', fontWeight: 600 }}>✓ Saved</span>
+              <span style={{ fontSize: '0.85rem', color: 'var(--status-positive)', fontWeight: 600 }}><Check size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Saved</span>
             )}
           </div>
           <p id="settings-documents-help" className="settings-help">Select the provider for future uploads; existing documents are not reprocessed. Azure requires an HTTPS endpoint at processing time. Its timeout must be between 1 and 3600 seconds. The Azure API key is managed on the server.</p>
@@ -903,13 +903,13 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--neutral-800)' }}><SectionIcon name="🔗" /> Docling connection</h3>
+              <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--neutral-800)' }}><Link size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Docling connection</h3>
               <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--neutral-600)' }}>
                 Docling converts uploads when selected as the document provider. Azure uses its own connection settings.
               </p>
             </div>
             {doclingSaved && (
-              <span style={{ fontSize: '0.85rem', color: 'var(--status-positive)', fontWeight: 600 }}>✓ Saved</span>
+              <span style={{ fontSize: '0.85rem', color: 'var(--status-positive)', fontWeight: 600 }}><Check size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Saved</span>
             )}
           </div>
           <p id="settings-docling-help" className="settings-help">The server URL is optional when already configured on the server. Timeout is in seconds. Use the default TLS verification unless your service requires a custom certificate.</p>
@@ -967,16 +967,16 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
 
       </div>
       <section id="settings-notifications" hidden={category !== 'notifications'} aria-label="Notifications" style={{ scrollMarginTop: 24 }}>
-        <h2><SectionIcon name="🔔" /> Notifications</h2>
+        <h2><Bell size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Notifications</h2>
         <div id="settings-email-card" className="settings-card" style={{ background: 'var(--neutral-0)', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', padding: '20px', marginBottom: '1.5rem' }}><div role="status">{savingEmail ? 'Saving settings…' : serviceLoading.email ? 'Loading settings…' : !loadedSections.email ? 'Settings unavailable' : serviceDirty.email ? 'Unsaved changes' : emailSaved ? 'Settings saved successfully' : 'Saved configuration loaded'}</div>
           {!loadedSections.email && !serviceLoading.email && <ActionButton variant="quiet" type="button" onClick={() => void loadService('email')}>Retry email settings</ActionButton>}
-          <h4 style={{ margin: '0 0 0.75rem 0', display: 'flex', alignItems: 'center', gap: '8px' }}><SectionIcon name="📧" />Email notifications</h4>
+          <h4 style={{ margin: '0 0 0.75rem 0', display: 'flex', alignItems: 'center', gap: '8px' }}><Mail size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} />Email notifications</h4>
           <p style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: 'var(--neutral-500)' }}>Send application notifications by email through your SMTP server.</p>
           <p id="settings-email-help" className="settings-help">The SMTP password is set in the environment (SAIL_EMAIL_SMTP_PASSWORD) and is never stored in the application. Saving requires a host and a From address; enabling sends email for new in-app notifications.</p>
           <div className="settings-integration-status">
             <span>Changes take effect after saving</span>
             <strong>Email configuration</strong>
-            <span>{emailForm.enabled && emailForm.smtp_host && emailForm.from_address ? 'Configured' : 'Not configured'} · {emailTestSuccess || emailTestError || 'Not tested in this session'}</span>
+            <span>{emailForm.enabled && emailForm.smtp_host && emailForm.from_address ? 'Configured' : 'Not configured'} · {emailTestSuccess ? <><Check size="1em" aria-hidden style={{ verticalAlign: 'text-bottom', marginRight: '0.25em' }} />{emailTestSuccess}</> : emailTestError ? <><XCircle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom', marginRight: '0.25em' }} />{emailTestError}</> : 'Not tested in this session'}</span>
           </div>
           {emailError && loadedSections.email && <p className="settings-help">Review the highlighted field or the server message below. Any unsaved changes are retained.</p>}
           {emailError && (
@@ -1020,8 +1020,8 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
           <ActionButton variant="primary" style={{ marginTop: 12 }} busy={savingEmail} type="button" onClick={saveEmailSettings} disabled={!loadedSections.email || savingEmail || testingEmail}>Save Email Settings</ActionButton>
           <span style={{ fontSize: '0.8rem' }}>Tests saved settings and sends a test email to your own address. Save or reset changes first.</span>
           <ActionButton variant="secondary" style={{ marginTop: 12 }} busy={testingEmail} type="button" aria-label="Test email connection" onClick={testEmailConnection} disabled={!loadedSections.email || savingEmail || !!testingEmail || serviceDirty.email}>Test Connection</ActionButton>
-          {emailTestSuccess && <span role="status" style={{ marginLeft: 8, fontSize: '0.8rem', color: 'var(--status-positive)' }}>{emailTestSuccess}</span>}
-          {emailTestError && <span role="status" style={{ marginLeft: 8, fontSize: '0.8rem', color: 'var(--status-negative)' }}>{emailTestError}</span>}
+          {emailTestSuccess && <span role="status" style={{ marginLeft: 8, fontSize: '0.8rem', color: 'var(--status-positive)' }}><Check size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {emailTestSuccess}</span>}
+          {emailTestError && <span role="status" style={{ marginLeft: 8, fontSize: '0.8rem', color: 'var(--status-negative)' }}><XCircle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {emailTestError}</span>}
           </fieldset>
         </div>
         <div role="status">{integrationLoading ? 'Loading integration settings…' : !configLoaded ? 'Integration settings unavailable' : integrationDirty ? 'Unsaved integration changes' : 'Saved integration configuration loaded'}{loading && ' · Checking configuration status…'}</div>
@@ -1058,7 +1058,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
       {/* Slack Integration */}
       <div style={{ marginBottom: '2rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--divider)' }}>
         <h4 style={{ margin: '0 0 0.75rem 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <SectionIcon name="💬" />
+          <MessageCircle size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} />
           Slack Integration
         </h4>
         <p style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: 'var(--neutral-500)' }}>
@@ -1106,7 +1106,7 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
       {/* Microsoft Teams Integration */}
       <div style={{ marginBottom: '2rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--divider)' }}>
         <h4 style={{ margin: '0 0 0.75rem 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <SectionIcon name="👥" />
+          <Users size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} />
           Microsoft Teams Integration
         </h4>
         <p style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: 'var(--neutral-500)' }}>
@@ -1168,9 +1168,9 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
 
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-            <h2 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--neutral-800)' }}><SectionIcon name="🛡️" /> Sign-in & directory (LDAP/AD)</h2>
+            <h2 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--neutral-800)' }}><Shield size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Sign-in & directory (LDAP/AD)</h2>
             {ldapSaved && (
-              <span style={{ fontSize: '0.85rem', color: 'var(--status-positive)', fontWeight: 600 }}>✓ Saved</span>
+              <span style={{ fontSize: '0.85rem', color: 'var(--status-positive)', fontWeight: 600 }}><Check size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Saved</span>
             )}
           </div>
           <p style={{ margin: '0 0 14px', padding: '10px', background: 'var(--neutral-50)', borderRadius: 'var(--radius)', fontSize: '0.85rem', color: 'var(--neutral-500)', lineHeight: 1.45 }}>
@@ -1180,12 +1180,12 @@ export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => 
           {ldapError && loadedSections.ldap && <p className="settings-help">Review the highlighted field or the server message below. Any unsaved changes are retained.</p>}
           {ldapError && (
             <div id="settings-ldap-error" role="alert" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)', color: 'var(--status-negative-on-soft)', fontSize: '0.8rem' }}>
-              {ldapError}
+              <XCircle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {ldapError}
             </div>
           )}
           {ldapTestSuccess && (
             <div role="status" style={{ padding: '8px 10px', marginBottom: '12px', background: 'var(--status-positive-soft)', borderRadius: 'var(--radius)', color: 'var(--status-positive-on-soft)', fontSize: '0.8rem' }}>
-              {ldapTestSuccess}
+              <Check size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {ldapTestSuccess}
             </div>
           )}
 

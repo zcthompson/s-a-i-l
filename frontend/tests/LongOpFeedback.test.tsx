@@ -181,7 +181,7 @@ describe('long-operation feedback', () => {
 
   it('(a) the overlay names the scoring operation while the fetch is in flight', async () => {
     renderApp();
-    const scoreBtn = await screen.findByText('⚡ Score');
+    const scoreBtn = await screen.findByRole('button', { name: "Score Improve operational efficiency" });
     fireEvent.click(scoreBtn);
     // Named label (not the generic "Loading content…") + the Cancel control.
     await screen.findByText(/Scoring 'Improve operational efficiency'/);
@@ -190,7 +190,7 @@ describe('long-operation feedback', () => {
 
   it('(c) Cancel aborts the pending fetch (AbortSignal asserted) and shows the cancel message', async () => {
     renderApp();
-    const scoreBtn = await screen.findByText('⚡ Score');
+    const scoreBtn = await screen.findByRole('button', { name: "Score Improve operational efficiency" });
     fireEvent.click(scoreBtn);
     await screen.findByText(/Scoring 'Improve operational efficiency'/);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel long operation' }));
@@ -221,7 +221,7 @@ describe('long-operation feedback', () => {
     renderApp();
     // Select the use case (assessment-list → detail view).
     const row = (await screen.findByText('Improve operational efficiency')).closest('tr')!;
-    fireEvent.click(within(row).getByText('📊 View'));
+    fireEvent.click(within(row).getByText('View'));
     await screen.findByRole('heading', { level: 1, name: 'Improve operational efficiency' });
     expect(state.getCalls).toHaveLength(0);
     // Fire the scoring event (the deterministic notification-row shape from

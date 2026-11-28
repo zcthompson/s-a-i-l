@@ -8,6 +8,7 @@ import {
   VERIFICATION_STATES,
   VerificationState,
 } from '../types/sail';
+import { Pencil, Plus, Trash2, X } from 'lucide-react';
 
 interface Props {
   customerId: number;
@@ -218,7 +219,7 @@ export function SalesNotes({ customerId, allowWrite = false }: Props) {
         {canEdit && (
           <button aria-label="Add sales note" onClick={startCreate}
             style={{ padding: '10px 18px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
-            ➕ Add Note
+            <Plus size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Add Note
           </button>
         )}
       </div>
@@ -261,7 +262,7 @@ export function SalesNotes({ customerId, allowWrite = false }: Props) {
         <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '16px', boxShadow: 'var(--shadow-card)', marginBottom: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>{editingId ? 'Edit Note' : 'Add Note'}</h3>
-            <button aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
+            <button aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}><X size={16} aria-hidden /></button>
           </div>
           {saveError && (
             <div style={{ padding: '8px 12px', background: 'rgba(220,53,69,0.1)', color: 'var(--status-negative)', borderRadius: 'var(--radius)', marginBottom: '12px', fontSize: '0.85rem' }}>{saveError}</div>
@@ -342,7 +343,7 @@ export function SalesNotes({ customerId, allowWrite = false }: Props) {
                     <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
                       <button aria-label="Edit note" onClick={() => startEdit(n)}
                         style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--brand-700)', border: '1px solid var(--brand-500)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>
-                        ✏️ Edit
+                        <Pencil size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Edit
                       </button>
                       <PromoteTaskButton customerId={customerId} sourceType="note" sourceId={n.id} label="note" />
                       {confirmDeleteId === n.id ? (
@@ -353,7 +354,7 @@ export function SalesNotes({ customerId, allowWrite = false }: Props) {
                       ) : (
                         <button aria-label="Delete note" onClick={() => setConfirmDeleteId(n.id)}
                           style={{ padding: '6px 14px', background: 'var(--neutral-0)', color: 'var(--status-negative)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.8rem' }}>
-                          🗑️ Delete
+                          <Trash2 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Delete
                         </button>
                       )}
                     </div>

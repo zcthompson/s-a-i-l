@@ -180,7 +180,7 @@ describe('customer-detail cross-view handoff', () => {
   it('View Scoring Breakdown reaches the scoring surface for that use case (no dead-end)', async () => {
     renderApp();
     const section = await openUseCaseDetail();
-    fireEvent.click(within(section).getByText('📊 View Scoring Breakdown'));
+    fireEvent.click(within(section).getByText('View Scoring Breakdown'));
     // Post-fix: the scoring-dashboard surface for the selected use case
     // renders (the unscored-by-AI "unavailable" state is the honest surface
     // for a case without stored dimension scores — the dead-end must be gone).
@@ -193,17 +193,17 @@ describe('customer-detail cross-view handoff', () => {
     await openUseCaseDetail();
     // The 💬 comment button lives in the detail tab's Comments section
     // (below Scoring); its visible text is unique on the page.
-    fireEvent.click(screen.getByText('💬 Open Comments'));
+    fireEvent.click(screen.getByText('Open Comments'));
     // Post-fix: the thread is the selected use case's (id 68). Pre-fix the
     // auto-select effect picks api.list[0] (id 90, "Other customer use case").
-    await screen.findByText('💬 Comments & Collaboration — Improve operational efficiency');
-    expect(screen.queryByText('💬 Comments & Collaboration — Other customer use case')).toBeNull();
+    await screen.findByText('Comments & Collaboration — Improve operational efficiency');
+    expect(screen.queryByText('Comments & Collaboration — Other customer use case')).toBeNull();
   });
 
   it('Score Drill-Down drills into THAT use case', async () => {
     renderApp();
     const section = await openUseCaseDetail();
-    fireEvent.click(within(section).getByText('🔍 Score Drill-Down'));
+    fireEvent.click(within(section).getByText('Score Drill-Down'));
     // Post-fix: the drill-down view is reached with the selected use case's id.
     await screen.findByText('Loading drill-down...');
     expect(state.drillDownCalls).toEqual([seededUc.id]);

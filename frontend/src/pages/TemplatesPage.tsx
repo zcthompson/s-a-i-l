@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { loadTemplates, TemplateData } from '../lib/templates';
 import type { Customer, BootstrapResult } from '../types/use_case';
 import { api } from '../lib/api';
+import { CheckCircle2, FileText } from 'lucide-react';
 
 type TemplateStep = 'browse' | 'fill';
 
@@ -157,7 +158,7 @@ export function TemplatesPage({ customer, onCreated, onCancel, onBack, onStartBl
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
           <div>
             <h1 style={{ margin: '0 0 4px 0', fontSize: '1.8rem', color: 'var(--ink)' }}>
-              📄 Assessment Templates
+              <FileText size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Assessment Templates
             </h1>
             <p style={{ margin: 0, color: 'var(--neutral-500)', fontSize: '0.95rem' }}>
               Select a pre-built template to seed departments and draft use cases for this customer
@@ -180,7 +181,7 @@ export function TemplatesPage({ customer, onCreated, onCancel, onBack, onStartBl
             color: 'var(--status-positive)',
             fontSize: '0.9rem',
           }}>
-            <span aria-hidden="true">✅ </span>{successMessage}
+            <span aria-hidden="true"><CheckCircle2 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{successMessage}
           </div>
         )}
 

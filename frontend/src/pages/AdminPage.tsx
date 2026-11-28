@@ -1,5 +1,4 @@
 import { ActionButton } from '../components/ActionButton';
-import { SectionIcon } from '../components/SectionIcon';
 import { useDialogFocus } from '../lib/useDialogFocus';
 import { useRef } from 'react';
 import { useState, useEffect, useCallback } from 'react';
@@ -11,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { api } from '../lib/api';
 import { getAuthUsername } from '../lib/auth';
 import type { UserResponse } from '../types/use_case';
+import { AlertTriangle, Shield, Users } from 'lucide-react';
 
 type AdminView = 'pending' | 'all-users';
 
@@ -357,7 +357,7 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
   return (
     <div style={{ padding: 'clamp(10px, 3vw, 24px)', maxWidth: '1400px', minWidth: 0, margin: '0 auto', boxSizing: 'border-box' }}>
       <div style={{ marginBottom: '24px' }}>
-        <h1 style={{ margin: '0 0 4px 0', fontSize: '1.8rem', color: 'var(--ink)' }}><SectionIcon name="🛡️" /> Administration</h1>
+        <h1 style={{ margin: '0 0 4px 0', fontSize: '1.8rem', color: 'var(--ink)' }}><Shield size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Administration</h1>
         <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--text-16)' }}>Manage users, roles, account status, and scoring governance</p>
       </div>
 
@@ -384,7 +384,7 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
         <div role="status" aria-live="polite" aria-label="Loading users" style={{ marginBottom: '16px' }}><TableSkeleton columns={7} /></div>
       ) : error ? (
         <div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', marginBottom: '16px' }}>
-          <span aria-hidden="true">⚠️ </span><span style={{ color: 'var(--status-negative-on-soft)', fontWeight: 500 }}>{error}</span>
+          <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span><span style={{ color: 'var(--status-negative-on-soft)', fontWeight: 500 }}>{error}</span>
           <button aria-label="Retry loading users" onClick={loadUsers} style={{ marginLeft: '16px', background: 'var(--neutral-0)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', cursor: 'pointer' }}>Retry</button>
         </div>
       ) : null}
@@ -684,7 +684,7 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
       {addingUser && activeView === 'all-users' && createPortal(
         <div data-ui="admin-dialog" ref={dialogRef} tabIndex={-1} style={modalOverlayStyle} role="dialog" aria-modal="true" aria-label="Add user">
           <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '24px', width: '460px', maxWidth: '90vw', maxHeight: '90vh', overflowY: 'auto', boxShadow: 'var(--shadow-raised)' }}>
-            <h3 style={{ margin: '0 0 16px', fontSize: '1.1rem', color: 'var(--ink)' }}><SectionIcon name="👥" /> Add User</h3>
+            <h3 style={{ margin: '0 0 16px', fontSize: '1.1rem', color: 'var(--ink)' }}><Users size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Add User</h3>
             {createError && <div role="alert" style={{ padding: '10px 12px', marginBottom: '12px', color: 'var(--status-negative-on-soft)', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius)' }}>{createError}</div>}
             <label htmlFor="create-username" style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--neutral-700)' }}>Username</label>
             <input id="create-username" aria-label="New user username" value={createUsername} onChange={e => setCreateUsername(e.target.value)} style={modalInputStyle} />

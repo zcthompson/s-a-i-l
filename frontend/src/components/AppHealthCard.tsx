@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
+import { Circle, Heart } from 'lucide-react';
 
 export function AppHealthCard() {
   const [status, setStatus] = useState<{ ok: boolean; message: string; latencyMs: number | null } | null>(null);
@@ -31,12 +32,12 @@ export function AppHealthCard() {
 
   return (
     <div style={{ background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', padding: 20, marginBottom: 24 }}>
-      <h2 style={{ margin: '0 0 12px', fontSize: '1.1rem', color: 'var(--neutral-700)' }}>❤️ Application Health</h2>
+      <h2 style={{ margin: '0 0 12px', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><Heart size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Application Health</h2>
       {status === null ? (
         <div style={{ color: 'var(--neutral-500)', fontSize: '0.9rem' }}>Checking backend…</div>
       ) : (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: '1.4rem' }}>{status.ok ? '🟢' : '🔴'}</span>
+          <span style={{ fontSize: '1.4rem' }}><Circle aria-hidden size={18} fill={status.ok ? 'var(--status-positive)' : 'var(--status-negative)'} stroke={status.ok ? 'var(--status-positive)' : 'var(--status-negative)'} /></span>
           <div>
             <div style={{ fontWeight: 600, color: status.ok ? 'var(--status-positive)' : 'var(--status-negative)', fontSize: '0.95rem' }}>
               {status.ok ? 'Backend API reachable' : 'Backend API unreachable'}

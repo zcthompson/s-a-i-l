@@ -182,7 +182,7 @@ describe('Application Settings — Document Processing section', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save document processing settings' }));
     await waitFor(() => expect(apiMock.updateDocumentProcessingConfig).toHaveBeenCalledTimes(1));
     const section = screen.getByRole('heading', { name: 'Document processing' }).closest('section')!;
-    await waitFor(() => expect(within(section).getByText('✓ Saved')).toBeTruthy());
+    await waitFor(() => expect(within(section).getByText('Saved')).toBeTruthy());
   });
 
   it('save 422 renders the exact backend detail verbatim', async () => {

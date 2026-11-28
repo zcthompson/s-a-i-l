@@ -2,7 +2,6 @@ import { ConfirmDialog, PageHeader } from '../components/kit';
 import { SegmentedNav } from '../components/workspacePrimitives';
 import { ActionButton } from '../components/ActionButton';
 import { needsAccountAppearanceSave, saveAccountAppearance } from '../lib/accountAppearance';
-import { SectionIcon } from '../components/SectionIcon';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useInRouterContext, useSearchParams } from 'react-router-dom';
@@ -11,6 +10,7 @@ import type { PreferencesState } from '../lib/preferences';
 import { APP_VERSION } from '../lib/version';
 import { api } from '../lib/api';
 import { AUTH_REFRESHED_EVENT, getAuthState } from '../lib/auth';
+import { Info, Moon, Palette, Sun, User } from 'lucide-react';
 
 interface SettingsProps {
   onBack?: () => void;
@@ -95,7 +95,7 @@ function AccountTab() {
 
   return (
     <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '24px', border: '1px solid var(--divider)', marginBottom: '20px' }}>
-      <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><SectionIcon name="👤" /> Account</h3>
+      <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><User size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Account</h3>
       <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '10px 24px', margin: '0 0 28px 0' }}>
         {rows.map(([label, value]) => (
           <div key={label} style={{ display: 'contents' }}>
@@ -302,7 +302,7 @@ export function Settings({ onBack }: SettingsProps) {
       {/* Appearance Tab */}
       {activeTab === 'appearance' && (
         <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '24px', border: '1px solid var(--divider)', marginBottom: '20px' }}>
-          <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><SectionIcon name="🎨" /> Appearance</h3>
+          <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><Palette size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Appearance</h3>
 
           {/* Theme Mode */}
           <div style={{ marginBottom: '24px' }}>
@@ -325,7 +325,7 @@ export function Settings({ onBack }: SettingsProps) {
                   textAlign: 'center',
                 }}
               >
-                ☀️ Light Mode
+                <Sun size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Light Mode
               </button>
               <button aria-label="Select dark theme"
                 onClick={() => setThemeMode('dark')}
@@ -342,7 +342,7 @@ export function Settings({ onBack }: SettingsProps) {
                   textAlign: 'center',
                 }}
               >
-                🌙 Dark Mode
+                <Moon size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Dark Mode
               </button>
             </div>
           </div>
@@ -427,7 +427,7 @@ export function Settings({ onBack }: SettingsProps) {
       {/* About Tab */}
       {activeTab === 'about' && (
         <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '24px', border: '1px solid var(--divider)' }}>
-          <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><SectionIcon name="ℹ️" /> About</h3>
+          <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><Info size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> About</h3>
 
           <div style={{ display: 'grid', gap: '16px' }}>
             <div style={{

@@ -15,6 +15,7 @@ import { paginateNav, usePortfolioNavState } from '../lib/usePortfolioNavState';
 import { useDashboardScope } from '../lib/useDashboardScope';
 import { useReducedMotion } from '../lib/theme';
 import { EmptyState } from '../components/workspacePrimitives';
+import { Building2, CircleDollarSign, FileText, Globe, RefreshCw, TrendingUp, User } from 'lucide-react';
 
 const HOME_SORT_KEYS: readonly SortKey[] = ['newest', 'name', 'vertical', 'branch', 'owner', 'impact', 'pipeline'];
 
@@ -162,8 +163,8 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
       <div style={{ marginBottom: 'var(--space-6)' }}>
         <h2 style={{ margin: '0 0 12px 0', fontSize: '1.1rem', color: 'var(--neutral-700)' }}>Quick Actions</h2>
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-          <ActionButton onClick={() => onNavigate('customers')} label="My Customers" icon="🏢" color="var(--brand-500)" />
-          <ActionButton onClick={() => onNavigate('export-pdf')} label="Export PDF" icon="📄" color="var(--brand-500)" />
+          <ActionButton onClick={() => onNavigate('customers')} label="My Customers" icon={<Building2 size={16} aria-hidden />} color="var(--brand-500)" />
+          <ActionButton onClick={() => onNavigate('export-pdf')} label="Export PDF" icon={<FileText size={16} aria-hidden />} color="var(--brand-500)" />
         </div>
         <p style={{ margin: '12px 0 0', color: 'var(--text-secondary)', fontSize: 'var(--text-14)' }}>
           Assessments, scoring and impact analysis live inside a customer — open a customer to work on them.
@@ -194,7 +195,7 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
             fontWeight: 600,
           }}
         >
-          {myView ? '👤 My View' : '🌐 All View'}
+          {myView ? <><User size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> My View</> : <><Globe size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> All View</>}
         </button>}
       </div>
       {activeError && <div role="alert" style={{ padding: '16px', color: 'var(--status-negative-on-soft)', background: 'var(--status-negative-soft)', borderRadius: 'var(--radius-sm)' }}>
@@ -215,20 +216,20 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
         <KPICard
           value={impact ? formatImpact(impact.total_impact.value, impact.coverage, impactCurrency, { currencyNote: false }) : 'Unavailable'}
           label={impact ? `Estimated customer benefit · ${impactCoverage(impact)}${Number.isNaN(Date.parse(impact.as_of)) ? '' : ` · As of ${new Date(impact.as_of).toLocaleDateString()}`}` : 'Estimated customer benefit'}
-          icon="💰"
+          icon={<CircleDollarSign size={20} aria-hidden />}
         />
         <div data-testid="pipeline-kpi">
           <KPICard
             value={impact ? pipelineKpi(impact.pipeline).value : 'Unavailable'}
             label={impact ? `${PIPELINE_KPI_LABEL} (${pipelineKpi(impact.pipeline).detail})` : PIPELINE_KPI_LABEL}
-              icon="📈"
+              icon={<TrendingUp size={20} aria-hidden />}
           />
         </div>
         <div data-testid="renewals-kpi">
           <KPICard
             value={impact ? renewalKpi(impact.renewals).value : 'Unavailable'}
             label={impact ? `${RENEWAL_KPI_LABEL} (${renewalKpi(impact.renewals).detail})` : RENEWAL_KPI_LABEL}
-              icon="🔄"
+              icon={<RefreshCw size={20} aria-hidden />}
           />
         </div>
       </div>
@@ -314,10 +315,10 @@ export function HomeDashboard({ onNavigate, isAdmin, username }: HomeDashboardPr
 }
 
 
-function KPICard({ value, label, icon }: { value: string; label: string; icon: string }) {
+function KPICard({ value, label, icon }: { value: string; label: string; icon: React.ReactNode }) {
   return (
     <div data-ui="kpi-card" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', padding: 'var(--space-4)', borderRadius: 'var(--radius)', display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0, height: '100%', boxSizing: 'border-box' }}>
-      <span aria-hidden="true" style={{ fontSize: '1.25rem', flexShrink: 0 }}>{icon}</span>
+      <span aria-hidden="true" style={{ fontSize: '1.25rem', flexShrink: 0, display: 'inline-flex' }}>{icon}</span>
       <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
         <div style={{ fontSize: 'var(--text-20)', fontWeight: 'bold' }}>{value}</div>
         <div style={{ fontSize: 'var(--text-14)', color: 'var(--text-secondary)' }}>{label}</div>
@@ -330,7 +331,7 @@ function KPICard({ value, label, icon }: { value: string; label: string; icon: s
 // suffixes on a var() expression are invalid, so compose with color-mix().
 const mix = (c: string, p: number) => `color-mix(in srgb, ${c} ${p}%, transparent)`;
 
-function ActionButton({ onClick, label, icon, color }: { onClick: () => void; label: string; icon: string; color: string }) {
+function ActionButton({ onClick, label, icon, color }: { onClick: () => void; label: string; icon: React.ReactNode; color: string }) {
   const reducedMotion = useReducedMotion();
   return (
     <button aria-label={`Go to ${label}`} onClick={onClick}
@@ -352,7 +353,7 @@ function ActionButton({ onClick, label, icon, color }: { onClick: () => void; la
       onMouseEnter={e => { e.currentTarget.style.background = mix(color, 30); e.currentTarget.style.transform = reducedMotion ? 'none' : 'translateY(-1px)'; }}
       onMouseLeave={e => { e.currentTarget.style.background = mix(color, 20); e.currentTarget.style.transform = reducedMotion ? 'none' : 'translateY(0)'; }}
     >
-      <span>{icon}</span>{label}
+      <span aria-hidden="true" style={{ display: 'inline-flex' }}>{icon}</span>{label}
     </button>
   );
 }

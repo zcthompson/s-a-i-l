@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { UseCase, StatsResponse, Customer } from '../types/use_case';
 import { ImpactMatrix } from '../components/ImpactMatrix';
 import { AnalyticsDashboard } from '../components/AnalyticsDashboard';
+import { AlertTriangle, BarChart3, CircleDollarSign, Target, TrendingUp } from 'lucide-react';
 
 export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embedded ?? false }: { onBack?: () => void; customer?: { id: number; name: string }; embedded?: boolean; inWorkspace?: boolean } = {}) {
   const navigate = useNavigate();
@@ -100,7 +101,7 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
 
   if (loading) return <>{header}<div role="status" aria-live="polite" aria-label="Loading business impact analysis" style={{ display: 'grid', gap: '12px' }}><Skeleton height={96} /><Skeleton height={240} /></div></>;
   if (error) return <>{header}<div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative-on-soft)', marginBottom: '24px' }}>
-    <span aria-hidden="true">⚠️ </span>{error}
+    <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}
     <button aria-label="Retry loading business impact" onClick={loadData} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
   </div></>;
   if (!stats) return <>{header}<div role="alert" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>No data available for business impact analysis.</div></>;
@@ -137,28 +138,28 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
           label="Total Savings"
           subtext={`Avg: $${avgSavings.toLocaleString()}/use case`}
           color="var(--status-positive)"
-          icon="💰"
+          icon={<CircleDollarSign size={24} aria-hidden />}
         />
         <ImpactCard
           value={`$${stats.impact_summary.total_revenue.toLocaleString()}`}
           label="Total Revenue"
           subtext={`Avg: $${avgRevenue.toLocaleString()}/use case`}
           color="var(--brand-500)"
-          icon="📈"
+          icon={<TrendingUp size={24} aria-hidden />}
         />
         <ImpactCard
           value={`$${stats.impact_summary.total_impact.toLocaleString()}`}
           label="Total Impact"
           subtext={`${scored.length} scored use cases`}
           color="var(--status-warning)"
-          icon="🎯"
+          icon={<Target size={24} aria-hidden />}
         />
         <ImpactCard
           value={scored.length > 0 ? (scored.reduce((s, uc) => s + (uc.overall_score || 0), 0) / scored.length).toFixed(1) : '—'}
           label="Avg Readiness"
           subtext={`organization average across ${scored.length} scored use case${scored.length === 1 ? '' : 's'}`}
           color="var(--brand-500)"
-          icon="📊"
+          icon={<BarChart3 size={24} aria-hidden />}
         />
       </div>
 
@@ -263,11 +264,11 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
   );
 }
 
-function ImpactCard({ value, label, subtext, color, icon }: { value: string; label: string; subtext: string; color: string; icon: string }) {
+function ImpactCard({ value, label, subtext, color, icon }: { value: string; label: string; subtext: string; color: string; icon: React.ReactNode }) {
   return (
     <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '20px', boxShadow: 'var(--shadow-card)', border: '1px solid var(--divider)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-        <span style={{ fontSize: '1.5rem' }}>{icon}</span>
+        <span style={{ fontSize: '1.5rem', display: 'inline-flex' }}>{icon}</span>
         <span style={{ fontSize: 'var(--text-12)', color: 'var(--neutral-500)', background: `color-mix(in srgb, ${color} 10%, transparent)`, padding: '4px 8px', borderRadius: 'var(--radius-sm)' }}>{label}</span>
       </div>
       <div style={{ fontSize: '1.8rem', fontWeight: 'bold', color }}>{value}</div>

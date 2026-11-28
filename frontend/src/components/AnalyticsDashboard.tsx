@@ -1,6 +1,5 @@
 import { Banner, ConfirmDialog, PageHeader, Skeleton, TableSkeleton } from './kit';
 import { ActionButton } from './ActionButton';
-import { SectionIcon } from './SectionIcon';
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { getAuthIsAdmin } from '../lib/auth';
@@ -17,6 +16,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
+import { BarChart3, Compass } from 'lucide-react';
 
 /**
  * Trend-prediction horizons for the customer analytics stack:
@@ -728,7 +728,7 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
   if (section === 'trends') {
     return (
       <div style={cardStyle}>
-        <h2 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--neutral-700)' }}><SectionIcon name="📊" /> Analytics Dashboard</h2>
+        <h2 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--neutral-700)' }}><BarChart3 size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Analytics Dashboard</h2>
         {trendsContent}
       </div>
     );
@@ -736,7 +736,7 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
   if (section === 'correlation') {
     return (
       <div style={cardStyle}>
-        <h2 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--neutral-700)' }}><SectionIcon name="🧭" /> Readiness Insights</h2>
+        <h2 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--neutral-700)' }}><Compass size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Readiness Insights</h2>
         {readinessContent}
       </div>
     );
@@ -744,7 +744,7 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
   if (section === 'predictions') {
     return (
       <div style={cardStyle}>
-        <h2 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--neutral-700)' }}><SectionIcon name="📊" /> Trend Predictions</h2>
+        <h2 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--neutral-700)' }}><BarChart3 size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Trend Predictions</h2>
         {predictionsContent}
       </div>
     );
@@ -777,19 +777,19 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
 
       {/* Section 1: Department Trends */}
       <div style={cardStyle}>
-        <h2 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--neutral-700)' }}><SectionIcon name="📊" /> Department Trend Analysis</h2>
+        <h2 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--neutral-700)' }}><BarChart3 size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Department Trend Analysis</h2>
         {trendsContent}
       </div>
 
       {/* Section 2: Readiness Insights */}
       <div style={cardStyle}>
-        <h2 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--neutral-700)' }}><SectionIcon name="🧭" /> Readiness Insights</h2>
+        <h2 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--neutral-700)' }}><Compass size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Readiness Insights</h2>
         {readinessContent}
       </div>
 
       {/* Section 3: Trend Predictions (multi-horizon) */}
       <div style={cardStyle}>
-        <h2 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--neutral-700)' }}><SectionIcon name="📊" /> Trend Predictions</h2>
+        <h2 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--neutral-700)' }}><BarChart3 size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Trend Predictions</h2>
         {predictionsContent}
       </div>
     </div>

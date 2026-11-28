@@ -1,4 +1,3 @@
-import { SectionIcon } from './SectionIcon';
 /**
  * Account health components (Overview surface).
  *
@@ -17,6 +16,7 @@ import { formatPipelineAmount } from '../lib/accountImpact';
 import { RENEWAL_BUCKET_LABELS, formatDate } from '../lib/pipelineFormat';
 import { BUYING_ROLE_LABELS } from '../types/contact';
 import type { AccountHealthResponse, HealthDataFreshness } from '../types/accountHealth';
+import { BarChart3 } from 'lucide-react';
 
 export const EOL_ITEM_CAP = 5;
 
@@ -233,7 +233,7 @@ export function AccountHealthCard({ customerId, onNavigate }: Props) {
 
   return (
     <div data-testid="account-health" style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', border: '1px solid var(--divider)', padding: '16px', minWidth: 0 }}>
-      <h3 style={{ margin: '0 0 10px', fontSize: '1.05rem', color: 'var(--neutral-700)' }}><SectionIcon name="📊" /> Account health</h3>
+      <h3 style={{ margin: '0 0 10px', fontSize: '1.05rem', color: 'var(--neutral-700)' }}><BarChart3 size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Account health</h3>
       {failed ? (
         <div role="alert" data-testid="account-health-error" style={{ ...muted, color: 'var(--status-negative)', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
           Account health unavailable. Try again.

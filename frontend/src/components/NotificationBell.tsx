@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { api } from '../lib/api';
 import { getAuthUsername } from '../lib/auth';
 import type { NotificationItem } from '../types/use_case';
+import { BarChart3, Bell, LogOut, MessageCircle, RefreshCw, Settings2, Shield, User, X, type LucideIcon } from 'lucide-react';
 
 interface NotificationBellProps {
   unreadCount: number;
@@ -15,15 +16,15 @@ interface NotificationBellProps {
   onNavigate: (view: string) => void;
 }
 
-const TYPE_ICONS: Record<string, string> = {
-  scoring: '📊',
-  status_change: '🔄',
-  comment: '💬',
-  mention: '🔔',
-  user_added: '👤',
-  user_removed: '🚪',
-  role_changed: '🛡️',
-  system: '⚙️',
+const TYPE_ICONS: Record<string, LucideIcon> = {
+  scoring: BarChart3,
+  status_change: RefreshCw,
+  comment: MessageCircle,
+  mention: Bell,
+  user_added: User,
+  user_removed: LogOut,
+  role_changed: Shield,
+  system: Settings2,
 };
 
 export function NotificationBell({ unreadCount, stale = false, onNavigate }: NotificationBellProps) {
@@ -122,7 +123,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
           position: 'relative',
         }}
       >
-        🔔
+        <Bell size={20} aria-hidden />
         {unreadCount > 0 && (
           <span
             style={{
@@ -264,7 +265,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                   >
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
                       <span style={{ fontSize: 'var(--text-16)', flexShrink: 0, marginTop: '1px' }}>
-                        {TYPE_ICONS[notification.type] || '🔔'}
+                        {(() => { const TypeIcon = TYPE_ICONS[notification.type] || Bell; return <TypeIcon size={16} aria-hidden />; })()}
                       </span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{
@@ -311,7 +312,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                           flexShrink: 0,
                         }}
                       >
-                        ✕
+                        <X size={14} aria-hidden />
                       </button>
                     </div>
                     {!notification.read && (

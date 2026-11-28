@@ -14,6 +14,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { CSSProperties } from 'react';
 import { api } from '../lib/api';
 import { CustomerAssessment } from '../types/use_case';
+import { BarChart3, ClipboardList, FileText } from 'lucide-react';
 
 const FORMAT_LABELS: Record<'pdf' | 'excel' | 'csv', string> = { pdf: 'PDF', excel: 'Excel', csv: 'CSV' };
 const FORMAT_EXT: Record<'pdf' | 'excel' | 'csv', string> = { pdf: 'pdf', excel: 'xlsx', csv: 'csv' };
@@ -246,11 +247,11 @@ export function ExportPage({ initialFormat }: ExportPageProps = {}) {
         3. Output format
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <ExportOption label="Export report as PDF" title="Export PDF Report" icon="📄" description="Formatted PDF report for the selected assessment round" busy={exporting === 'pdf'} disabled={exporting !== null || !canExport} onClick={() => handleExport('pdf')} suggested={initialFormat === 'pdf'} />
+        <ExportOption label="Export report as PDF" title="Export PDF Report" icon={<FileText size={20} aria-hidden />} description="Formatted PDF report for the selected assessment round" busy={exporting === 'pdf'} disabled={exporting !== null || !canExport} onClick={() => handleExport('pdf')} suggested={initialFormat === 'pdf'} />
 
-        <ExportOption label="Export report as Excel" title="Export Excel" icon="📊" description="Multi-sheet Excel workbook for the selected assessment round" busy={exporting === 'excel'} disabled={exporting !== null || !canExport} onClick={() => handleExport('excel')} suggested={initialFormat === 'excel'} />
+        <ExportOption label="Export report as Excel" title="Export Excel" icon={<BarChart3 size={20} aria-hidden />} description="Multi-sheet Excel workbook for the selected assessment round" busy={exporting === 'excel'} disabled={exporting !== null || !canExport} onClick={() => handleExport('excel')} suggested={initialFormat === 'excel'} />
 
-        <ExportOption label="Export report as CSV" title="Export CSV" icon="📋" description="CSV of the selected round’s use cases for spreadsheet use" busy={exporting === 'csv'} disabled={exporting !== null || !canExport} onClick={() => handleExport('csv')} suggested={initialFormat === 'csv'} />
+        <ExportOption label="Export report as CSV" title="Export CSV" icon={<ClipboardList size={20} aria-hidden />} description="CSV of the selected round’s use cases for spreadsheet use" busy={exporting === 'csv'} disabled={exporting !== null || !canExport} onClick={() => handleExport('csv')} suggested={initialFormat === 'csv'} />
       </div>
     </div>
   );

@@ -8,12 +8,14 @@
 // Keeping this here (rather than duplicated in each component) means adding
 // or renaming a nav entry requires touching exactly one file.
 
+import { BarChart3, Bell, Building2, ClipboardList, Compass, Download, Home, KeyRound, Lightbulb, LineChart, Link, MessageCircle, NotebookPen, Palette, Plus, Scale, Settings2, Shield, Square, Telescope, Upload, Users, type LucideIcon } from 'lucide-react';
+
 // Recursive: a child may itself be a group with children (Global Intelligence
 // ▸ Collaboration ▸ Comments).
 export interface NavItem {
   id: string;
   label: string;
-  icon: string;
+  icon: LucideIcon;
   children?: NavItem[];
 }
 
@@ -21,34 +23,34 @@ export interface NavItem {
 export type NavChildItem = NavItem;
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
-  { id: 'customers', label: 'Customers', icon: '🏢', children: [
-    { id: 'customers', label: 'My Customers', icon: '📋' },
-    { id: 'customer-create', label: 'New Customer', icon: '➕' },
+  { id: 'dashboard', label: 'Dashboard', icon: Home },
+  { id: 'customers', label: 'Customers', icon: Building2, children: [
+    { id: 'customers', label: 'My Customers', icon: ClipboardList },
+    { id: 'customer-create', label: 'New Customer', icon: Plus },
   ]},
-  { id: 'portfolio-analytics', label: 'Portfolio Analytics', icon: '🔭', children: [
-    { id: 'analytics-matrix', label: 'Impact Matrix', icon: '🔲' },
-    { id: 'analytics-dept', label: 'Department Comparison', icon: '⚖️' },
-    { id: 'analytics-correlation', label: 'Readiness Insights', icon: '💡' },
-    { id: 'business-impact', label: 'Business Impact', icon: '💹' },
+  { id: 'portfolio-analytics', label: 'Portfolio Analytics', icon: Telescope, children: [
+    { id: 'analytics-matrix', label: 'Impact Matrix', icon: Square },
+    { id: 'analytics-dept', label: 'Department Comparison', icon: Scale },
+    { id: 'analytics-correlation', label: 'Readiness Insights', icon: Lightbulb },
+    { id: 'business-impact', label: 'Business Impact', icon: LineChart },
   ]},
-  { id: 'global-intelligence', label: 'Global Intelligence', icon: '🧭', children: [
-    { id: 'gi-import', label: 'Intelligence Import', icon: '📥' },
-    { id: 'gi-collab', label: 'Collaboration', icon: '💬', children: [
-      { id: 'collab-comments', label: 'Comments', icon: '📝' },
-      { id: 'collab-notifications', label: 'Notifications', icon: '🔔' },
+  { id: 'global-intelligence', label: 'Global Intelligence', icon: Compass, children: [
+    { id: 'gi-import', label: 'Intelligence Import', icon: Download },
+    { id: 'gi-collab', label: 'Collaboration', icon: MessageCircle, children: [
+      { id: 'collab-comments', label: 'Comments', icon: NotebookPen },
+      { id: 'collab-notifications', label: 'Notifications', icon: Bell },
     ]},
-    { id: 'export', label: 'Export', icon: '📤' },
+    { id: 'export', label: 'Export', icon: Upload },
   ]},
-  { id: 'settings', label: 'Settings', icon: '⚙️', children: [
-    { id: 'settings-appearance', label: 'Appearance', icon: '🎨' },
+  { id: 'settings', label: 'Settings', icon: Settings2, children: [
+    { id: 'settings-appearance', label: 'Appearance', icon: Palette },
   ]},
-  { id: 'admin', label: 'Admin', icon: '🛡️', children: [
-    { id: 'admin-pending', label: 'Pending Approvals', icon: '📋' },
-    { id: 'admin-users', label: 'All Users', icon: '👥' },
-    { id: 'admin-integrations', label: 'Application Settings', icon: '🔗' },
-    { id: 'admin-global', label: 'Global Admin Dashboard', icon: '📊' },
-    { id: 'admin-ownership', label: 'Customer Ownership', icon: '🔑' },
+  { id: 'admin', label: 'Admin', icon: Shield, children: [
+    { id: 'admin-pending', label: 'Pending Approvals', icon: ClipboardList },
+    { id: 'admin-users', label: 'All Users', icon: Users },
+    { id: 'admin-integrations', label: 'Application Settings', icon: Link },
+    { id: 'admin-global', label: 'Global Admin Dashboard', icon: BarChart3 },
+    { id: 'admin-ownership', label: 'Customer Ownership', icon: KeyRound },
   ]},
 ];
 

@@ -4,6 +4,7 @@ import { ActionButton } from './ActionButton';
 import { useState, useEffect, useRef } from 'react';
 import { api, getAuthUsername, getAuthIsAdmin } from '../lib/api';
 import { Comment } from '../types/use_case';
+import { MessageCircle, Pencil, Trash2 } from 'lucide-react';
 
 interface CommentThreadProps {
   useCaseId: number;
@@ -127,7 +128,7 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
     <div style={{ marginTop: '2rem', padding: '1.5rem', background: 'var(--neutral-0)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-sm)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
         <h3 style={{ margin: 0, color: 'var(--neutral-700)' }}>
-          💬 Comments &amp; Collaboration{useCaseTitle ? <> — {useCaseTitle}</> : null}
+          <MessageCircle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Comments &amp; Collaboration{useCaseTitle ? <> — {useCaseTitle}</> : null}
         </h3>
         {onBack && (
           <button aria-label="Back to use case detail"
@@ -191,13 +192,13 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
                         onClick={() => startEdit(comment)}
                         style={editBtnStyle}
                       >
-                        ✏️ Edit
+                        <Pencil size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Edit
                       </button>
                       <button aria-label={`Delete comment by ${comment.user_name}`}
                         disabled={busy} onClick={() => setCommentToDelete(comment)}
                         style={deleteBtnStyle}
                       >
-                        🗑 Delete
+                        <Trash2 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Delete
                       </button>
                     </>
                   )}

@@ -19,6 +19,7 @@ import { ConfirmDialog, PageHeader, Skeleton } from '../components/kit';
 import { EmptyState } from '../components/workspacePrimitives';
 import { PORTFOLIO_FILTER_PARAMS } from '../lib/useDashboardScope';
 import { resolveCustomerName, canonicalCustomerParams, customerParamsMatch, applyCustomerParams, isCustomerIdPending, isOwnCustomerWrite, type CustomerRow } from '../lib/customerDeepLink';
+import { AlertTriangle, Menu, X } from 'lucide-react';
 
 // ── Lazy-loaded route components (code-split into separate bundles) ──
 const AssessmentForm = lazy(() => import('../components/AssessmentForm'));
@@ -851,7 +852,7 @@ export function Home() {
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       }}>
-      <button id="mobile-nav-close" type="button" aria-label="Close navigation" onClick={closeMobileNav} style={{ position: 'absolute', right: '8px', top: '8px', zIndex: 1, padding: '8px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer' }}>✕</button>
+      <button id="mobile-nav-close" type="button" aria-label="Close navigation" onClick={closeMobileNav} style={{ position: 'absolute', right: '8px', top: '8px', zIndex: 1, padding: '8px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer' }}><X size={16} aria-hidden /></button>
       <Sidebar
         activeView={view}
         onNavigate={next => { handleNav(next); if (mobileNavOpen) closeMobileNav(); }}
@@ -878,7 +879,7 @@ export function Home() {
           top: 0,
           zIndex: 100,
         }}>
-          <button id="mobile-nav-toggle" type="button" aria-label={mobileNavOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileNavOpen} aria-controls="navigation-shell" onClick={() => { setMobileNavOpen(true); setTimeout(() => document.getElementById('mobile-nav-close')?.focus(), 0); }} style={{ border: '1px solid var(--divider)', borderRadius: 'var(--radius)', padding: '8px', background: 'var(--neutral-0)', cursor: 'pointer' }}>☰</button>
+          <button id="mobile-nav-toggle" type="button" aria-label={mobileNavOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileNavOpen} aria-controls="navigation-shell" onClick={() => { setMobileNavOpen(true); setTimeout(() => document.getElementById('mobile-nav-close')?.focus(), 0); }} style={{ border: '1px solid var(--divider)', borderRadius: 'var(--radius)', padding: '8px', background: 'var(--neutral-0)', cursor: 'pointer' }}><Menu size={16} aria-hidden /></button>
           <span aria-hidden="true" style={{ flex: 1 }} />
 
           {/* Notification Bell */}
@@ -902,7 +903,7 @@ export function Home() {
             justifyContent: 'space-between',
             alignItems: 'center',
           }}>
-            <span style={{ color: 'var(--status-negative)', fontWeight: 500 }}><span aria-hidden="true">⚠️ </span>{error}</span>
+            <span style={{ color: 'var(--status-negative)', fontWeight: 500 }}><span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}</span>
             <button aria-label="Dismiss error notification"
               onClick={() => setError(null)}
               style={{ background: 'none', border: 'none', color: 'var(--status-negative)', cursor: 'pointer', fontSize: '1.2rem' }}

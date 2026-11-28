@@ -8,6 +8,7 @@ import { useInRouterContext, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { NotificationItem } from '../types/use_case';
 import { ws } from '../lib/websocket';
+import { AlertTriangle, BarChart3, Bell, LogOut, MessageCircle, RefreshCw, Settings2, Shield, User, type LucideIcon } from 'lucide-react';
 
 interface NotificationsPageProps {
   onBack: () => void;
@@ -41,15 +42,15 @@ function useNotificationView(): [NotificationView, (view: NotificationView) => v
   return inRouter ? useRoutedNotificationView() : useLocalNotificationView();
 }
 
-const TYPE_ICONS: Record<string, string> = {
-  scoring: '📊',
-  status_change: '🔄',
-  comment: '💬',
-  mention: '🔔',
-  user_added: '👤',
-  user_removed: '🚪',
-  role_changed: '🛡️',
-  system: '⚙️',
+const TYPE_ICONS: Record<string, LucideIcon> = {
+  scoring: BarChart3,
+  status_change: RefreshCw,
+  comment: MessageCircle,
+  mention: Bell,
+  user_added: User,
+  user_removed: LogOut,
+  role_changed: Shield,
+  system: Settings2,
 };
 
 export function NotificationsPage({ onBack, username }: NotificationsPageProps) {
@@ -270,7 +271,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
           color: 'var(--status-negative)',
           fontSize: '0.85rem',
         }}>
-          <span aria-hidden="true">⚠️ </span>{error}
+          <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}
         </div>
       )}
 
@@ -319,7 +320,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
                 >
                   <div style={{ display: 'flex', gap: '12px' }}>
                     <span style={{ fontSize: '1.2rem', flexShrink: 0 }}>
-                      {TYPE_ICONS[notification.type] || '🔔'}
+                      {(() => { const TypeIcon = TYPE_ICONS[notification.type] || Bell; return <TypeIcon size={20} aria-hidden />; })()}
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{

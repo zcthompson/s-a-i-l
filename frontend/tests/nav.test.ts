@@ -2,6 +2,7 @@
 // decision logic behind sidebar structure, section roots, deep-link
 // normalization, and breadcrumb labels.
 import { describe, it, expect } from 'vitest';
+import { Circle } from 'lucide-react';
 import {
   NAV_ITEMS,
   getSectionRoot,
@@ -53,7 +54,7 @@ describe('nav model', () => {
     expect(firstChildOf('settings')).toBe('settings-appearance');
     // Leaf sections (no children) navigate to themselves.
     expect(firstChildOf('export')).toBe('export');
-    expect(firstLeafOf({ id: 'a', label: 'A', icon: '', children: [{ id: 'b', label: 'B', icon: '', children: [{ id: 'c', label: 'C', icon: '' }] }] })).toBe('c');
+    expect(firstLeafOf({ id: 'a', label: 'A', icon: Circle, children: [{ id: 'b', label: 'B', icon: Circle, children: [{ id: 'c', label: 'C', icon: Circle }] }] })).toBe('c');
     expect(firstChildOf('unknown-section')).toBe('unknown-section');
   });
 

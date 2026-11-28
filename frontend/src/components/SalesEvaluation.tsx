@@ -2,6 +2,7 @@ import { useState, useEffect, type ReactNode } from 'react';
 import { api } from '../lib/api';
 import { GapAnalysis } from './GapAnalysis';
 import { SalesPersona, SalesEvaluationPreview, AccountWorkspace } from '../types/sail';
+import { X } from 'lucide-react';
 
 interface SalesEvaluationResponse {
   id: number;
@@ -430,7 +431,7 @@ export function SalesEvaluation({ customerId, customerName }: SalesEvaluationPro
         <div style={{ marginTop: '24px', padding: '16px', background: 'var(--neutral-50)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
             <h4 style={{ margin: 0, color: 'var(--ink)' }}>Pre-generation preview — {preview.customer.name}</h4>
-            <button aria-label="Close preview" onClick={() => setPreview(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
+            <button aria-label="Close preview" onClick={() => setPreview(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}><X size={16} aria-hidden /></button>
           </div>
           <p style={{ margin: '0 0 12px', color: 'var(--neutral-600)', fontSize: '0.85rem' }}>{preview.generation_intent}</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px', marginBottom: '12px' }}>

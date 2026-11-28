@@ -17,6 +17,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import type { Projection } from '../types/use_case';
+import { BarChart3, CircleDollarSign, Lightbulb, Rocket, Sparkles } from 'lucide-react';
 
 interface CustomerProjectionsProps {
   customerName: string;
@@ -160,7 +161,7 @@ export const CustomerProjections: React.FC<CustomerProjectionsProps> = ({
     }
   };
 
-  const AxisCard: React.FC<{ title: string; emoji: string; axis: Projection['speed'] }> = ({
+  const AxisCard: React.FC<{ title: string; emoji: React.ReactNode; axis: Projection['speed'] }> = ({
     title,
     emoji,
     axis,
@@ -260,7 +261,7 @@ export const CustomerProjections: React.FC<CustomerProjectionsProps> = ({
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <h2 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--ink)' }}>🔮 Business Impact Forecasting</h2>
+          <h2 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--ink)' }}><Sparkles size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Business Impact Forecasting</h2>
           <p style={{ margin: '4px 0 0', color: 'var(--neutral-500)', fontSize: '0.9rem' }}>
             {timelineLabel} forecasts based on current use cases and business impact
           </p>
@@ -346,14 +347,14 @@ export const CustomerProjections: React.FC<CustomerProjectionsProps> = ({
         <div>
           {/* Axes Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-            <AxisCard title="Speed" emoji="🚀" axis={projection.speed} />
-            <AxisCard title="Value" emoji="💰" axis={projection.value} />
+            <AxisCard title="Speed" emoji={<Rocket size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} />} axis={projection.speed} />
+            <AxisCard title="Value" emoji={<CircleDollarSign size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} />} axis={projection.value} />
           </div>
 
           {/* Confidence, Key Factors & Recommendations — one card */}
           <div style={{ ...cardStyle, marginBottom: '24px' }}>
             <h3 style={{ margin: '0 0 16px 0', fontSize: '1.1rem', color: 'var(--neutral-700)' }}>
-              📊 Confidence: {Math.round(projection.confidence * 100)}%
+              <BarChart3 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Confidence: {Math.round(projection.confidence * 100)}%
             </h3>
             <div style={{ marginBottom: '16px' }}>
               <div style={{ fontSize: '0.85rem', color: 'var(--neutral-500)', marginBottom: '8px', fontWeight: 600 }}>Key Factors:</div>
@@ -365,7 +366,7 @@ export const CustomerProjections: React.FC<CustomerProjectionsProps> = ({
             </div>
             {projection.recommendations.length > 0 && (
               <div style={{ borderTop: '1px solid var(--divider)', paddingTop: '12px' }}>
-                <div style={{ fontSize: '0.85rem', color: 'var(--neutral-500)', marginBottom: '8px', fontWeight: 600 }}>💡 Recommendations:</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--neutral-500)', marginBottom: '8px', fontWeight: 600 }}><Lightbulb size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Recommendations:</div>
                 <ul style={{ margin: 0, paddingLeft: '20px', color: 'var(--neutral-700)' }}>
                   {projection.recommendations.map((rec, idx) => (
                     <li key={idx} style={{ marginBottom: '8px' }}>{rec}</li>

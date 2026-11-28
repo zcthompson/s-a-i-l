@@ -4,6 +4,7 @@ import { api, setAuth, getAuthToken } from '../lib/api';
 import { consumeSessionExpired, consumeSessionReturn, isInternalPath, resetSessionRedirect } from '../lib/sessionRedirect';
 import { Field } from '../components/kit';
 import { ActionButton } from '../components/ActionButton';
+import { AlertTriangle, Check } from 'lucide-react';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -220,13 +221,13 @@ export function LoginPage() {
         )}
         {error && (
           <p role="alert" aria-live="assertive" style={{ color: 'var(--status-negative-on-soft)', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', padding: '12px 16px', textAlign: 'center', marginTop: '1rem' }}>
-            <span aria-hidden="true">⚠️ </span>{error}
+            <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}
           </p>
         )}
         {loading && <p role="status" aria-live="polite" style={{ color: 'var(--neutral-500)', textAlign: 'center' }}>Processing your request…</p>}
         {success && (
           <p role="status" aria-live="polite" style={{ color: 'var(--status-positive-on-soft)', background: 'var(--status-positive-soft)', borderLeft: '4px solid var(--status-positive)', padding: '12px 16px', textAlign: 'center', marginTop: '1rem' }}>
-            <span aria-hidden="true">✓ </span>{success}
+            <span aria-hidden="true"><Check size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{success}
           </p>
         )}
       </div>

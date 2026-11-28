@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 
 type GapEntry = {
   category: string;
@@ -166,7 +167,7 @@ export function GapAnalysis({ readiness_dimensions, environment_factors, gaps }:
                       {envScore.toFixed(1)}/100
                       {matchingGaps.length > 0 && (
                         <span style={{ marginLeft: '8px', fontSize: '0.7rem', color: 'rgba(255,255,255,0.8)' }}>
-                          ⚠ {matchingGaps.length} gap(s)
+                          <AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {matchingGaps.length} gap(s)
                         </span>
                       )}
                     </div>

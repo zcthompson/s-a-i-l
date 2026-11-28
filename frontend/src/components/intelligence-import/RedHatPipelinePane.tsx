@@ -16,6 +16,7 @@ import type {
   IntelligenceImportSummary,
 } from '../../types/intelligence_import';
 import { cardStyle, thStyle, tdStyle, numStyle, linkBtn, isForbidden, warningStyle, unmatchedRowsWarning } from './shared';
+import { AlertTriangle } from 'lucide-react';
 
 const UNMATCHED_REASON: Record<string, string> = {
   unmatched: 'No matching customer name or alias',
@@ -177,12 +178,12 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
             Imported <strong>{result.file_name}</strong>: {result.total_rows} rows — {result.matched_accounts} matched accounts ({result.matched_rows} rows), {result.unmatched_accounts} unmatched accounts.
             {result.skipped_rows > 0 && (
               <div data-testid="intelligence-import-unmatched-warning" style={warningStyle}>
-                ⚠ {unmatchedRowsWarning(result.skipped_rows)}
+                <AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {unmatchedRowsWarning(result.skipped_rows)}
               </div>
             )}
             {(result.amount_issues ?? []).length > 0 && (
               <div data-testid="intelligence-import-amount-warning" style={warningStyle}>
-                ⚠ {amountWarning(result.amount_issues.length)}
+                <AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {amountWarning(result.amount_issues.length)}
               </div>
             )}
           </div>
@@ -318,7 +319,7 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
             </h3>
             {detail.skipped_rows > 0 && (
               <p data-testid="intelligence-import-detail-unmatched-warning" style={{ ...warningStyle, margin: '0 0 10px' }}>
-                ⚠ {unmatchedRowsWarning(detail.skipped_rows)} To import them, add the account name as an alias on the customer and re-upload the file.
+                <AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {unmatchedRowsWarning(detail.skipped_rows)} To import them, add the account name as an alias on the customer and re-upload the file.
               </p>
             )}
             {detail.unmatched.length === 0 ? (

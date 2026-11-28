@@ -21,6 +21,7 @@ import type {
   RepIntelligenceSummary,
 } from '../../types/rep_intelligence';
 import { cardStyle, thStyle, tdStyle, numStyle, linkBtn, warningStyle, unmatchedRowsWarning } from './shared';
+import { AlertTriangle } from 'lucide-react';
 
 interface GenericRepIntelligencePaneProps {
   /** Open a customer's dashboard (sets the selected customer + view). */
@@ -265,7 +266,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
             </div>
             {(result.unmatched_customer_rows ?? 0) > 0 && (
               <div data-testid="rep-intel-unmatched-warning" style={warningStyle}>
-                ⚠ {unmatchedRowsWarning(result.unmatched_customer_rows ?? 0)}
+                <AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {unmatchedRowsWarning(result.unmatched_customer_rows ?? 0)}
               </div>
             )}
             <div>

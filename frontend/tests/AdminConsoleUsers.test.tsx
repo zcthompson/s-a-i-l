@@ -64,7 +64,7 @@ describe('AdminConsole Portfolio', () => {
   it('omits its duplicate portfolio and request inside the shared dashboard', async () => {
     apiMock.listCustomers.mockClear();
     render(<AdminConsole onNavigate={() => undefined} showPortfolio={false} />);
-    expect(await screen.findByText('👥 Users Management')).toBeTruthy();
+    expect(await screen.findByText('Users Management')).toBeTruthy();
     expect(screen.queryByTestId('admin-console-portfolio')).toBeNull();
     expect(apiMock.listCustomers).not.toHaveBeenCalled();
   });
@@ -72,8 +72,8 @@ describe('AdminConsole Portfolio', () => {
   it('blocks stay in order: Application Functions → Portfolio → Users Management', async () => {
     render(<AdminConsole onNavigate={() => undefined} />);
     await screen.findByTestId('admin-console-portfolio');
-    const h2 = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent);
-    expect(h2).toEqual(['⚙️ Application Functions', '📊 Portfolio', '👥 Users Management']);
+    const h2 = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent?.trim());
+    expect(h2).toEqual(['Application Functions', 'Portfolio', 'Users Management']);
   });
 
   it('shows the first 10 accounts by default with an honest count line', async () => {

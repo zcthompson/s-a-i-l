@@ -1,7 +1,6 @@
 import { Banner, ConfirmDialog, TableSkeleton, toast } from './kit';
 import { EmptyState } from './workspacePrimitives';
 import { ActionButton } from './ActionButton';
-import { SectionIcon } from './SectionIcon';
 import { useAccountListState } from '../lib/useAccountListState';
 import { SavedViewsMenu } from './SavedViewsMenu';
 /**
@@ -18,6 +17,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, getAuthUsername } from '../lib/api';
 import { localInputToUtcIso, renderDue } from '../lib/engagement';
 import type { Task } from '../types/engagement';
+import { Plus, X } from 'lucide-react';
 
 interface Props {
   customerId: number;
@@ -198,7 +198,7 @@ export function TasksPanel({ customerId, userRole, assigneeHints, assignees = []
           </div>
         </div>
         {canEdit && (
-          <ActionButton variant="primary" icon={<SectionIcon name="➕" size={16} />} aria-label="Add task" onClick={openNew}>
+          <ActionButton variant="primary" icon={<Plus size={16} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} />} aria-label="Add task" onClick={openNew}>
               Add Task
             </ActionButton>
         )}
@@ -222,7 +222,7 @@ export function TasksPanel({ customerId, userRole, assigneeHints, assignees = []
         <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '16px', boxShadow: 'var(--shadow-card)', marginBottom: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>{editingTask ? 'Edit Task' : 'Add Task'}</h3>
-            <button aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>✕</button>
+            <button aria-label="Close form" onClick={() => setFormOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}><X size={16} aria-hidden /></button>
           </div>
           {editConflict && <ActionButton variant="secondary" density="compact" onClick={() => setTaskToReload(editingTask)}>Reload task</ActionButton>}
           {saveError && (

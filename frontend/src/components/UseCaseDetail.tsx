@@ -20,6 +20,7 @@
 import { UseCase } from '../types/use_case';
 import { getAuthIsAdmin } from '../lib/auth';
 import { ScoreReviewPanel } from './ScoreReviewPanel';
+import { BarChart3, MessageCircle, Pencil, Search, Trash2, Zap } from 'lucide-react';
 
 interface UseCaseDetailProps {
   useCase: UseCase;
@@ -61,7 +62,7 @@ export function UseCaseDetail({
   onOpenDrilldown,
   onOpenComments,
   onBack,
-  commentsLabel = '💬 Open Comments & Collaboration',
+  commentsLabel = 'Open Comments & Collaboration',
   onScoresChanged,
 }: UseCaseDetailProps) {
   const editDisabled = allowWrite === false || userRole === 'auditor' || userRole === 'none';
@@ -90,14 +91,14 @@ export function UseCaseDetail({
             title={editDisabled ? 'Read-only access: editing requires member or owner role' : undefined}
             onClick={() => onEdit(useCase)}
             style={{ padding: '8px 16px', background: editDisabled ? 'var(--neutral-100)' : 'var(--brand-500)', color: editDisabled ? 'var(--neutral-500)' : 'white', border: editDisabled ? '1px solid var(--divider)' : 'none', borderRadius: 'var(--radius)', cursor: editDisabled ? 'not-allowed' : 'pointer', fontSize: '0.85rem', fontWeight: 600 }}>
-            ✏️ Edit
+            <Pencil size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Edit
           </button>
           {onDelete && (
             <button aria-label="Delete use case"
               onClick={() => onDelete(useCase)}
               style={{ padding: '8px 16px', background: 'var(--neutral-0)', color: 'var(--status-negative)', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
             >
-              🗑️ Delete
+              <Trash2 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Delete
             </button>
           )}
           <button aria-label="Back" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem' }}>
@@ -216,7 +217,7 @@ export function UseCaseDetail({
             onClick={() => onScore(useCase)}
             style={{ padding: '10px 20px', background: 'var(--status-warning)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: busy ? 'not-allowed' : 'pointer', fontSize: '0.9rem', fontWeight: 600 }}
           >
-            {busy ? 'Scoring…' : '⚡ Run Scoring'}
+            {busy ? 'Scoring…' : <><Zap size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Run Scoring</>}
           </button>
         ) : (
           <>
@@ -226,7 +227,7 @@ export function UseCaseDetail({
                 onClick={() => onOpenScoring(useCase)}
                 style={{ padding: '10px 20px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
               >
-                📊 View Scoring Breakdown
+                <BarChart3 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> View Scoring Breakdown
               </button>
               <button aria-label="Re-score use case"
                 disabled={busy || editDisabled}
@@ -239,7 +240,7 @@ export function UseCaseDetail({
                 onClick={() => onOpenDrilldown(useCase)}
                 style={{ padding: '10px 20px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
               >
-                🔍 Score Drill-Down
+                <Search size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Score Drill-Down
               </button>
             </div>
           </>
@@ -262,7 +263,7 @@ export function UseCaseDetail({
             onClick={() => onOpenComments(useCase)}
             style={{ padding: '10px 20px', background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--neutral-700)' }}
           >
-            {commentsLabel}
+            <MessageCircle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {commentsLabel}
           </button>
         </div>
       )}

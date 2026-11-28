@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { UseCase } from '../types/use_case';
+import { AlertTriangle, BarChart3, FileText, Hourglass } from 'lucide-react';
 
 interface PDFReportProps {
   useCases?: UseCase[];
@@ -61,7 +62,7 @@ export function PDFReport({ useCases = [], selectedIds = [], onBack }: PDFReport
       boxShadow: 'var(--shadow-card)',
       padding: '1.5rem',
     }}>
-      <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.1rem' }}>📄 Export PDF Report</h3>
+      <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.1rem' }}><FileText size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Export PDF Report</h3>
 
       {error && (
         <div role="alert" aria-live="assertive" style={{
@@ -72,7 +73,7 @@ export function PDFReport({ useCases = [], selectedIds = [], onBack }: PDFReport
           marginBottom: '1rem',
           fontSize: '0.9rem',
         }}>
-          <span aria-hidden="true">⚠️ </span>{error}
+          <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}
         </div>
       )}
 
@@ -154,7 +155,7 @@ export function PDFReport({ useCases = [], selectedIds = [], onBack }: PDFReport
             fontSize: '0.95rem',
           }}
         >
-          {exporting ? '⏳ Exporting...' : '📄 Export PDF'}
+          {exporting ? <><Hourglass size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Exporting...</> : <><FileText size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Export PDF</>}
         </button>
         <button aria-label="Export Excel report"
           onClick={() => {
@@ -179,7 +180,7 @@ export function PDFReport({ useCases = [], selectedIds = [], onBack }: PDFReport
             fontSize: '0.95rem',
           }}
         >
-          📊 Export Excel
+          <BarChart3 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Export Excel
         </button>
         {onBack && (
           <button aria-label="Back to dashboard"

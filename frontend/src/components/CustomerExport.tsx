@@ -1,6 +1,5 @@
 import { ActionButton } from './ActionButton';
 import { ExportOption } from './ExportOption';
-import { SectionIcon } from './SectionIcon';
 /**
  * Customer Export component — exports only the selected customer's use cases.
  */
@@ -9,6 +8,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { Customer } from '../types/use_case';
 import { UseCase } from '../types/use_case';
+import { AlertTriangle, BarChart3, ClipboardList, FileText, Upload } from 'lucide-react';
 
 interface CustomerExportProps {
   customer: Customer;
@@ -96,7 +96,7 @@ export function CustomerExport({ customer, useCases, onBack }: CustomerExportPro
       </div>
 
       <h2 style={{ color: 'var(--ink)', marginBottom: '12px', fontSize: '1.4rem' }}>
-        <SectionIcon name="📤" /> Export — {customer.name}
+        <Upload size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Export — {customer.name}
       </h2>
       <p style={{ color: 'var(--neutral-500)', marginBottom: '24px', fontSize: '0.95rem', lineHeight: 1.5 }}>
         Export all use cases and scoring data for <strong>{customer.name}</strong> ({useCases.length} use cases).
@@ -112,7 +112,7 @@ export function CustomerExport({ customer, useCases, onBack }: CustomerExportPro
           color: 'var(--status-negative)',
           fontSize: '0.9rem',
         }}>
-          <span aria-hidden="true">⚠️ </span>{error}
+          <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}
         </div>
       )}
 
@@ -133,11 +133,11 @@ export function CustomerExport({ customer, useCases, onBack }: CustomerExportPro
 
       {/* Export Options */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <ExportOption label="Export customer report as PDF" title="Export PDF Report" icon="📄" description={`Formatted PDF report with scoring analysis (${useCases.length} use cases)`} busy={exporting === 'pdf'} disabled={exporting !== null || useCases.length === 0} onClick={handleExportPdf} />
+        <ExportOption label="Export customer report as PDF" title="Export PDF Report" icon={<FileText size={20} aria-hidden />} description={`Formatted PDF report with scoring analysis (${useCases.length} use cases)`} busy={exporting === 'pdf'} disabled={exporting !== null || useCases.length === 0} onClick={handleExportPdf} />
 
-        <ExportOption label="Export customer report as Excel" title="Export Excel" icon="📊" description={`Multiple sheets with full data and department breakdown (${useCases.length} use cases)`} busy={exporting === 'excel'} disabled={exporting !== null || useCases.length === 0} onClick={handleExportExcel} />
+        <ExportOption label="Export customer report as Excel" title="Export Excel" icon={<BarChart3 size={20} aria-hidden />} description={`Multiple sheets with full data and department breakdown (${useCases.length} use cases)`} busy={exporting === 'excel'} disabled={exporting !== null || useCases.length === 0} onClick={handleExportExcel} />
 
-        <ExportOption label="Export customer report as CSV" title="Export CSV" icon="📋" description={`Simple CSV format for spreadsheet analysis (${useCases.length} use cases)`} busy={exporting === 'csv'} disabled={exporting !== null || useCases.length === 0} onClick={handleExportCsv} />
+        <ExportOption label="Export customer report as CSV" title="Export CSV" icon={<ClipboardList size={20} aria-hidden />} description={`Simple CSV format for spreadsheet analysis (${useCases.length} use cases)`} busy={exporting === 'csv'} disabled={exporting !== null || useCases.length === 0} onClick={handleExportCsv} />
       </div>
 
       {useCases.length === 0 && (

@@ -8,6 +8,7 @@ import type { PortfolioNavState } from '../lib/portfolioNav';
 import { paginateNav } from '../lib/usePortfolioNavState';
 import { PortfolioFilterBar } from './PortfolioFilterBar';
 import { CustomerListPager } from './CustomerListPager';
+import { BarChart3, Crown, Settings2, Shield, Users } from 'lucide-react';
 
 interface AdminConsoleProps {
   onNavigate: (view: string, customerName?: string) => void;
@@ -34,7 +35,7 @@ const USERS_CAP = 10;
  *  default (H2 v1: filter/sort the complete admin list, paginate locally). */
 const PORTFOLIO_NAV_DEFAULTS = { defaultPageSize: 10 };
 const PORTFOLIO_SORT_KEYS = ['newest', 'name', 'vertical', 'branch', 'owner'] as const;
-const userRoleText = (u: AdminUser) => (u.is_admin ? '👑 Admin' : (u.role || 'member'));
+const userRoleText = (u: AdminUser) => (u.is_admin ? 'Admin' : (u.role || 'member'));
 const userStatusText = (u: AdminUser) => (u.approved ? 'Active' : 'Pending');
 /** Client-side case-insensitive substring over the displayed columns
  *  (username/email/role/department/status), My Dashboard search semantics. */
@@ -159,7 +160,7 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
   return (
     <div>
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ margin: 0, fontSize: '1.6rem', color: 'var(--ink)' }}>🛡️ Admin Console</h1>
+        <h1 style={{ margin: 0, fontSize: '1.6rem', color: 'var(--ink)' }}><Shield size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Admin Console</h1>
         <p role="status">Database: {databaseUnavailable ? 'Unavailable' : database === 'postgresql' ? 'PostgreSQL' : database === 'sqlite' ? 'SQLite' : database || 'Loading…'}</p>
         <p style={{ margin: '4px 0 0', color: 'var(--neutral-500)', fontSize: '0.95rem' }}>
           Global system functions, users and application settings
@@ -191,7 +192,7 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
 
       {/* Application functions */}
       <div style={{ background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', padding: 'clamp(8px, 2vw, 20px)', minWidth: 0, marginBottom: 24 }}>
-        <h2 style={{ margin: '0 0 12px', fontSize: '1.1rem', color: 'var(--neutral-700)' }}>⚙️ Application Functions</h2>
+        <h2 style={{ margin: '0 0 12px', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><Settings2 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Application Functions</h2>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <button
             onClick={() => onNavigate('admin-pending')}
@@ -219,7 +220,7 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
           note above (no URL sync on this surface). */}
       {showPortfolio && accounts.length > 0 && (
         <div data-testid="admin-console-portfolio" style={{ background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', padding: 'clamp(8px, 2vw, 20px)', minWidth: 0, marginBottom: 24 }}>
-          <h2 style={{ margin: '0 0 12px', fontSize: '1.1rem', color: 'var(--neutral-700)' }}>📊 Portfolio</h2>
+          <h2 style={{ margin: '0 0 12px', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><BarChart3 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Portfolio</h2>
           <PortfolioFilterBar
             rows={portfolioRows}
             state={portfolioNav}
@@ -260,7 +261,7 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
 
       {/* Users management */}
       <div style={{ background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', padding: 'clamp(8px, 2vw, 20px)', minWidth: 0, marginBottom: 24 }}>
-        <h2 style={{ margin: '0 0 16px', fontSize: '1.1rem', color: 'var(--neutral-700)' }}>👥 Users Management</h2>
+        <h2 style={{ margin: '0 0 16px', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><Users size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Users Management</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12, marginBottom: 16 }}>
           <input
             placeholder="Username"
@@ -344,7 +345,7 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
                     {u.display_name || u.username}
                   </td>
                   <td style={{ padding: '8px 10px', color: 'var(--neutral-700)' }}>{u.email || '— (not set yet)'}</td>
-                  <td style={{ padding: '8px 10px', color: 'var(--neutral-700)' }}>{u.is_admin ? '👑 Admin' : (u.role || 'member')}</td>
+                  <td style={{ padding: '8px 10px', color: 'var(--neutral-700)' }}>{u.is_admin ? <><Crown size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Admin</> : (u.role || 'member')}</td>
                   <td style={{ padding: '8px 10px', color: 'var(--neutral-700)' }}>{u.department || '—'}</td>
                   <td style={{ padding: '8px 10px', textAlign: 'center' }}>
                     {u.approved ? (

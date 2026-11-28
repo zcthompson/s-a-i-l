@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { UseCase, Customer } from '../types/use_case';
 import { useAssessmentListNav } from '../lib/useAssessmentListNav';
 import type { AssessmentSort } from '../lib/useAssessmentListNav';
+import { AlertTriangle, BarChart3, Pencil, X, Zap } from 'lucide-react';
 
 interface AssessmentListProps {
   onSelect: (useCase: UseCase) => void;
@@ -153,7 +154,7 @@ export function AssessmentList({ onSelect, onScore, onEdit }: AssessmentListProp
       <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <input aria-label="Search assessments by title or description"
           style={{ ...inputStyle, flex: '1 1 250px' }}
-          placeholder="🔍 Search by title or description..."
+          placeholder="Search by title or description..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
@@ -204,7 +205,7 @@ export function AssessmentList({ onSelect, onScore, onEdit }: AssessmentListProp
               cursor: 'pointer',
             }}
           >
-            ✕ Clear Filters
+            <X size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Clear Filters
           </button>
         )}
       </div>
@@ -218,7 +219,7 @@ export function AssessmentList({ onSelect, onScore, onEdit }: AssessmentListProp
           // while there is no data, so a successful retry replaces the
           // banner with the records.
           <div role="alert" aria-live="assertive" style={{ padding: '16px', margin: '24px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', color: 'var(--status-negative-on-soft)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <span><span aria-hidden="true">⚠️ </span>{error}</span>
+            <span><span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}</span>
             <button aria-label="Retry loading assessments"
               onClick={() => { void loadUseCases(); }}
               style={{ ...inputStyle, width: 'auto', background: 'var(--status-negative-soft)', border: '1px solid var(--status-negative)', color: 'var(--status-negative-on-soft)', fontWeight: 600, cursor: 'pointer' }}
@@ -286,20 +287,20 @@ export function AssessmentList({ onSelect, onScore, onEdit }: AssessmentListProp
                             style={actionBtnStyle('var(--brand-500)')}
                             onClick={() => onSelect(uc)}
                           >
-                            📊 View
+                            <BarChart3 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> View
                           </button>
                           <button aria-label={`Edit ${uc.title}`}
                             style={actionBtnStyle('var(--status-positive)')}
                             onClick={() => onEdit(uc)}
                           >
-                            ✏️ Edit
+                            <Pencil size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Edit
                           </button>
                           {uc.overall_score == null && (
                             <button aria-label={`Score ${uc.title}`}
                               style={actionBtnStyle('var(--status-warning)')}
                               onClick={() => onScore(uc)}
                             >
-                              ⚡ Score
+                              <Zap size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Score
                             </button>
                           )}
                         </div>

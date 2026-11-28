@@ -27,6 +27,7 @@ import type {
   NetSuiteImportSummary,
 } from '../../types/netsuite_import';
 import { cardStyle, thStyle, tdStyle, numStyle, linkBtn, warningStyle, isForbidden } from './shared';
+import { AlertTriangle } from 'lucide-react';
 
 const DISPOSITION_LABEL: Record<NetSuiteDisposition, string> = {
   created: 'Created',
@@ -193,7 +194,7 @@ export function NetSuiteImportPane() {
             </div>
             {result.skipped_rows > 0 && (
               <div data-testid="netsuite-import-unmatched-warning" style={warningStyle}>
-                ⚠ {result.skipped_rows} row{result.skipped_rows === 1 ? '' : 's'} skipped — unmatched, ambiguous or inaccessible customers, or unclassified products. The rest of the file imported; no customers were created.
+                <AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {result.skipped_rows} row{result.skipped_rows === 1 ? '' : 's'} skipped — unmatched, ambiguous or inaccessible customers, or unclassified products. The rest of the file imported; no customers were created.
               </div>
             )}
           </div>

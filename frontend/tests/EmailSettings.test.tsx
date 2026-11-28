@@ -202,13 +202,13 @@ describe('Application Settings — Email notifications card (EL-05/06)', () => {
     await loaded();
     apiMock.testEmailConnection.mockResolvedValueOnce({ ok: true, latency_ms: 123, error: null });
     fireEvent.click(button('Test email connection'));
-    await waitFor(() => expect(statusLine()).toBe('Configured · ✓ Test email sent to your own address'));
+    await waitFor(() => expect(statusLine()).toBe('Configured · Test email sent to your own address'));
     expect(apiMock.testEmailConnection).toHaveBeenCalledTimes(1);
 
     apiMock.testEmailConnection.mockResolvedValueOnce({ ok: false, latency_ms: 0, error: 'SMTP authentication failed' });
     fireEvent.click(button('Test email connection'));
-    await waitFor(() => expect(statusLine()).toBe('Configured · ✗ SMTP authentication failed'));
-    expect(card().textContent).not.toContain('✓ Test email sent to your own address');
+    await waitFor(() => expect(statusLine()).toBe('Configured · SMTP authentication failed'));
+    expect(card().textContent).not.toContain('Test email sent to your own address');
   });
 
   it('Reset returns the form to the baseline values', async () => {

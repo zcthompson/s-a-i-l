@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { RowActions } from './workspacePrimitives';
+import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 
 interface DepartmentManagerProps {
   customerName: string;
@@ -86,13 +87,13 @@ export function DepartmentManager({
       {/* Error/Success */}
       {error && (
         <div style={{ padding: '12px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', marginBottom: '16px' }}>
-          ⚠️ {error}
+          <AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {error}
         </div>
       )}
       {success && (
         <div style={{ padding: '12px', background: 'var(--status-positive-soft)', borderLeft: '4px solid var(--status-positive)', borderRadius: 'var(--radius-sm)', color: 'var(--status-positive-on-soft)', marginBottom: '16px' }}>
-          ✅ {success}
-          <button onClick={() => setSuccess(null)} style={{ marginLeft: '12px', background: 'none', border: 'none', color: 'var(--status-positive-on-soft)', cursor: 'pointer', fontWeight: 600 }}>✕</button>
+          <CheckCircle2 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> {success}
+          <button aria-label="Close" onClick={() => setSuccess(null)} style={{ marginLeft: '12px', background: 'none', border: 'none', color: 'var(--status-positive-on-soft)', cursor: 'pointer', fontWeight: 600 }}><X size={16} aria-hidden /></button>
         </div>
       )}
 

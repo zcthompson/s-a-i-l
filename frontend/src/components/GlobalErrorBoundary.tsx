@@ -1,5 +1,4 @@
 import { ActionButton } from './ActionButton';
-import { SectionIcon } from './SectionIcon';
 /**
  * GlobalErrorBoundary — top-level React error boundary. UX audit #1 (2026-09-13):
  * the app had NO app-wide boundary (only the constellation-scoped one), so a
@@ -10,6 +9,7 @@ import { SectionIcon } from './SectionIcon';
  * canvas renderer.
  */
 import { Component, ErrorInfo, ReactNode } from 'react';
+import { AlertTriangle } from 'lucide-react';
 
 interface Props {
   children: ReactNode;
@@ -57,7 +57,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
             textAlign: 'center',
           }}
         >
-          <div style={{ fontSize: '2rem', marginBottom: '12px' }} aria-hidden="true"><SectionIcon name="⚠️" size={32} /></div>
+          <div style={{ fontSize: '2rem', marginBottom: '12px' }} aria-hidden="true"><AlertTriangle size={32} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /></div>
           <h1 style={{ margin: '0 0 8px 0', fontSize: '1.2rem', color: 'var(--ink)' }}>
             Something went wrong
           </h1>

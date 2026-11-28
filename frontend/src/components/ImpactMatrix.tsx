@@ -18,6 +18,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { api } from '../lib/api';
+import { AlertTriangle, CheckCircle2, Construction, Rocket } from 'lucide-react';
 
 interface ImpactMatrixData {
   points: Array<{
@@ -367,7 +368,7 @@ function ImpactMatrixContent({ customerId, section = 'all' }: ImpactMatrixProps 
 
   if (loading) return <div role="status" aria-live="polite" style={{ padding: '20px', textAlign: 'center', color: 'var(--neutral-500)' }}>Loading impact matrix...</div>;
   if (error) return <div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', marginBottom: '24px' }}>
-    <span aria-hidden="true">⚠️ </span>{error}
+    <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}
     <button aria-label="Retry loading impact matrix" onClick={() => window.location.reload()} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
   </div>;
   if (!data?.points.length) return <EmptyState title="No scored use cases with impact data to display." explanation="Scored use cases with recorded impact will appear here." />;
@@ -480,7 +481,7 @@ function ImpactMatrixContent({ customerId, section = 'all' }: ImpactMatrixProps 
       {Object.entries(data.quadrants).map(([label, titles]) => (
         <div key={label} style={{ padding: '1rem', background: 'var(--neutral-50)', borderRadius: 'var(--radius)', borderLeft: '4px solid', borderColor: label === 'quick_win' ? 'var(--status-positive)' : label === 'major_project' ? 'var(--brand-500)' : label === 'fill_in' ? 'var(--status-warning)' : 'var(--status-negative)' }}>
           <strong style={{ textTransform: 'capitalize', display: 'block', marginBottom: '0.5rem' }}>
-            {label === 'quick_win' ? '🚀 Quick Wins' : label === 'major_project' ? '🏗️ Major Projects' : label === 'fill_in' ? '✅ Fill-Ins' : '⚠️ Thankless Tasks'}
+            {label === 'quick_win' ? <><Rocket size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Quick Wins</> : label === 'major_project' ? <><Construction size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Major Projects</> : label === 'fill_in' ? <><CheckCircle2 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Fill-Ins</> : <><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Thankless Tasks</>}
           </strong>
           {titles.length > 0 ? (
             <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.85rem', lineHeight: 1.5 }}>

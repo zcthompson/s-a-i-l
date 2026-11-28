@@ -1,5 +1,4 @@
 import { PageHeader } from '../components/kit';
-import { SectionIcon } from '../components/SectionIcon';
 /**
  * NotFound — catch-all route view. UX audit #2 (2026-09-13): unknown paths
  * silently bounced to the dashboard with zero signal that the destination
@@ -7,6 +6,7 @@ import { SectionIcon } from '../components/SectionIcon';
  * a documented feature. This gives stale shared links / typos a real 404.
  */
 import { Link } from 'react-router-dom';
+import { Compass } from 'lucide-react';
 
 interface NotFoundProps {
   /** The unmatched path (from the router match), for context in the copy. */
@@ -26,7 +26,7 @@ export function NotFound({ path }: NotFoundProps) {
       }}
     >
       <div style={{ textAlign: 'center', maxWidth: '420px' }}>
-        <div style={{ fontSize: '3rem', marginBottom: '12px' }} aria-hidden="true"><SectionIcon name="🧭" size={40} /></div>
+        <div style={{ fontSize: '3rem', marginBottom: '12px' }} aria-hidden="true"><Compass size={40} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /></div>
         <PageHeader title="Page not found" pageTitle="Page not found · S-A-I-L"
           subtitle="The page you were looking for doesn't exist — the link may be stale or the address was mistyped." />
         {path && (

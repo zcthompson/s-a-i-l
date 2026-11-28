@@ -1,4 +1,3 @@
-import { SectionIcon } from './SectionIcon';
 /**
  * Account Overview + actionable intelligence summaries.
  *
@@ -26,6 +25,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { AccountWorkspace } from '../types/sail';
 import { SummaryCard } from './workspacePrimitives';
+import { Building2, Compass } from 'lucide-react';
 
 const PROVENANCE = 'Deterministic aggregation of customer records — not model output (method: deterministic_aggregation).';
 
@@ -192,7 +192,7 @@ function OverviewContent({ ws, onNavigate, canManageDepartments = true, section 
     <>
       {section === "snapshot" && <>{/* ── Account Snapshot ─────────────────── */}
       <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', border: '1px solid var(--divider)', padding: 'var(--space-4) var(--space-5)', marginBottom: 'var(--space-5)' }}>
-        <h3 style={{ margin: '0 0 12px 0', fontSize: '1rem', color: 'var(--neutral-700)' }}><SectionIcon name="🏢" /> Account Snapshot</h3>
+        <h3 style={{ margin: '0 0 12px 0', fontSize: '1rem', color: 'var(--neutral-700)' }}><Building2 size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Account Snapshot</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '14px', fontSize: '0.85rem' }}>
           <div>
             <div style={{ fontSize: '0.75rem', color: 'var(--neutral-500)', marginBottom: '3px' }}>Ownership</div>
@@ -283,7 +283,7 @@ function OverviewContent({ ws, onNavigate, canManageDepartments = true, section 
 
       {/* ── Actionable intelligence summaries ────── */}
       <div style={{ marginBottom: 'var(--space-5)' }}>
-        <h3 style={{ margin: '0 0 12px 0', fontSize: '1rem', color: 'var(--neutral-700)' }}><SectionIcon name="🧭" /> Account Intelligence</h3>
+        <h3 style={{ margin: '0 0 12px 0', fontSize: '1rem', color: 'var(--neutral-700)' }}><Compass size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Account Intelligence</h3>
         <IntelligencePanelsContent ws={ws} includeAssessment={false} onNavigate={onNavigate} />
       </div>
 
@@ -337,7 +337,7 @@ export function IntelligencePanels({ customerId }: { customerId: number }) {
 
   return (
     <div>
-      <h2 style={{ margin: '0 0 4px 0', fontSize: '1.3rem', color: 'var(--ink)' }}><SectionIcon name="🧭" /> Customer Intelligence</h2>
+      <h2 style={{ margin: '0 0 4px 0', fontSize: '1.3rem', color: 'var(--ink)' }}><Compass size={20} aria-hidden style={{ flexShrink: 0, verticalAlign: 'middle' }} /> Customer Intelligence</h2>
       <p title={PROVENANCE} style={{ margin: '0 0 16px 0', color: 'var(--neutral-500)', fontSize: '0.9rem' }}>
         What S-A-I-L knows about this account across the technology, knowledge, and sales sources — and what needs attention.
       </p>

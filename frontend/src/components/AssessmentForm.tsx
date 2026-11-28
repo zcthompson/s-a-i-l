@@ -4,6 +4,7 @@ import { Banner, ConfirmDialog, Skeleton, toast } from './kit';
 import type { UseCase, UseCaseCreate, Customer } from '../types/use_case';
 import { api } from '../lib/api';
 import { loadTemplates, TemplateData } from '../lib/templates';
+import { AlertTriangle, BarChart3, Check, Circle, Hourglass, Plus } from 'lucide-react';
 
 type Step = 'template' | 'basic' | 'goals' | 'challenges' | 'painpoints' | 'impact' | 'review';
 type TemplateChoice = 'none' | string;
@@ -369,7 +370,7 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
                     </div>
                   </div>
                   <div style={{ color: selectedTemplateChoice === template.id ? 'var(--brand-500)' : 'var(--divider)', fontSize: '1.5rem' }}>
-                    {selectedTemplateChoice === template.id ? '✓' : '○'}
+                    {selectedTemplateChoice === template.id ? <Check size="1em" aria-hidden /> : <Circle size="1em" aria-hidden />}
                   </div>
                 </div>
               </div>
@@ -458,7 +459,7 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
                   whiteSpace: 'nowrap',
                 }}
               >
-                {creatingCustomer ? '...' : '➕ New'}
+                {creatingCustomer ? '...' : <><Plus size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> New</>}
               </button>
             </div>
             <select
@@ -646,10 +647,10 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
                   opacity: submitting ? 0.7 : 1,
                 }}
               >
-                {submitting ? '⏳ Estimating...' : '📊 Estimate with Rules'}
+                {submitting ? <><Hourglass size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Estimating...</> : <><BarChart3 size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Estimate with Rules</>}
               </button>
               <p style={{ margin: '8px 0 0 0', color: 'var(--neutral-500)', fontSize: '0.8rem' }}>
-                {estimatedSavings || estimatedRevenue ? '✓ Values estimated — you can adjust if needed' : 'Click to generate estimates based on keyword analysis of your use case details'}
+                {estimatedSavings || estimatedRevenue ? <><Check size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Values estimated — you can adjust if needed</> : 'Click to generate estimates based on keyword analysis of your use case details'}
               </p>
             </div>
             <div>
@@ -747,12 +748,12 @@ export function AssessmentForm({ onSubmit, onCancel, onEdit, editMode = false, i
       {submitting && <div role="status" aria-live="polite" style={{ padding: '12px', textAlign: 'center', color: 'var(--neutral-500)' }}>Saving assessment…</div>}
       {submitError && (
         <div role="alert" aria-live="assertive" style={{ padding: '12px 16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', margin: '16px 0', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)' }}>
-          <span aria-hidden="true">⚠️ </span>{submitError}
+          <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{submitError}
         </div>
       )}
       {loadError && (
         <div role="alert" aria-live="assertive" style={{ padding: '12px 16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', margin: '16px 0', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span aria-hidden="true">⚠️ </span>
+          <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>
           <span>{loadError}</span>
           <ActionButton variant="primary"
             aria-label="Retry loading customers"
