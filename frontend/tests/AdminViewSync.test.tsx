@@ -133,9 +133,11 @@ describe('Admin subview wiring', () => {
     // laptop-sized viewports).
     await screen.findByText('cb_member');
     expect(screen.getByRole('button', { name: 'Edit user cb_member' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Reset password for cb_member' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Deactivate cb_member' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Delete user cb_member' })).toBeTruthy();
+    // The rest of the action set lives in the row overflow menu.
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for cb_member' }));
+    expect(screen.getByRole('menuitem', { name: 'Reset password for cb_member' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Deactivate cb_member' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Delete user cb_member' })).toBeTruthy();
   });
 
   it('fresh entry via the Admin section header lands on Pending and the tab switch reaches All Users', async () => {

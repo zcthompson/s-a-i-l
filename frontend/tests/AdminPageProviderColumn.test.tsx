@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { AdminPage } from '../src/pages/AdminPage';
 
 const { apiMock } = vi.hoisted(() => ({
@@ -49,10 +49,13 @@ describe('Admin user provider column', () => {
     expect(screen.getByText('Local').getAttribute('title')).toBe('Sign-in provider');
     expect(screen.getByText('Directory').getAttribute('title')).toBe('Sign-in provider');
 
-    const localReset = screen.getByRole('button', { name: 'Reset password for local.user' }) as HTMLButtonElement;
-    const directoryReset = screen.getByRole('button', { name: 'Reset password for directory.user' }) as HTMLButtonElement;
+    // Reset password lives in the row's overflow menu (one visible action per row).
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for local.user' }));
+    const localReset = screen.getByRole('menuitem', { name: 'Reset password for local.user' }) as HTMLButtonElement;
     expect(localReset.disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for local.user' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for directory.user' }));
+    const directoryReset = screen.getByRole('menuitem', { name: 'Reset password for directory.user' }) as HTMLButtonElement;
     expect(directoryReset.disabled).toBe(true);
-    expect(directoryReset.title).toBe('Managed by the corporate directory');
   });
 });

@@ -84,19 +84,22 @@ beforeEach(() => {
 });
 
 describe('admin deep links fail closed for non-admins', () => {
-  it('non-admin ?view=admin-users -> denied state, no Admin Dashboard', async () => {
+  it('non-admin ?view=admin-users -> denied state, no Administration', async () => {
     authState.isAdmin = false;
     renderAt('admin-users');
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByText('Administrator access required')).toBeTruthy();
-    expect(screen.queryByText('Admin Dashboard')).toBeNull();
+    expect(screen.queryByText('Administration')).toBeNull();
+    // UX-47: the Scoring governance tab lives inside the admin page only.
+    expect(screen.queryByRole('tab', { name: 'Navigate to Scoring' })).toBeNull();
+    expect(screen.queryByText('Scoring dimensions')).toBeNull();
   });
 
   it('non-admin ?view=admin-integrations -> denied state, no settings form', async () => {
     authState.isAdmin = false;
     renderAt('admin-integrations');
     expect(await screen.findByText('Administrator access required')).toBeTruthy();
-    expect(screen.queryByText('Admin Dashboard')).toBeNull();
+    expect(screen.queryByText('Administration')).toBeNull();
   });
 
   it('non-admin ?view=customer-create -> denied state, no create form', async () => {
@@ -122,10 +125,10 @@ describe('admin deep links fail closed for non-admins', () => {
     }
   });
 
-  it('admin ?view=admin-users -> the real Admin Dashboard renders', async () => {
+  it('admin ?view=admin-users -> the real Administration page renders', async () => {
     authState.isAdmin = true;
     renderAt('admin-users');
-    expect(await screen.findByText('Admin Dashboard')).toBeTruthy();
+    expect(await screen.findByText('Administration')).toBeTruthy();
     expect(screen.queryByText('Administrator access required')).toBeNull();
   });
 

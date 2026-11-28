@@ -18,6 +18,8 @@
  * differs — `commentsLabel` — until the copy is unified).
  */
 import { UseCase } from '../types/use_case';
+import { getAuthIsAdmin } from '../lib/auth';
+import { ScoreReviewPanel } from './ScoreReviewPanel';
 
 interface UseCaseDetailProps {
   useCase: UseCase;
@@ -41,6 +43,9 @@ interface UseCaseDetailProps {
   /** The two surfaces label the comments CTA differently until
    * the copy is unified. */
   commentsLabel?: string;
+  /** UX-47: called after a score is approved/rejected so the surface can
+   *  refetch the use case (approve applies the score). Optional. */
+  onScoresChanged?: () => void;
 }
 
 export function UseCaseDetail({
@@ -57,6 +62,7 @@ export function UseCaseDetail({
   onOpenComments,
   onBack,
   commentsLabel = '💬 Open Comments & Collaboration',
+  onScoresChanged,
 }: UseCaseDetailProps) {
   const editDisabled = allowWrite === false || userRole === 'auditor' || userRole === 'none';
   const scoreColor =
@@ -239,6 +245,15 @@ export function UseCaseDetail({
           </>
         )}
       </div>
+
+      {/* UX-47: score review (history + admin approve/reject of drafts).
+          isAdmin comes from the same session flag Home uses to gate Admin. */}
+      {useCase.id !== undefined && (
+        <section aria-labelledby="uc-review-scores-heading" style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '20px', marginBottom: '16px' }}>
+          <h3 id="uc-review-scores-heading" style={{ margin: '0 0 12px 0', fontSize: 'var(--text-16)', color: 'var(--neutral-700)' }}>Review scores</h3>
+          <ScoreReviewPanel useCaseId={useCase.id} isAdmin={getAuthIsAdmin()} onChanged={onScoresChanged} />
+        </section>
+      )}
 
       {/* Comments */}
       {useCase.id !== undefined && (

@@ -31,6 +31,11 @@ const { state } = vi.hoisted(() => {
   return { state };
 });
 
+// UseCaseDetail now mounts the score-review panel (UX-47); keep its history
+// fetch off the network so its own error alert never competes with this
+// spec's scoring alert.
+vi.mock('../src/lib/scoringApi', () => ({ scoringApi: { getHistory: async () => [], approve: async () => ({}), reject: async () => ({}) } }));
+
 vi.mock('../src/lib/api', () => ({
   api: new Proxy({}, {
     get: (_t, prop) => {

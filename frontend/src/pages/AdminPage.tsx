@@ -5,7 +5,8 @@ import { useRef } from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { ConfirmDialog, TableSkeleton, toast } from '../components/kit';
-import { EmptyState, SegmentedNav } from '../components/workspacePrimitives';
+import { EmptyState, RowActions, SegmentedNav } from '../components/workspacePrimitives';
+import { AdminDimensionConfig } from '../components/AdminDimensionConfig';
 import { createPortal } from 'react-dom';
 import { api } from '../lib/api';
 import { getAuthUsername } from '../lib/auth';
@@ -114,6 +115,13 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
   });
 
   const meUsername = getAuthUsername();
+
+  // UX-47: the Scoring tab is local to this page (Home maps only the
+  // admin-pending / admin-users views). It is shown inside AdminPage, which
+  // Home renders for admins only. A parent view change returns to it.
+  const [scoringTab, setScoringTab] = useState(false);
+  useEffect(() => { setScoringTab(false); }, [activeView]);
+  const shownTab = scoringTab ? 'scoring' : activeView;
 
   // Effective role: is_admin is the source of admin authority, so an
   // account with is_admin=1 always shows as Admin regardless of its label.
@@ -349,8 +357,8 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
   return (
     <div style={{ padding: 'clamp(10px, 3vw, 24px)', maxWidth: '1400px', minWidth: 0, margin: '0 auto', boxSizing: 'border-box' }}>
       <div style={{ marginBottom: '24px' }}>
-        <h1 style={{ margin: '0 0 4px 0', fontSize: '1.8rem', color: 'var(--ink)' }}><SectionIcon name="🛡️" /> Admin Dashboard</h1>
-        <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--text-16)' }}>Manage users, roles, and account status</p>
+        <h1 style={{ margin: '0 0 4px 0', fontSize: '1.8rem', color: 'var(--ink)' }}><SectionIcon name="🛡️" /> Administration</h1>
+        <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--text-16)' }}>Manage users, roles, account status, and scoring governance</p>
       </div>
 
       {/* View Tabs — drive the parent view (?view= param is the single
@@ -362,12 +370,17 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
         items={[
           { id: 'pending', label: `Pending Approvals (${pendingUsers.length})` },
           { id: 'all-users', label: `All Users (${allUsers.length})` },
+          { id: 'scoring', label: 'Scoring' },
         ]}
-        activeId={activeView}
-        onChange={(id) => { if (id !== activeView) onNavigate?.(id === 'pending' ? 'admin-pending' : 'admin-users'); }}
+        activeId={shownTab}
+        onChange={(id) => {
+          if (id === 'scoring') { setScoringTab(true); return; }
+          setScoringTab(false);
+          if (id !== activeView) onNavigate?.(id === 'pending' ? 'admin-pending' : 'admin-users');
+        }}
       />
 
-      {loading ? (
+      {shownTab === 'scoring' ? null : loading ? (
         <div role="status" aria-live="polite" aria-label="Loading users" style={{ marginBottom: '16px' }}><TableSkeleton columns={7} /></div>
       ) : error ? (
         <div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', marginBottom: '16px' }}>
@@ -381,8 +394,10 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
         </div>
       )}
 
+      {shownTab === 'scoring' && <AdminDimensionConfig />}
+
       {/* Pending Approvals View */}
-      {activeView === 'pending' && (
+      {shownTab === 'pending' && (
         <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', border: '1px solid var(--divider)', overflow: 'hidden', minWidth: 0 }}>
           <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--divider)' }}>
             <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--neutral-700)' }}>
@@ -471,7 +486,7 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
       )}
 
       {/* All Users View */}
-      {activeView === 'all-users' && (
+      {shownTab === 'all-users' && (
         <div>
           {/* Filters */}
           <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-card)', padding: '16px 24px', marginBottom: '16px', display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -560,31 +575,22 @@ export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps
                             </span>
                           </td>
                           <td data-ui="sticky-actions-cell" style={{ padding: '12px 12px', whiteSpace: 'nowrap', position: 'sticky', right: 0, zIndex: 1, background: self ? 'var(--brand-50)' : 'var(--neutral-0)' }}>
-                            {/* 2x2 grid: the four inline actions made this
-                                column ~390px wide, so the 9-column table
-                                exceeded the card on laptop-sized viewports
-                                and the last button (Delete) rendered
-                                off-screen behind a horizontal scroll.
-                                Stacked 2x2, every action stays fully
-                                visible at any width (the wrapper's
-                                overflowX scroll remains the narrow-screen
-                                fallback). */}
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, max-content)', gap: '6px' }}>
+                            {/* One visible action (Edit) + an overflow menu
+                                for the rest: four inline buttons made this
+                                sticky column wide enough to push the table
+                                off-screen on laptop viewports. */}
+                            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                               <ActionButton variant="secondary" density="compact" aria-label={`Edit user ${user.username}`} onClick={() => openEdit(user)}>Edit</ActionButton>
-                              <ActionButton variant="secondary" density="compact" aria-label={`Reset password for ${user.username}`}
-                                onClick={() => openReset(user)}
-                                disabled={user.auth_provider === 'ldap'}
-                                title={user.auth_provider === 'ldap' ? 'Managed by the corporate directory' : undefined}>Reset PW</ActionButton>
-                              {!self && (
-                                <>
-                                  <ActionButton variant="secondary" density="compact" data-tone={user.is_active === 1 ? 'danger' : undefined}
-                                    aria-label={`${user.is_active === 1 ? 'Deactivate' : 'Activate'} ${user.username}`}
-                                    onClick={() => handleSetActive(user, user.is_active !== 1)} disabled={busy}>
-                                    {user.is_active === 1 ? 'Deactivate' : 'Activate'}
-                                  </ActionButton>
-                                  <ActionButton variant="danger" density="compact" aria-label={`Delete user ${user.username}`} onClick={() => handleDelete(user)} disabled={busy}>Delete</ActionButton>
-                                </>
-                              )}
+                              <RowActions
+                                ariaLabel={`More actions for ${user.username}`}
+                                items={[
+                                  { label: `Reset password for ${user.username}`, onClick: () => openReset(user), disabled: user.auth_provider === 'ldap' },
+                                  ...(self ? [] : [
+                                    { label: `${user.is_active === 1 ? 'Deactivate' : 'Activate'} ${user.username}`, onClick: () => handleSetActive(user, user.is_active !== 1), disabled: busy, destructive: user.is_active === 1 },
+                                    { label: `Delete user ${user.username}`, onClick: () => handleDelete(user), disabled: busy, destructive: true },
+                                  ]),
+                                ]}
+                              />
                             </div>
                           </td>
                         </tr>
