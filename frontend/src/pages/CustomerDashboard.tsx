@@ -385,6 +385,15 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
     }
   }, [isNewCustomer]);
 
+  // Bug hunt L-6: the customer workspace sets the tab title like every other
+  // view ("<Label> · S-A-I-L") — previously the whole workspace (both states)
+  // kept the static index title. Restore the previous title on unmount.
+  useEffect(() => {
+    const previous = document.title;
+    document.title = selectedCustomer?.name ? `${selectedCustomer.name} · S-A-I-L` : 'Customers · S-A-I-L';
+    return () => { document.title = previous; };
+  }, [selectedCustomer?.name]);
+
   // Auto-select customer when coming from MyDashboard with a customer name
   useEffect(() => {
     if (selectedCustomerName && customers.length > 0 && !selectedCustomer) {
@@ -972,6 +981,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
         )}
         {!selectedCustomer ? (
           <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>
+            <h1 style={{ margin: '0 0 12px 0', fontSize: 'var(--text-24)', fontWeight: 700, color: 'var(--neutral-700)' }}>Customers</h1>
             <h2 style={{ margin: '0 0 12px 0', color: 'var(--neutral-700)' }}>Select a Customer</h2>
             <p>Choose a customer from the left panel to view their assessments and analytics.</p>
           </div>
