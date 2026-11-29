@@ -292,7 +292,16 @@ function formatApiError(error: any, status: number): string {
       .filter((s: string) => s.length > 0);
     if (parts.length > 0) return parts.join('; ');
   }
-  if (typeof detail === 'string' && detail) return detail;
+  if (typeof detail === 'string' && detail) {
+    // Bug hunt L-10: rate-limit responses carry retry_after (seconds) —
+    // render a time estimate so "Try again later" says how long.
+    const retryAfter = Number(error?.retry_after);
+    if (status === 429 && Number.isFinite(retryAfter) && retryAfter > 0) {
+      const mins = Math.max(1, Math.round(retryAfter / 60));
+      return `${detail} (try again in about ${mins} minute${mins === 1 ? '' : 's'})`;
+    }
+    return detail;
+  }
   return `HTTP ${status}`;
 }
 

@@ -63,6 +63,26 @@ describe('422 array-detail error rendering (lib/api.ts)', () => {
   });
 });
 
+describe('429 rate-limit error rendering (lib/api.ts)', () => {
+  it('appends the retry timing from retry_after (bug hunt L-10)', async () => {
+    // The rate-limit middleware returns {detail, retry_after} — the UI used
+    // to render only the detail ("Try again later.") with no time estimate.
+    vi.stubGlobal('fetch', vi.fn(async () => fakeResponse(
+      429,
+      JSON.stringify({ detail: 'Rate limit exceeded. Try again later.', retry_after: 3600 }),
+    )));
+    await expect(api.list()).rejects.toThrow('Rate limit exceeded. Try again later. (try again in about 60 minutes)');
+  });
+
+  it('keeps the plain detail when retry_after is absent', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => fakeResponse(
+      429,
+      JSON.stringify({ detail: 'Rate limit exceeded' }),
+    )));
+    await expect(api.list()).rejects.toThrow(/^Rate limit exceeded$/);
+  });
+});
+
 describe('export integrity (lib/api.ts)', () => {
   it('exportPdf: a 500 rejects with the real reason (no corrupt download)', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => fakeResponse(500, JSON.stringify({ detail: 'PDF export failed: report exceeded size limit' }))));
