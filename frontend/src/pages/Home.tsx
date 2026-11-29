@@ -333,8 +333,10 @@ export function Home() {
   }, [onCustomersView, customerRows]);
 
   // UX-27: once rows load, resolve a pending ?customer_id= deep link.
+  // L-4: on the create view too — the URL after creating a customer is
+  // ?view=customer-create&customer_id=<n>; reloading it must re-select.
   useEffect(() => {
-    if (!customerRows || view !== 'customers' || selectedCustomerName) return;
+    if (!customerRows || !onCustomersView || selectedCustomerName) return;
     if (searchParams.get('customer_id') === null) return;
     const name = resolveCustomerName(searchParams, customerRows);
     if (name) setSelectedCustomerName(name);
@@ -800,7 +802,9 @@ export function Home() {
     if (view === 'settings-appearance') return <Settings onBack={() => setView('dashboard')} />;
     // UX-27: hold the dashboard until a ?customer_id= deep link resolves, so it
     // mounts with the selection already set (as the legacy name link does).
-    if (view === 'customers' && !selectedCustomerName && searchParams.get('customer_id') !== null
+    // L-4: the create view consumes the deep link too — without this a reload
+    // of the post-create URL (which is exactly this shape) lost the selection.
+    if (onCustomersView && !selectedCustomerName && searchParams.get('customer_id') !== null
       && (isCustomerIdPending(searchParams, customerRows) || resolveCustomerName(searchParams, customerRows) !== null)) {
       return withHeader(<div role="status" aria-label="Loading account" style={{ display: 'grid', gap: 'var(--space-3)', padding: 'var(--space-5) 0' }}><Skeleton height={32} width="40%" /><Skeleton height={240} /></div>);
     }
@@ -808,7 +812,7 @@ export function Home() {
     if (view === 'admin-global') return <GlobalAdminDashboard userIsAdmin={userIsAdmin} userRole={userRole} />;
     if (view === 'admin-ownership') return <CustomerOwnership onOpenCustomer={(name: string) => { setSelectedCustomerName(name); setView('customers'); }} />;
     if (view === 'customer-create') return canCreateAccounts ? (
-      <CustomerDashboard onNavigate={handleNav} onEditUseCase={handleEditFromCustomer} onOpenScoring={handleOpenScoring} onOpenDrilldown={handleOpenDrilldown} onOpenComments={handleOpenComments} onCustomerSelect={setSelectedCustomerName} isNewCustomer={true} initialAction={customerAction} />
+      <CustomerDashboard onNavigate={handleNav} onEditUseCase={handleEditFromCustomer} onOpenScoring={handleOpenScoring} onOpenDrilldown={handleOpenDrilldown} onOpenComments={handleOpenComments} onCustomerSelect={setSelectedCustomerName} isNewCustomer={true} initialAction={customerAction} selectedCustomerName={selectedCustomerName} />
     ) : denied(() => setView('customers'));
     if (view === 'admin' || view.startsWith('admin-')) return userIsAdmin ? <AdminPage onNavigate={(v: string) => setView(v)} activeView={view === 'admin-users' ? 'all-users' : 'pending'} /> : denied(() => setView('dashboard'));
     if (view === 'collab-comments') {

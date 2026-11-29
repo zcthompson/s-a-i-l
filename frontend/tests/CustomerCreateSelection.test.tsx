@@ -80,7 +80,7 @@ vi.mock('../src/lib/api', () => ({
   clearAuth: vi.fn(),
   getAuthUsername: () => 'admin',
   getAuthIsAdmin: () => false,
-  getAuthSalesRole: () => null,
+  getAuthSalesRole: () => 'sales_manager',
 }));
 vi.mock('../src/lib/websocket', () => ({
   ws: { connect: vi.fn(), disconnect: vi.fn(), subscribe: vi.fn(() => vi.fn()) },
@@ -118,5 +118,26 @@ describe('selection written with the name fallback (stale Home rows)', () => {
     // resolved against the stale rows (which would clear the selection).
     await act(async () => { await new Promise(r => setTimeout(r, 50)); });
     expect(screen.getByRole('heading', { level: 1, name: /New Customer Co/ })).toBeTruthy();
+  }, 15000);
+});
+
+describe('customer-create deep link (bug hunt L-4)', () => {
+  it('?view=customer-create&customer_id= restores the selection on load', async () => {
+    render(
+      <MemoryRouter initialEntries={['/?view=customer-create&customer_id=7']}>
+        <Home />
+        <UrlProbe />
+      </MemoryRouter>,
+    );
+    // Home's rows load resolves the id to a name and applies the selection —
+    // the create view used to skip that step (gated on view === 'customers'),
+    // so a reload of the post-create URL lost the selection.
+    const heading = await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ }, { timeout: 8000 });
+    expect(heading).toBeTruthy();
+    await waitFor(() => {
+      const params = new URLSearchParams(document.querySelector('[data-testid="url"]')!.textContent!);
+      expect(params.get('view')).toBe('customer-create');
+      expect(params.get('customer_id')).toBe('7');
+    });
   }, 15000);
 });
