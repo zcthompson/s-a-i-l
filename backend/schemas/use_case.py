@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ORMBaseModel(BaseModel):
@@ -236,6 +236,10 @@ class DimensionInfo(ORMBaseModel):
 
 class CustomerCreate(ORMBaseModel):
     """Schema for creating a new customer."""
+    # Name is normalized to its stripped form before validation, so a
+    # whitespace-only name is rejected (min_length=1) and padding is
+    # trimmed — a blank customer name would otherwise persist as an
+    # unaddressable row.
     name: str = Field(..., min_length=1, max_length=255)
     description: str | None = None
     # Industry vertical — validated case-insensitively against
@@ -244,6 +248,11 @@ class CustomerCreate(ORMBaseModel):
     # Sales branch home (free text; see /api/customers/branches/ for the
     # selectable reference list).
     branch: str | None = Field(None, max_length=100)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _strip_name(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
 
 class CustomerUpdate(ORMBaseModel):

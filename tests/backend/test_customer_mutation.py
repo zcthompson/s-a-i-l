@@ -173,6 +173,18 @@ def test_non_admin_create_remains_forbidden(client, customer_seed):
     assert client.post("/api/customers/", headers=_token("mut_owner"), json={"name": "forbidden"}).status_code == 403
 
 
+def test_create_rejects_whitespace_only_name(client):
+    """Bug hunt M-1: '  ' used to be accepted (min_length=1, no strip) and
+    persisted a blank-named customer."""
+    assert client.post("/api/customers/", headers=_token("admin"), json={"name": "  "}).status_code == 422
+
+
+def test_create_strips_padded_name(client):
+    response = client.post("/api/customers/", headers=_token("admin"), json={"name": "  Padded Co  "})
+    assert response.status_code == 201
+    assert response.json()["name"] == "Padded Co"
+
+
 def test_owner_delete_cleans_customer_level_predictions_without_use_cases(client, db_session):
     """Defensive else-branch: a customer with no use cases but a legacy
     customer-scoped prediction row (FK pragma off, so a dangling
