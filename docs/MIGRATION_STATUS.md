@@ -1,12 +1,23 @@
 # Migration status — restart point
 
-## Resume here (next session, 2026-11-27)
+## Resume here (next session, 2026-11-29)
 
 - **State:** W0 (all 10 P0) + W1 (design-system foundation) + W2 (shell,
   navigation, IA) + W3 (states & a11y) + W4 (architecture parity +
-  polish) complete — the UX phase is done. Working tree clean, unpushed
-  (push only on owner authorization). Plan of record: `docs/UX_PLAN.md`
-  — read its §5 waves, §6 validation log, §8 owner decisions.
+  polish) complete — the UX phase is done. The 2026-11-28 bug hunt
+  (dogfood pass) found 11 findings — 3 medium (whitespace-only customer
+  names accepted, unbounded scoring dimension weights, the login rate
+  limit counting successful logins) + 8 low (post-create deep link lost
+  the selection, unknown view ids echoed into the heading, no workspace
+  title/h1, FAILED knowledge counted as awaiting processing, weighted
+  vs holistic score unexplained, no doc cache header, 429 messages
+  without retry timing, lowercase knowledge type labels). All 11 were
+  fixed in priority order (13 commits `e8491be..68da316`, regression
+  test per fix, live-verified), pushed on owner authorization, and CI
+  is green (run 46272584067, 6/6 jobs). Working tree clean; synced with
+  origin/main. Plan of record: `docs/UX_PLAN.md` — read its §5 waves,
+  §6 validation log, §8 owner decisions. Bug-hunt report + resolution
+  table: `.hermes/scratch/sail-bughunt-2026-11-28/report.md`.
 - **Archive cleanup (2026-11-27):** the predecessor source archive and the
   repo-local private migration workspace are gone from this workspace —
   the workspace (handoff notes, name lists, scan outputs) is archived
