@@ -152,8 +152,8 @@ export function firstLeafOf(item: NavItem): string {
   return first ? firstLeafOf(first) : item.id;
 }
 
-/** Human label for a view id (breadcrumb / header). Falls back to a
- *  title-cased id for views without an explicit label. */
+/** Human label for a view id (breadcrumb / header). Unknown ids (typo'd or
+ *  hand-edited URLs) get the generic fallback rather than an echoed id. */
 const VIEW_LABELS: Record<string, string> = {
   'dashboard': 'Dashboard',
   'my-dashboard': 'Dashboard',
@@ -193,5 +193,8 @@ const VIEW_LABELS: Record<string, string> = {
 
 export function getViewLabel(view: string): string {
   if (VIEW_LABELS[view]) return VIEW_LABELS[view];
-  return view.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+  // Bug hunt L-5: never echo an arbitrary view id into the h1 / document
+  // title — unknown values (typo'd or hand-edited URLs) get the generic
+  // fallback instead of "Bogus View Xyz".
+  return 'Select a section';
 }

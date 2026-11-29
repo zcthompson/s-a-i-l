@@ -87,6 +87,10 @@ describe('nav model', () => {
     expect(getViewLabel('collab-notifications')).toBe('Notifications');
     expect(getViewLabel('global-intelligence')).toBe('Global Intelligence');
     expect(getViewLabel('gi-import')).toBe('Intelligence Import');
+    // Bug hunt L-5: unknown view ids (typo'd or shared links) must not be
+    // echoed into the h1 / document title ("Bogus View Xyz").
+    expect(getViewLabel('bogus-view-xyz')).toBe('Select a section');
+    expect(getViewLabel('')).toBe('Select a section');
     expect(getViewLabel('customer-create')).toBe('New Customer');
     expect(getViewLabel('admin-pending')).toBe('Pending Approvals');
     expect(getViewLabel('admin-global')).toBe('Global Admin Dashboard');
