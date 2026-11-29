@@ -97,6 +97,7 @@ def _seed_use_case(db_session, customer_id: int, **fields) -> int:
 
 def _seed_knowledge(db_session, customer_id: int, **fields) -> int:
     from backend.models.customer_knowledge import CustomerKnowledge
+    from backend.services.customer_knowledge_service import STATUS_UPLOADED
 
     entry = CustomerKnowledge(
         customer_id=customer_id,
@@ -106,9 +107,12 @@ def _seed_knowledge(db_session, customer_id: int, **fields) -> int:
         uploaded_at=fields.pop("uploaded_at", datetime.now(UTC)),
         processed=fields.pop("processed", 0),
         ingestion_status=fields.pop("ingestion_status", "pending"),
+        processing_status=fields.pop("processing_status", None),
         classification=fields.pop("classification", None),
         category=fields.pop("category", None),
     )
+    if entry.processing_status is None:
+        entry.processing_status = STATUS_UPLOADED  # the model default, set explicitly
     db_session.add(entry)
     db_session.commit()
     db_session.refresh(entry)
@@ -208,14 +212,19 @@ class TestCustomerIntelligenceService:
         assert ucs["average_overall_score"] == 80.25
 
     def test_knowledge_aggregation(self, db_session):
+        from backend.services.customer_knowledge_service import STATUS_FAILED
         _seed_knowledge(db_session, 1, knowledge_type="file", processed=0, ingestion_status="pending")
         _seed_knowledge(db_session, 1, knowledge_type="csv", processed=1, ingestion_status="processed", file_name="a.csv")
-        _seed_knowledge(db_session, 1, knowledge_type="file", processed=0, ingestion_status="failed", file_name="b.pdf")
+        # Bug hunt L-7: a FAILED document is not "awaiting processing" —
+        # it needs a Reprocess action, and the summary card must not count
+        # it as queue work (it used to).
+        _seed_knowledge(db_session, 1, knowledge_type="file", processed=0, ingestion_status="failed",
+                        file_name="b.pdf", processing_status=STATUS_FAILED)
         kn = _overview(db_session, 1)["customer_knowledge"]
         assert kn["total"] == 3
         assert kn["by_type"] == {"file": 2, "csv": 1}
         assert kn["by_ingestion_status"] == {"pending": 1, "processed": 1, "failed": 1}
-        assert kn["unprocessed_count"] == 2
+        assert kn["unprocessed_count"] == 1
 
     def test_cross_customer_no_leak(self, db_session):
         """Customer 2's sources never appear in customer 1's Overview."""

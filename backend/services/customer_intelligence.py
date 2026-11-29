@@ -24,7 +24,7 @@ from datetime import UTC, date, datetime, timedelta
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from backend.models.customer_knowledge import CustomerKnowledge
+from backend.models.customer_knowledge import CustomerKnowledge, STATUS_FAILED
 from backend.models.customer_technology import CustomerTechnology
 from backend.models.deal import Deal, PipelineStage, deal_notes, deal_technologies
 from backend.models.sales_evaluation import SalesEvaluation
@@ -222,8 +222,13 @@ def _customer_knowledge_section(db: Session, customer_id: int) -> dict:
         .group_by(CustomerKnowledge.ingestion_status)
         .all()
     )
+    # Bug hunt L-7: "awaiting processing" excludes FAILED documents — a
+    # failed upload needs a Reprocess action, not more queue time, and the
+    # summary card used to count it as pending work.
     unprocessed = _count(
-        db, CustomerKnowledge, customer_id, CustomerKnowledge.processed == 0
+        db, CustomerKnowledge, customer_id,
+        CustomerKnowledge.processed == 0,
+        CustomerKnowledge.processing_status != STATUS_FAILED,
     )
     return {
         "total": total,
