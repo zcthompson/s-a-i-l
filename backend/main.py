@@ -295,9 +295,17 @@ def install_spa_serving(app: FastAPI, dist: str) -> None:
             # keeps path-traversal candidates inside the dist tree.
             candidate = (dist_root / request.url.path.lstrip("/")).resolve()
             if candidate.is_file() and candidate.is_relative_to(dist_root):
-                return FileResponse(candidate)
+                # Bug hunt L-9: unhashed public files (logo, favicon, …) can
+                # change between rebuilds — force revalidation so browsers do
+                # not heuristic-cache them.
+                return FileResponse(candidate, headers={"Cache-Control": "no-cache"})
             if index_file.is_file():
-                return HTMLResponse(content=index_file.read_text())
+                # Bug hunt L-9: the SPA document itself must always be
+                # revalidated — with no cache headers, browser heuristic
+                # caching kept serving a stale index.html (stale title and
+                # asset refs) after a rebuild until a hard refresh.
+                return HTMLResponse(content=index_file.read_text(),
+                                    headers={"Cache-Control": "no-cache"})
         return await call_next(request)
 
 

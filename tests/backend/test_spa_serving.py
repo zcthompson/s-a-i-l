@@ -81,6 +81,21 @@ class TestSpaServing:
             assert r.content == INDEX_HTML
             assert r.headers["content-type"].startswith("text/html")
 
+    def test_html_document_is_no_cache(self, spa_app):
+        """Bug hunt L-9: the SPA document (and the unhashed public files)
+        must not be cached without validation — with no cache headers at all,
+        browser heuristic caching served a stale index.html (stale title,
+        stale asset refs) after a dist rebuild until a hard refresh."""
+        for path in ("/customers", "/"):
+            r = spa_app.get(path)
+            assert r.headers.get("cache-control") == "no-cache", path
+        r = spa_app.get("/sail_logo.svg")
+        assert r.headers.get("cache-control") == "no-cache"
+        # The hashed bundles keep StaticFiles' revalidation (ETag) — they are
+        # content-addressed, so their own caching behavior is safe.
+        r = spa_app.get("/assets/index-abc.js")
+        assert "no-cache" not in (r.headers.get("cache-control") or "")
+
     def test_assets_mount_serves_hashed_bundle(self, spa_app):
         """/assets/* (the StaticFiles mount) is unaffected by the SPA file
         check — hashed bundles serve as before."""
