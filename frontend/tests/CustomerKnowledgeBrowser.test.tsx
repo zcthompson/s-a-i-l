@@ -100,6 +100,19 @@ describe('CustomerKnowledgeBrowser — processing status UI', () => {
     await screen.findByRole('dialog');
   });
 
+  it('normalizes legacy lowercase type labels in the table (bug hunt L-11)', async () => {
+    // The legacy CSV/PDF heuristic stores lowercase 'csv'/'pdf'; the table
+    // used to show them raw next to the capitalized deterministic kinds
+    // (File / Text). One column, one casing.
+    apiMock.listCustomerKnowledge.mockResolvedValue([
+      base({ knowledge_type: 'csv', file_name: 'vendor-support-contracts.csv', processed: true, ingestion_status: 'processed' }),
+    ]);
+    render(<MemoryRouter initialEntries={['/?knowledge_owner=5&knowledge_id=1']}><CustomerKnowledgeBrowser allowWrite={true} customerId={5} /></MemoryRouter>);
+    expect(await screen.findByText('vendor-support-contracts.csv')).toBeTruthy();
+    expect(screen.getByText('CSV')).toBeTruthy();
+    expect(screen.queryByText('csv')).toBeNull();
+  });
+
   it('warns before downloading an older RVTools report', async () => {
     apiMock.listCustomerKnowledge.mockResolvedValue([base({ file_name: 'old.rvtools.md', knowledge_type: 'rvtools_report', processor: 'rvtools-import', processor_version: null })]);
     render(<MemoryRouter initialEntries={['/?knowledge_owner=5&knowledge_id=1']}><CustomerKnowledgeBrowser allowWrite={true} customerId={5} /></MemoryRouter>);

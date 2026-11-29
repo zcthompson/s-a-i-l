@@ -381,6 +381,10 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
       table: 'Table',
       image: 'Image',
       file: 'File',
+      // Bug hunt L-11: the legacy CSV/PDF heuristic stores lowercase kinds —
+      // label them capitalized so the Type column stays consistent.
+      csv: 'CSV',
+      pdf: 'PDF',
     };
     return labels[type] || type;
   };
