@@ -80,9 +80,15 @@ def test_auth_rate_limits_use_independent_endpoint_buckets(monkeypatch):
     instance and exercises the per-endpoint buckets without ambient-env
     dependence. (The env var is still set per-request, which the
     middleware checks dynamically.)
+
+    Login counts AUTHENTICATION FAILURES only (bug hunt M-3: counting
+    successful logins locked the whole IP out after 10 legitimate logins);
+    register keeps counting every request (mass registration is the threat
+    model there, and a legitimate user registers once).
     """
     from backend.rate_limit import rate_limiter
-    from fastapi import FastAPI
+    from fastapi import FastAPI, Request
+    from fastapi.responses import JSONResponse
     from fastapi.testclient import TestClient
 
     monkeypatch.setenv("SAIL_API_KEYS", "rate-limit-test-key")
@@ -91,7 +97,9 @@ def test_auth_rate_limits_use_independent_endpoint_buckets(monkeypatch):
     app.add_middleware(RateLimitMiddleware)
 
     @app.post("/api/auth/login")
-    def _login():
+    def _login(request: Request):
+        if request.headers.get("x-qa-fail"):
+            return JSONResponse({"detail": "Invalid credentials"}, status_code=401)
         return {"ok": True}
 
     @app.post("/api/auth/register")
@@ -101,15 +109,21 @@ def test_auth_rate_limits_use_independent_endpoint_buckets(monkeypatch):
     rate_limiter.requests.clear()
     try:
         with TestClient(app) as client:
-            # login bucket: 10 allowed, 11th rejected
+            # login bucket: successes are free — 10 in a row never trip it
             for _ in range(10):
                 assert client.post("/api/auth/login").status_code == 200
-            response = client.post("/api/auth/login")
+            assert client.post("/api/auth/login").status_code == 200
+            # ...but failures count: 10 rejections, the 11th is rate-limited
+            for _ in range(10):
+                assert client.post("/api/auth/login", headers={"x-qa-fail": "1"}).status_code == 401
+            response = client.post("/api/auth/login", headers={"x-qa-fail": "1"})
             assert response.status_code == 429
             assert response.headers["Retry-After"] == str(LOGIN_RATE_LIMIT_WINDOW)
             assert response.headers["X-RateLimit-Limit"] == "10"
             assert response.headers["X-RateLimit-Remaining"] == "0"
             assert response.json()["retry_after"] == LOGIN_RATE_LIMIT_WINDOW
+            # a valid login after the failure budget is exhausted still 429s
+            assert client.post("/api/auth/login").status_code == 429
 
             # register bucket is independent: its own 5-request budget
             for _ in range(5):

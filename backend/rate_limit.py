@@ -57,8 +57,13 @@ class RateLimiter:
         )
         return bucket, max_requests, window
 
-    def is_allowed(self, client_ip: str, endpoint: str) -> bool:
-        """Check if a request is allowed."""
+    def is_allowed(self, client_ip: str, endpoint: str, record: bool = True) -> bool:
+        """Check if a request is allowed.
+
+        ``record=False`` performs the check WITHOUT consuming budget —
+        the caller records the attempt later (e.g. only when the response
+        is an authentication failure; see RateLimitMiddleware).
+        """
         now = time.time()
 
         # Get rate limit for endpoint
@@ -73,7 +78,7 @@ class RateLimiter:
 
         # Clean up oldest entries if we're hitting the limit (bounded storage)
         if len(self.requests) > self.max_entries:
-            # Sort by oldest entry and remove oldest 20%
+            # Sort by oldest entries and remove oldest 20%
             sorted_ips = sorted(self.requests.items(), 
                               key=lambda x: min(x[1]) if x[1] else 0)
             remove_count = len(sorted_ips) // 5
@@ -84,9 +89,19 @@ class RateLimiter:
         if len(self.requests[key]) >= max_requests:
             return False
 
-        # Record request
-        self.requests[key].append(now)
+        if record:
+            # Record request
+            self.requests[key].append(now)
         return True
+
+    def record_attempt(self, client_ip: str, endpoint: str) -> None:
+        """Record a counted attempt without a limit check (post-response).
+
+        Used by the middleware for failure-only buckets: the response has
+        already gone out, this only accounts the attempt against budget.
+        """
+        key = (client_ip, self.get_limit(endpoint)[0])
+        self.requests[key].append(time.time())
 
     def get_remaining(self, client_ip: str, endpoint: str) -> int:
         """Get remaining requests."""
@@ -139,9 +154,14 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if not path.startswith("/api/"):
             return await call_next(request)
 
-        # Check rate limit
+        # Check rate limit. /api/auth/login counts authentication
+        # FAILURES only (recorded after the response, below): counting
+        # successful logins locked the whole IP out after 10 legitimate
+        # logins (bug hunt M-3). Every other endpoint keeps counting each
+        # request up front.
         _, max_requests, window = rate_limiter.get_limit(path)
-        if not rate_limiter.is_allowed(client_ip, path):
+        failures_only = path == "/api/auth/login"
+        if not rate_limiter.is_allowed(client_ip, path, record=not failures_only):
             return JSONResponse(
                 status_code=429,
                 content={
@@ -158,6 +178,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         # Process request
         response = await call_next(request)
+
+        if failures_only and response.status_code in (401, 403):
+            # Wrong credentials / not approved — a counted failure.
+            rate_limiter.record_attempt(client_ip, path)
 
         # Add rate limit headers
         remaining = rate_limiter.get_remaining(client_ip, request.url.path)
