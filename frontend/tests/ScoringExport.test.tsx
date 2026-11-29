@@ -20,3 +20,11 @@ it('keeps export scoped and prevents repeat actions until error recovery', async
   expect(screen.getByRole('alert').textContent).toContain('PDF export failed');
   expect(excel.disabled).toBe(false);
 });
+
+it('explains that the weighted column need not sum to the overall score', () => {
+  // Bug hunt L-8: the overall is a separate holistic field; the caption
+  // stops readers from "checking the math" against the weighted table.
+  render(<ScoringDashboard scoredData={data} onBack={() => {}} />);
+  expect(screen.getByText(/holistic readiness score/i)).toBeTruthy();
+  expect(screen.getByText(/may not sum exactly to it/i)).toBeTruthy();
+});

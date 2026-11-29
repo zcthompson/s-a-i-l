@@ -133,6 +133,13 @@ export function ScoringDashboard({ scoredData, onBack }: ScoringDashboardProps) 
             ))}
           </tbody>
         </table></div>
+        {/* Bug hunt L-8: the overall score is the model's holistic score (a
+            separate field), so the weighted column need not sum to it —
+            say so instead of letting readers "verify" the math. */}
+        <p style={{ margin: '0.75rem 0 0', fontSize: '0.8rem', color: 'var(--neutral-600)', lineHeight: 1.4 }}>
+          The overall score is the model&rsquo;s holistic readiness score; the weighted column
+          shows each dimension&rsquo;s contribution and may not sum exactly to it.
+        </p>
       </div>
 
       {/* Tabs */}
