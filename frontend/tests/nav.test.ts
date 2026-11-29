@@ -95,8 +95,9 @@ describe('nav model', () => {
     expect(getViewLabel('admin-pending')).toBe('Pending Approvals');
     expect(getViewLabel('admin-global')).toBe('Global Admin Dashboard');
     expect(getViewLabel('customers')).toBe('My Customers');
-    // Unknown views fall back to a title-cased id.
-    expect(getViewLabel('some-unknown-view')).toBe('Some Unknown View');
+    // Unknown views (typo'd or hand-edited URLs) get the generic fallback —
+    // bug hunt L-5: the id used to be echoed into the h1 / document title.
+    expect(getViewLabel('some-unknown-view')).toBe('Select a section');
   });
 
   it('models Global Intelligence as a recursive tree and drops the old top-level entries', () => {
