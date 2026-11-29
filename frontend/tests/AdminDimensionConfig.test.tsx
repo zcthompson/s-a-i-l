@@ -57,6 +57,26 @@ describe('AdminDimensionConfig', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create version' }));
     expect((await screen.findByText('Admin access is required to create dimension versions.'))).toBeTruthy();
   });
+
+  it('rejects out-of-range weights inline and gates submit on (0, 1]', async () => {
+    // Bug hunt M-2: 5.0 (a fraction above 1) used to pass straight to the API.
+    render(<AdminDimensionConfig />);
+    await screen.findByRole('table', { name: 'Scoring dimensions' });
+    fireEvent.change(screen.getByLabelText(/Version id/), { target: { value: '9' } });
+    fireEvent.change(screen.getByLabelText(/Dimension name/), { target: { value: 'X' } });
+    const weight = screen.getByLabelText(/^Weight/);
+    const button = screen.getByRole('button', { name: 'Create version' }) as HTMLButtonElement;
+    fireEvent.change(weight, { target: { value: '5' } });
+    expect(screen.getByText(/Weight must be greater than 0 and at most 1/)).toBeTruthy();
+    expect(button.disabled).toBe(true);
+    expect(scoringMock.createDimensionConfig).not.toHaveBeenCalled();
+    fireEvent.change(weight, { target: { value: '0' } });
+    expect(screen.getByText(/Weight must be greater than 0 and at most 1/)).toBeTruthy();
+    expect(button.disabled).toBe(true);
+    fireEvent.change(weight, { target: { value: '1' } });
+    expect(screen.queryByText(/Weight must be greater than 0 and at most 1/)).toBeNull();
+    expect(button.disabled).toBe(false);
+  });
 });
 
 describe('AdminPage Scoring tab', () => {

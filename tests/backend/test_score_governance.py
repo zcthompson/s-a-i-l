@@ -129,3 +129,16 @@ class TestDimensionConfig:
 
     def test_anonymous_list_is_401(self, client, gov):
         assert client.get("/api/scoring/dimensions/config/").status_code == 401
+
+    def test_weight_out_of_range_is_422(self, client, gov):
+        """Bug hunt M-2: a bare ``weight: float`` accepted 5.0 (= 500%);
+        weights are fractions, so the valid range is (0, 1]."""
+        for bad in (5.0, 0, -0.5):
+            r = client.post("/api/scoring/dimensions/config/",
+                            json={"version": "gov-5", "name": "Bad Weight", "weight": bad},
+                            headers=_hdr("gov_admin"))
+            assert r.status_code == 422, (bad, r.text)
+        r = client.post("/api/scoring/dimensions/config/",
+                        json={"version": "gov-5", "name": "Full Weight", "weight": 1.0},
+                        headers=_hdr("gov_admin"))
+        assert r.status_code == 200, r.text

@@ -58,7 +58,11 @@ export function AdminDimensionConfig() {
   useEffect(() => { void loadConfigs(version); }, [loadConfigs, version]);
 
   const weight = Number(newWeight);
-  const canSubmit = newVersion.trim() !== '' && newName.trim() !== '' && newWeight.trim() !== '' && Number.isFinite(weight) && !saving;
+  // Bug hunt M-2: a weight is a fraction — block anything outside (0, 1]
+  // before it reaches the API (the server also 422s out-of-range values).
+  const weightOutOfRange = newWeight.trim() !== '' && (!Number.isFinite(weight) || weight <= 0 || weight > 1);
+  const canSubmit = newVersion.trim() !== '' && newName.trim() !== '' && newWeight.trim() !== ''
+    && Number.isFinite(weight) && weight > 0 && weight <= 1 && !saving;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -146,8 +150,10 @@ export function AdminDimensionConfig() {
           <Field label="Dimension name" required>
             <input value={newName} onChange={(e) => setNewName(e.target.value)} style={input} />
           </Field>
-          <Field label="Weight" required help="A fraction, e.g. 0.2 for 20%.">
-            <input type="number" step="0.01" min="0" value={newWeight} onChange={(e) => setNewWeight(e.target.value)} style={input} />
+          <Field label="Weight" required
+            help={weightOutOfRange ? undefined : 'A fraction, e.g. 0.2 for 20%.'}
+            error={weightOutOfRange ? 'Weight must be greater than 0 and at most 1 (0.2 = 20%).' : undefined}>
+            <input type="number" step="0.01" min="0.01" max="1" value={newWeight} onChange={(e) => setNewWeight(e.target.value)} style={input} />
           </Field>
           {formError && <p role="alert" style={{ margin: 0, color: 'var(--status-negative)', fontSize: 'var(--text-14)', lineHeight: 'var(--lh-14)' }}>{formError}</p>}
           <div>

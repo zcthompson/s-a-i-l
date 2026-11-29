@@ -389,7 +389,9 @@ class ScoreHistoryEntry(ORMBaseModel):
 class DimensionConfigCreate(ORMBaseModel):
     """Schema for creating a new dimension config."""
     name: str
-    weight: float
+    # A weight is a fraction (0.2 == 20%): reject non-positive values and
+    # anything above 1.0 (bug hunt M-2 — a bare float stored 5.0 == 500%).
+    weight: float = Field(gt=0, le=1)
     version: str = "1"
 
 
