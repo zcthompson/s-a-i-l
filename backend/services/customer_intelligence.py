@@ -24,7 +24,7 @@ from datetime import UTC, date, datetime, timedelta
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from backend.models.customer_knowledge import CustomerKnowledge, STATUS_FAILED
+from backend.models.customer_knowledge import STATUS_FAILED, CustomerKnowledge
 from backend.models.customer_technology import CustomerTechnology
 from backend.models.deal import Deal, PipelineStage, deal_notes, deal_technologies
 from backend.models.sales_evaluation import SalesEvaluation
