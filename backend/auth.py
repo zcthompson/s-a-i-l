@@ -28,6 +28,40 @@ _app_settings = get_settings()
 # JWT configuration
 SECRET_KEY = _app_settings.jwt_secret
 
+# ── Cookie-based session ────────────────────────────────────────────────
+# The SPA authenticates via an httpOnly cookie (not localStorage).
+# Bearer Authorization headers remain fully supported for API clients.
+COOKIE_NAME = "sail_session"
+_COOKIE_SECURE_VALUES = frozenset({"1", "true", "yes", "on"})
+COOKIE_SECURE = _app_settings.cookie_secure.strip().lower() in _COOKIE_SECURE_VALUES
+COOKIE_MAX_AGE_SECONDS = _app_settings.token_expire_minutes * 60
+
+
+def set_auth_cookie(response, token: str, secure: bool | None = None) -> None:
+    """Attach the httpOnly SameSite=Strict session cookie to a response.
+
+    The cookie carries the same JWT that the Bearer header would carry —
+    identical payload, different transport. ``secure`` defaults to the
+    deployment's SAIL_COOKIE_SECURE setting (off for the local dev
+    topology, on behind TLS).
+    """
+    if secure is None:
+        secure = COOKIE_SECURE
+    response.set_cookie(
+        COOKIE_NAME,
+        token,
+        httponly=True,
+        samesite="strict",
+        secure=secure,
+        max_age=COOKIE_MAX_AGE_SECONDS,
+        path="/",
+    )
+
+
+def clear_auth_cookie(response) -> None:
+    """Expire the session cookie (logout)."""
+    response.delete_cookie(COOKIE_NAME, path="/")
+
 # Documented/placeholder values that have been published in repo files or docs
 # (SEC-01). Any of these is accepted by no deployment: the secret is public,
 # so a token signed with it is forgeable for a known username.
@@ -305,8 +339,8 @@ def get_user_from_request(request: Request) -> dict | None:
     """Extract user from Request header for optional authentication.
 
     Returns a dict with keys: username, email, display_name, department.
-    Falls back to None if no Bearer token is present or if the token is invalid
-    or the user cannot be found in the database.
+    Falls back to None if no Bearer header and no cookie is present, or if
+    the token (either way) is invalid or the user cannot be found in the DB.
     """
     auth_header = request.headers.get("Authorization", "")
     api_key = request.headers.get("X-API-Key", "")
@@ -332,9 +366,15 @@ def get_user_from_request(request: Request) -> dict | None:
         except Exception:
             pass  # Invalid API key, continue with JWT
 
-    if not auth_header.startswith("Bearer "):
+    token = None
+    if auth_header.startswith("Bearer "):
+        token = auth_header[7:]  # Remove "Bearer " prefix
+    if token is None:
+        # Cookie fallback — the SPA sends the httpOnly session cookie instead
+        # of the Bearer header (see set_auth_cookie).
+        token = request.cookies.get(COOKIE_NAME)
+    if not token:
         return None
-    token = auth_header[7:]  # Remove "Bearer " prefix
     payload = decode_access_token(token)
     if payload is None:
         return None

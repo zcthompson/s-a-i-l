@@ -8,19 +8,22 @@ import { api } from './api';
  * getter / setter functions so that every file reads/writes through the
  * same module — never localStorage directly.
  *
- * ADVISORY-ONLY CONTRACT (security, H-2): these values are stored client-side
- * and are readable by anything executing in the page (e.g. an XSS). They are
- * UI hints only — never a security decision. Authorization is enforced by the
- * server on every request; isAdmin/role/salesRole flags only choose which UI
- * surfaces to render, and must never be treated as an authorization signal.
- * A cookie-based session (httpOnly + SameSite) is the planned successor;
- * until then, token lifetime is kept short (default 480 minutes, see
- * SAIL_TOKEN_EXPIRE_MINUTES) to bound the replay window.
+ * Session model (H-2 rework, 2026-11-29):
+ * - The session token lives in MEMORY ONLY — never in localStorage. After a
+ *   page reload the in-memory token is gone; the browser's session is carried
+ *   by the httpOnly SameSite=Strict cookie set by login (see
+ *   backend/auth.py). Any code that needs the bearer token (e.g. API clients
+ *   on a fresh page) uses the cookie-authenticated fetch/WebSocket path.
+ * - localStorage holds UIHINTS only (username, is_admin/role/salesRole,
+ *   email, display name, department) — advisory, never an authorization
+ *   decision. Authorization is enforced by the server on every request.
+ * - The UI NEVER stores a token that escapes memory.
  */
 
 /** Raw auth values kept in memory. */
 let _token: string | null = null;
 let _username: string | null = null;
+let _meUsername: string | null = null;
 let _isAdmin: boolean | null = null;
 let _role = 'user';
 let _salesRole: string | null = null;
@@ -28,9 +31,10 @@ let _email: string | null = null;
 let _displayName: string | null = null;
 let _department: string | null = null;
 
-// Initialise from localStorage only at import time (one-shot)
+// Initialise UI hints from localStorage (one-shot). The TOKEN is never
+// rehydrated from storage — it is re-read from the cookie session via
+// fetchCurrentUser() (/me/), which is cookie-authenticated.
 if (typeof localStorage !== 'undefined') {
-  try { _token = localStorage.getItem('auth_token'); } catch { /* */ }
   try { _username = localStorage.getItem('username'); } catch { /* */ }
   try { _isAdmin = localStorage.getItem('user_is_admin') === 'true'; } catch { /* */ }
   try { _role = localStorage.getItem('user_role') || 'user'; } catch { /* */ }
@@ -44,25 +48,37 @@ function storeOptional(key: string, value: string | null): void {
   try { if (value) { localStorage.setItem(key, value); } else { localStorage.removeItem(key); } } catch { /* */ }
 }
 
-/** Set auth token, username, admin flag, global role, and sales role (called after login). */
+/** Set auth token, username, admin flag, global role, and sales role (called after login).
+ *
+ * The token is kept in memory only — it is never persisted. The UI hints
+ * (username, is_admin, role, sales_role) are persisted as advisory
+ * localStorage. Cookie-based sessions carry the session after reload.
+ */
 export function setAuth(token: string, username: string, isAdmin: boolean, role: string, salesRole: string | null = null): void {
   activatePreferenceAccount(username);
   _token = token;
   _username = username;
+  _meUsername = username;
   _isAdmin = isAdmin;
   _role = role || 'user';
   _salesRole = salesRole;
-  try { localStorage.setItem('auth_token', token); } catch { /* */ }
+  try { localStorage.removeItem('auth_token'); } catch { /* */ }
   try { localStorage.setItem('username', username); } catch { /* */ }
   try { localStorage.setItem('user_is_admin', String(isAdmin)); } catch { /* */ }
   try { localStorage.setItem('user_role', _role); } catch { /* */ }
   try { if (salesRole) { localStorage.setItem('user_sales_role', salesRole); } else { localStorage.removeItem('user_sales_role'); } } catch { /* */ }
 }
 
-/** Clear all auth state (called after logout or 401). */
+/** Clear all auth state (called after logout or 401).
+ *
+ * Note: the session cookie itself is cleared server-side by the logout
+ * route — callers that own the UI logout should hit POST /api/auth/logout/
+ * (see logout()). This clears memory + UI hints only.
+ */
 export function clearAuth(): void {
   _token = null;
   _username = null;
+  _meUsername = null;
   _isAdmin = null;
   _role = 'user';
   _salesRole = null;
@@ -79,9 +95,30 @@ export function clearAuth(): void {
   try { localStorage.removeItem('user_department'); } catch { /* */ }
 }
 
-/** Get the current auth token. */
+/**
+ * Deliberate logout: asks the server to clear the session cookie, then
+ * tears down local state. Fire-and-forget on failure — the cookie expires
+ * on its own, and local state is cleared regardless.
+ */
+export async function logout(): Promise<void> {
+  try {
+    await api.logout();
+  } catch {
+    /* best-effort — the cookie expires on its own */
+  }
+  clearAuth();
+}
+
+/** Get the current auth token (may be null after a reload — the cookie
+ * carries the session; see module docs). */
 export function getAuthToken(): string | null {
   return _token;
+}
+
+/** True when the caller has a session — either the in-memory token (just
+ * logged in this page) or a fresh server identity from /me/ (after reload). */
+export function isAuthenticated(): boolean {
+  return _token !== null || _meUsername !== null;
 }
 
 /** Get the current auth username. */
@@ -114,7 +151,7 @@ export function getAuthState() {
     email: _email,
     displayName: _displayName,
     department: _department,
-    isAuthenticated: _token !== null,
+    isAuthenticated: isAuthenticated(),
   };
 }
 
@@ -129,7 +166,6 @@ export const AUTH_REFRESHED_EVENT = 'sail:auth-refreshed';
  */
 export async function fetchCurrentUser(): Promise<boolean> {
   const token = _token;
-  if (!token) return false;
   let me: Awaited<ReturnType<typeof api.getMe>>;
   try {
     me = await api.getMe();
@@ -145,6 +181,7 @@ export async function fetchCurrentUser(): Promise<boolean> {
   _email = me.email ?? null;
   _displayName = me.display_name ?? null;
   _department = me.department ?? null;
+  _meUsername = me.username;
   try { localStorage.setItem('username', _username); } catch { /* */ }
   try { localStorage.setItem('user_is_admin', String(_isAdmin)); } catch { /* */ }
   try { localStorage.setItem('user_role', _role); } catch { /* */ }
@@ -159,8 +196,18 @@ export async function fetchCurrentUser(): Promise<boolean> {
 /** Refresh the in-memory auth snapshot after another tab changes storage. */
 export function syncAuthFromStorage(): void {
   if (typeof localStorage === 'undefined') return;
-  try { _token = localStorage.getItem('auth_token'); } catch { _token = null; }
   try { _username = localStorage.getItem('username'); } catch { _username = null; }
+  if (!_username) {
+    _isAdmin = null;
+    _role = 'user';
+    _salesRole = null;
+    _email = null;
+    _displayName = null;
+    _department = null;
+    _token = null;
+    _meUsername = null;
+    return;
+  }
   try { _isAdmin = localStorage.getItem('user_is_admin') === 'true'; } catch { _isAdmin = null; }
   try { _role = localStorage.getItem('user_role') || 'user'; } catch { _role = 'user'; }
   try { _salesRole = localStorage.getItem('user_sales_role'); } catch { _salesRole = null; }
@@ -171,13 +218,7 @@ export function syncAuthFromStorage(): void {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (event.key !== 'auth_token') return;
+    if (event.key !== 'username') return;
     syncAuthFromStorage();
-    if (!event.newValue) {
-      try { window.sessionStorage.removeItem('sail_session_return'); } catch { /* */ }
-      window.location.assign('/login');
-    } else if (event.newValue !== event.oldValue) {
-      window.location.reload();
-    }
   });
 }

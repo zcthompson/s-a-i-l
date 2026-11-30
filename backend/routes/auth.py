@@ -1,10 +1,11 @@
 """User authentication routes."""
 
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from backend.auth import (
+    clear_auth_cookie,
     clear_failed_logins,
     create_access_token,
     get_user_from_request,
@@ -12,6 +13,7 @@ from backend.auth import (
     is_legacy_password_hash,
     is_login_locked,
     record_failed_login,
+    set_auth_cookie,
     validate_password_strength,
 )
 from backend.dependencies import get_db
@@ -81,8 +83,12 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
 
 
 @router.post("/login/", response_model=LoginResponse)
-def login(login_data: LoginRequest, db: Session = Depends(get_db)):
-    """Login and get JWT token. User must be approved by an admin."""
+def login(login_data: LoginRequest, response: Response, db: Session = Depends(get_db)):
+    """Login and get JWT token. User must be approved by an admin.
+
+    Sets an httpOnly, SameSite=Strict session cookie alongside the Bearer token
+    (the cookie is the token's SPA transport; the body keeps it for API clients).
+    """
     # Check if login is locked due to brute force protection
     is_locked, remaining_seconds = is_login_locked(login_data.username)
     if is_locked:
@@ -166,6 +172,7 @@ def login(login_data: LoginRequest, db: Session = Depends(get_db)):
         db.commit()
 
     token = create_access_token(data={"sub": user.username, "is_admin": bool(user.is_admin)})
+    set_auth_cookie(response, token)
     return LoginResponse(
         username=user.username,
         email=user.email,
@@ -178,6 +185,16 @@ def login(login_data: LoginRequest, db: Session = Depends(get_db)):
         # to one above and raised 401/503 otherwise).
         sales_role=user.sales_role,
     )
+
+
+@router.post("/logout/", status_code=status.HTTP_204_NO_CONTENT)
+def logout(response: Response):
+    """Clear the session cookie. Any caller may log out (no auth required).
+
+    Stateless JWTs cannot be revoked server-side; the client must discard the
+    bearer token as well (it cannot be expired — it expires on its own).
+    """
+    clear_auth_cookie(response)
 
 
 @router.get("/me/", response_model=UserResponse)

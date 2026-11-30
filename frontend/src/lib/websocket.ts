@@ -126,15 +126,10 @@ export class NotificationWebSocket {
     this.manualClose = false;
 
     const token = getAuthToken();
-    if (!token) {
-      // The server would close with 4401 — fail fast, no socket created,
-      // nothing in flight (so nothing is registered in pending/
-      // connectPromise and the next connect starts clean).
-      return Promise.reject(
-        new Error('No auth token available for the WebSocket handshake'),
-      );
-    }
-
+    // A missing token is not fatal anymore: the cookie sent with the
+    // upgrade request is the SPA's session (the first message carries the
+    // bearer token when we have one, else null and the server falls back
+    // to the cookie).
     // The `new Promise` executor runs synchronously, so `pending` is live
     // the moment connect() begins and `connectPromise` is assigned before
     // any other connect() in the same task can observe it — that makes the

@@ -71,6 +71,11 @@ vi.mock('../src/lib/api', () => ({
   getAuthIsAdmin: () => false,
   getAuthSalesRole: () => null,
 }));
+vi.mock('../src/lib/auth', async (orig) => ({
+  ...(await orig<object>()),
+  fetchCurrentUser: () => Promise.resolve(true),
+  isAuthenticated: () => true,
+}));
 vi.mock('../src/lib/websocket', () => ({
   ws: { subscribe: vi.fn(() => null) },
 }));

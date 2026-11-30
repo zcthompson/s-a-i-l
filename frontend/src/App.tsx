@@ -4,8 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useMatch } from 'r
 import { Home } from './pages/Home';
 import { LoginPage } from './pages/Login';
 import { NotFound } from './pages/NotFound';
-import { getAuthToken } from './lib/api';
-import { fetchCurrentUser } from './lib/auth';
+import { fetchCurrentUser, isAuthenticated } from './lib/auth';
 import { useReducedMotion } from './lib/theme';
 import './styles/mobile.css';
 import './styles/theme.css';
@@ -15,28 +14,31 @@ import './styles/kit.css';
 const USER_REFRESH_MIN_INTERVAL_MS = 30_000;
 let lastUserRefresh = 0;
 
-// Guard: redirect to login only if no token exists.
-// Prevents the redirect loop caused by navigation state updates by checking once.
+// Guard: an authenticated session is established at boot from /me/ (the
+// cookie, not the in-memory token). The boot gate renders the login page
+// only once the session check completes with no identity.
 function AuthenticatedRoute({ children }: { children: JSX.Element }) {
-  const token = getAuthToken();
   const location = useLocation();
-  const [readyToken, setReadyToken] = useState<string | null>(null);
+  const [bootReady, setBootReady] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
   useEffect(() => {
     let active = true;
-    // Refresh roles from the server alongside the appearance sync, so the
-    // first render already reflects the current is_admin/role (UX-08).
+    lastUserRefresh = Date.now();
+    // Refresh roles + appearance from the server alongside the session check,
+    // so the first render reflects the current is_admin/role (UX-08).
     // fetchCurrentUser never rejects; offline keeps the cached values.
-    if (token) {
-      lastUserRefresh = Date.now();
-      Promise.allSettled([
-        synchronizeAppearance(),
-        fetchCurrentUser(),
-      ]).then(() => { if (active) setReadyToken(token); });
-    }
+    Promise.allSettled([
+      synchronizeAppearance(),
+      fetchCurrentUser(),
+    ]).then(() => {
+      if (!active) return;
+      setHasSession(isAuthenticated());
+      setBootReady(true);
+    });
     return () => { active = false; };
-  }, [token]);
+  }, []);
   useEffect(() => {
-    if (!token) return;
+    if (!hasSession) return;
     const onFocus = () => {
       if (Date.now() - lastUserRefresh < USER_REFRESH_MIN_INTERVAL_MS) return;
       lastUserRefresh = Date.now();
@@ -44,13 +46,13 @@ function AuthenticatedRoute({ children }: { children: JSX.Element }) {
     };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
-  }, [token]);
-  if (!token) {
+  }, [hasSession]);
+  if (!bootReady) return <BootScreen />;
+  if (!hasSession) {
     // Remember the intended destination (including any ?view= deep link)
     // so the post-login redirect returns the user to where they headed.
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
-  if (readyToken !== token) return <BootScreen />;
   return children;
 }
 
@@ -88,17 +90,26 @@ export function BootScreen() {
 
 // Route to stay on login if already logged in
 function RedirectIfAuthenticated({ children }: { children: JSX.Element }) {
-  const token = getAuthToken();
   const location = useLocation();
-
-  if (token) {
+  const [checked, setChecked] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetchCurrentUser().then(() => {
+      if (!active) return;
+      setHasSession(isAuthenticated());
+      setChecked(true);
+    });
+    return () => { active = false; };
+  }, []);
+  if (!checked) return <BootScreen />;
+  if (hasSession) {
     // Redirect to the page they were trying to access, or to home.
     // Preserve pathname AND search so deep links (?view=…) survive login.
     const from = location.state?.from as { pathname?: string; search?: string } | undefined;
     const to = from ? `${from.pathname ?? '/'}${from.search ?? ''}` : '/';
     return <Navigate to={to} replace />;
   }
-
   return children;
 }
 

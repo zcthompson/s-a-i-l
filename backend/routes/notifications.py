@@ -5,12 +5,12 @@ The single authoritative ``ConnectionManager`` lives in
 scoring, status changes) broadcasts into the same connection pool that this
 endpoint accepts clients into.
 
-Auth: browsers cannot set headers on a WebSocket handshake, and
-forbids placing the JWT in a URL — so the client must send
-``{"auth": "<JWT>"}`` as the FIRST message after the connection is
-established. Connections that do not authenticate (or send an invalid
-token) within the handshake window are closed with code 4401 before any
-traffic is registered.
+Auth: the client may authenticate either by the first message
+(``{"auth": "<JWT>"}`` — the bearer-API-client path) or by the httpOnly
+session cookie sent with the upgrade request (the browser SPA path). The
+cookie is preferred when both are present. Connections that do not
+authenticate (or send an invalid token) within the handshake window are
+closed with code 4401 before any traffic is registered.
 """
 
 import asyncio
@@ -19,7 +19,7 @@ import json
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 
-from backend.auth import decode_access_token
+from backend.auth import COOKIE_NAME, decode_access_token
 from backend.dependencies import get_db
 from backend.models.use_case import CustomerUser, UseCase, User
 from backend.services import sales_access
@@ -39,8 +39,10 @@ async def websocket_notifications(
     """Connect to receive real-time notifications.
 
     The client must send ``{"auth": "<JWT>"}`` as the first message after
-    connecting. Query param ``use_case_id`` subscribes to notifications for
-    a specific use case; omit it to receive all notifications.
+    connecting, OR rely on the httpOnly session cookie sent with the
+    upgrade request (the cookie is preferred). Query param ``use_case_id``
+    subscribes to notifications for a specific use case; omit it to receive
+    all notifications.
     """
     await websocket.accept()
     try:
@@ -50,6 +52,12 @@ async def websocket_notifications(
         payload = json.loads(first)
         token = payload.get("auth") if isinstance(payload, dict) else None
         jwt_payload = decode_access_token(token) if token else None
+        if jwt_payload is None:
+            # Cookie fallback — the SPA never has a bearer token in memory
+            # after a reload; the cookie sent with the upgrade request
+            # carries the session.
+            cookie_token = websocket.cookies.get(COOKIE_NAME)
+            jwt_payload = decode_access_token(cookie_token) if cookie_token else None
         if jwt_payload is None:
             await websocket.close(code=4401)
             return

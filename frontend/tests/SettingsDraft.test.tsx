@@ -11,6 +11,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 function RouteProbe() {
@@ -75,6 +76,8 @@ describe('Settings draft and commit', () => {
   it('resets appearance after confirmation and leaves stored notification keys intact', async () => {
     setPreference('emailNotif', true);
     setPreference('theme', 'dark');
+    // The real sync path fires a fetch; stub it so the test stays offline.
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ appearance: null }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
     render(<Settings />);
     fireEvent.click(screen.getByRole('button', { name: 'Reset appearance settings' }));
     // UX-14: Cancel is a no-op; Reset in the danger ConfirmDialog proceeds.

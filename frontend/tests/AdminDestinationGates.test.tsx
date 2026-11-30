@@ -49,6 +49,11 @@ vi.mock('../src/lib/api', () => ({
   getAuthSalesRole: () => authState.salesRole,
   getAuthRole: () => 'user',
 }));
+vi.mock('../src/lib/auth', async (orig) => ({
+  ...(await orig<object>()),
+  fetchCurrentUser: () => Promise.resolve(true),
+  isAuthenticated: () => true,
+}));
 vi.mock('../src/lib/websocket', () => ({
   ws: { subscribe: () => null, connect: () => undefined, disconnect: () => undefined },
 }));

@@ -111,6 +111,9 @@ class Settings(BaseSettings):
     # value fails at import (see auth.resolve_auth_enabled).
     auth_enabled: str = ""
     token_expire_minutes: int = 480
+    # Cookie session: Secure flag for the session cookie. "1"/"true"/"yes"/"on"
+    # → Secure (HTTPS deployments); everything else → off (plain-HTTP dev).
+    cookie_secure: str = "0"
     login_max_attempts: int = 5
     login_lockout_minutes: int = 15
     min_password_length: int = 12

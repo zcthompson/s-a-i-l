@@ -45,6 +45,7 @@ from backend.routes.auth import (
     register_user,
 )
 from backend.services.use_case_service import UseCaseService
+from fastapi import Response
 
 # NOTE: DO NOT import db_session directly from conftest.py here.
 # Pytest injects fixtures as parameters — importing directly creates a
@@ -165,6 +166,7 @@ class TestLogin:
         from backend.schemas.use_case import LoginRequest
         result = login(
             LoginRequest(username="admin", password="anything"),
+            response=Response(),
             db=db_session,
         )
         assert result.username == "admin"
@@ -191,6 +193,7 @@ class TestLogin:
         with pytest.raises(HTTPException) as exc:
             login(
                 LoginRequest(username="pending_user", password="anything"),
+                response=Response(),
                 db=db_session,
             )
         assert exc.value.status_code == 403
@@ -203,6 +206,7 @@ class TestLogin:
         with pytest.raises(HTTPException) as exc:
             login(
                 LoginRequest(username="nobody", password="password"),
+                response=Response(),
                 db=db_session,
             )
         assert exc.value.status_code == 401
@@ -590,10 +594,10 @@ class TestChangeOwnPassword:
         result = self._change(db_session, "pw_user", "OldPassword123!", "NewPassword456!")
         assert result == {"detail": "Password updated"}
 
-        ok = login(LoginRequest(username="pw_user", password="NewPassword456!"), db=db_session)
+        ok = login(LoginRequest(username="pw_user", password="NewPassword456!"), response=Response(), db=db_session)
         assert ok.username == "pw_user"
         with pytest.raises(HTTPException) as exc:
-            login(LoginRequest(username="pw_user", password="OldPassword123!"), db=db_session)
+            login(LoginRequest(username="pw_user", password="OldPassword123!"), response=Response(), db=db_session)
         assert exc.value.status_code == 401
 
     def test_wrong_old_password_400(self, db_session):

@@ -17,10 +17,16 @@
   typecheck/build, ruff clean; headers live-verified on a scratch server
   (SPA, API, 404s, rate-limited); CORS refusal verified by subprocess
   import; bootstrap fail-closed verified on a scratch DB.
-- **Next action:** Phase 2/3 — cookie-session rework (H-2 successor) is a
-  design session (owner signoff); L-3 documentation is folded into the H-2
-  contract. Nothing else pending; Phase 1 commit is being authored by the
-  owner's go-ahead.
+- **Done this session (cookie-session rework — "move to next phase"):**
+  H-2 successor shipped — httpOnly + SameSite=Strict session cookie on
+  login, server-cleared on POST /api/auth/logout/; SPA token memory-only
+  (never localStorage); boot gate from /me/ (cookie-authenticated); WS
+  accepts the upgrade cookie; advisory UI hints retained in localStorage;
+  `SAIL_COOKIE_SECURE` for TLS deployments. Backend 2735 passed / 2 skipped,
+  frontend 997/997 + lint/typecheck/build; live smoke-verified (login sets
+  cookie, cookie-only /me/, logout clears); docs updated.
+- **Next action:** none pending in the security plan. Open work: final
+  human review pass; the running :8000 service untouched.
 - **Live dev environment:** the old :8097 uvicorn is dead; nothing is
   serving the SPA right now. Restart a scratch server for the frontend if
   needed (SERVE_FRONTEND=1, .venv, free port); do not touch the running

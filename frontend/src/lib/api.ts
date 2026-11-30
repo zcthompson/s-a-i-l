@@ -229,14 +229,15 @@ async function request<T>(endpoint: string, queryParams?: Record<string, string>
   }
 
   // 401: clear auth and redirect to login (but not if already on /login).
-  // Don't treat 401s from auth endpoints as session expiration — those are
-  // actual login failures that should show the backend's error message.
-  // FE-08: preserve the current internal destination (pathname+search+hash)
-  // so signing back in returns the user there, and collapse simultaneous 401s
-  // into a single transition (only the first one redirects).
+  // /auth/me/ is special: it is a session-status probe, not a session-
+  // breaking call. A 401 there just means "no session" — no redirect, no
+  // popstate dispatch, no SessionExpiredError; the caller decides how to
+  // present it (the boot gate renders the login page).
   if (response.status === 401) {
-    // /auth/me/* is session-bound (a 401 there IS an expired session).
-    const isAuthEndpoint = endpoint.startsWith('/auth/') && !endpoint.startsWith('/auth/me/');
+    if (endpoint.startsWith('/auth/me/')) {
+      throw new Error('Not authenticated');
+    }
+    const isAuthEndpoint = endpoint.startsWith('/auth/');
     if (!isAuthEndpoint && window.location.pathname !== '/login') {
       if (beginSessionRedirect()) {
         saveSessionReturn();
@@ -464,6 +465,13 @@ export const api = {
         body: JSON.stringify({ username, password }),
       }
     );
+  },
+  logout: () => {
+    // Best-effort server-side cookie clear; never blocks local state changes.
+    return request<void>(`/auth/logout/`, undefined, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }).catch(() => undefined);
   },
   register: (data: { username: string; email: string; password: string; display_name?: string; department?: string }) => {
     const body: Record<string, string | number | undefined> = {

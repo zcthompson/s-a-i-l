@@ -42,7 +42,7 @@ vi.mock('../src/lib/accountAppearance', () => ({
   needsAccountAppearanceSave: () => false,
   saveAccountAppearance: () => Promise.resolve(),
 }));
-vi.mock('../src/lib/auth', async (orig) => ({ ...(await orig<object>()), fetchCurrentUser: () => Promise.resolve(null) }));
+vi.mock('../src/lib/auth', async (orig) => ({ ...(await orig<object>()), fetchCurrentUser: () => Promise.resolve(true), isAuthenticated: () => true }));
 vi.mock('../src/components/AdminConsole', () => ({ AdminConsole: () => null }));
 vi.mock('../src/components/AppHealthCard', () => ({ AppHealthCard: () => null }));
 vi.mock('../src/components/MyTasksBlock', () => ({ MyTasksBlock: () => null }));

@@ -38,6 +38,16 @@ aborts with a non-zero exit (a fresh database is never seeded with a default pas
 Existing users and passwords are never modified. The seeder prints the env-provided
 source of the password, never the password value.
 
+## Session authentication
+
+The browser SPA authenticates with an httpOnly, SameSite=Strict cookie set at
+login (`SAIL_COOKIE_SECURE=1` behind HTTPS; off for plain-HTTP local dev).
+The same JWT is returned in the login body for API clients
+(`Authorization: Bearer <token>` — also supported). After a page reload the
+cookie carries the session; in-memory bearer tokens are gone by design. The
+cookie is not shared with third-party origins (SameSite=Strict + no CORS by
+default) and carries `max-age` equal to the token lifetime.
+
 ## Integrations & API-only features
 
 Jira integration, team-ops actions (membership grants and ownership

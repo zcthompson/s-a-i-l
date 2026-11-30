@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import { Sidebar } from '../components/Sidebar';
 import { HomeDashboard } from './HomeDashboard';
 import { UseCaseDetail } from '../components/UseCaseDetail';
-import { api, clearAuth, getAuthUsername, getAuthIsAdmin, getAuthSalesRole } from '../lib/api';
+import { api, getAuthUsername, getAuthIsAdmin, getAuthSalesRole } from '../lib/api';
+import { logout } from '../lib/auth';
 import { clearSessionReturn } from '../lib/sessionRedirect';
 import { getAuthRole } from '../lib/auth';
 import { ws } from '../lib/websocket';
@@ -713,8 +714,7 @@ export function Home() {
 
   const handleLogout = () => {
     clearSessionReturn();
-    clearAuth();
-    navigate('/login');
+    void logout().then(() => navigate('/login'));
   };
 
   // UX-23: the shell no longer renders a view-label heading; inline branches
