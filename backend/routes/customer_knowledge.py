@@ -5,7 +5,8 @@ All routes are gated by CustomerUser authorization, with admin bypass —
 admins own all customers (same convention as customers.py,
 sales_section.py, and sales_evaluations.py).
 """
-
+import re
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
@@ -32,6 +33,24 @@ from backend.services.customer_knowledge_service import (
 from backend.upload_size import read_upload_bytes
 
 router = APIRouter(prefix="/api/customer-knowledge", tags=["customer-knowledge"])
+
+
+def _attachment_filename(name: str | None) -> str:
+    """Sanitize a client-supplied upload filename for use in Content-Disposition.
+
+    Never trusts the stored name: strips directory components, quotes and
+    CR/LF (header injection), keeps a bounded set of characters, and keeps
+    the extension. Returns a safe fallback ("attachment") when nothing
+    remains.
+    """
+    name = Path(name or "").name  # basename only — strip any path components
+    name = re.sub(r'[\r\n]+', "_", name)
+    name = name.replace('"', "'")
+    name = re.sub(r'[^A-Za-z0-9._\- ]+', "_", name).strip("._ ")
+    name = name[:100]
+    if "." not in name:
+        name = ""  # drop extension-less / path-like names to the fallback
+    return name or "attachment"
 
 
 def _require_user(request: Request) -> dict:
@@ -448,7 +467,7 @@ def download_knowledge_original(
     record = _accessible_record(db, user, knowledge_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Knowledge entry not found")
-    headers = {"Content-Disposition": f'attachment; filename="{record.file_name}"'}
+    headers = {"Content-Disposition": f'attachment; filename="{_attachment_filename(str(record.file_name or ""))}"'}
     if record.knowledge_type == "rvtools_report" and record.processor_version != "rvtools-summary/2":
         headers["Warning"] = '299 S-A-I-L "Legacy RVTools totals may be incomplete; see current footprint"'
     return Response(

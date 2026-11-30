@@ -44,13 +44,13 @@ def test_weak_env_password_raises_and_creates_nothing(fresh_db, monkeypatch):
     assert fresh_db.query(User).count() == 0
 
 
-def test_unset_uses_default_and_warns(fresh_db, hashed, monkeypatch, capsys):
+def test_unset_refuses_and_creates_nothing(fresh_db, hashed, monkeypatch, capsys):
     monkeypatch.delenv(ENV, raising=False)
-    seed_mod._bootstrap_admin(fresh_db)
-    assert hashed == ["adm" "in"]
-    assert _admin(fresh_db).is_admin == 1
-    out = capsys.readouterr().out
-    assert "WARNING: default admin password" in out and ENV in out
+    with pytest.raises(seed_mod.BootstrapPasswordError, match=ENV):
+        seed_mod._bootstrap_admin(fresh_db)
+    assert hashed == []
+    assert fresh_db.query(User).count() == 0
+    assert capsys.readouterr().out == ""
 
 
 def test_existing_users_untouched(fresh_db, monkeypatch, capsys):

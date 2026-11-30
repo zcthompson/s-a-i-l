@@ -7,6 +7,15 @@ import { api } from './api';
  * username, and admin flag are stored in a single module and exposed via
  * getter / setter functions so that every file reads/writes through the
  * same module — never localStorage directly.
+ *
+ * ADVISORY-ONLY CONTRACT (security, H-2): these values are stored client-side
+ * and are readable by anything executing in the page (e.g. an XSS). They are
+ * UI hints only — never a security decision. Authorization is enforced by the
+ * server on every request; isAdmin/role/salesRole flags only choose which UI
+ * surfaces to render, and must never be treated as an authorization signal.
+ * A cookie-based session (httpOnly + SameSite) is the planned successor;
+ * until then, token lifetime is kept short (default 480 minutes, see
+ * SAIL_TOKEN_EXPIRE_MINUTES) to bound the replay window.
  */
 
 /** Raw auth values kept in memory. */

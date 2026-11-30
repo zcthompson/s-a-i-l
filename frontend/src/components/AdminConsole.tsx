@@ -120,8 +120,8 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
       setUserError('Enter a valid email address');
       return;
     }
-    if (userForm.password.length < 8) {
-      setUserError('Password must be at least 8 characters');
+    if (userForm.password.length < 12) {
+      setUserError('Password must be at least 12 characters');
       return;
     }
     try {

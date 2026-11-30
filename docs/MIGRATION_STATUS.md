@@ -1,5 +1,45 @@
 # Migration status — restart point
 
+## Resume here (2026-11-29) — SECURITY REVIEW PLAN — phase 1 complete
+
+- **State:** UX phase done (W0–W4, W4 tag `w4-complete-2026-11-27`); the
+  2026-11-28 bug hunt resolved and pushed (`e8491be..68da316`, CI green,
+  origin/main in sync). The 2026-11-29 security review (two independent
+  read-only reviewers + orchestrator verification; findings + plan in
+  `docs/SECURITY_PLAN.md`) is COMPLETE for Phase 1: H-1 (fail-closed
+  bootstrap), H-2 (localStorage advisory-only contract documented; token
+  lifetime 1440 → 480 min), M-1 (CORS default removed; wildcard refused),
+  M-2 (upload filename sanitized at response time), M-3 (CSP/security
+  headers on every response), L-1 (CSV/Excel formula injection
+  neutralized), L-2 (client password floor aligned to server's 12).
+- **Done/validated 2026-11-29:** backend 2730 passed / 2 skipped
+  (SAIL_SKIP_REAL_INFERENCE=1, full suite), frontend 993/993 + lint/
+  typecheck/build, ruff clean; headers live-verified on a scratch server
+  (SPA, API, 404s, rate-limited); CORS refusal verified by subprocess
+  import; bootstrap fail-closed verified on a scratch DB.
+- **Next action:** Phase 2/3 — cookie-session rework (H-2 successor) is a
+  design session (owner signoff); L-3 documentation is folded into the H-2
+  contract. Nothing else pending; Phase 1 commit is being authored by the
+  owner's go-ahead.
+- **Live dev environment:** the old :8097 uvicorn is dead; nothing is
+  serving the SPA right now. Restart a scratch server for the frontend if
+  needed (SERVE_FRONTEND=1, .venv, free port); do not touch the running
+  :8000 service (workspace's other project).
+- **Validation baseline at this restart point:** backend 2730 / 2 skipped,
+  frontend 993/993 + lint/typecheck/build, ruff clean.
+- **Working conventions:** low-effort delegation (Claude/Codex),
+  orchestrator reviews actual diffs + runs primary validation, humanized
+  commit messages, no co-author trailers, no commit/push without owner
+  authorization (the owner has authorized this commit+push), browser work
+  is text-first, Context7 for docs lookups.
+
+Full history below; see the previous restart point (W4) for the full
+validation log.
+
+---
+
+## Previous restart point — UX phase complete (2026-11-29)
+
 ## Resume here (next session, 2026-11-29)
 
 - **State:** W0 (all 10 P0) + W1 (design-system foundation) + W2 (shell,

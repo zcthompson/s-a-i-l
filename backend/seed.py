@@ -2482,20 +2482,25 @@ def _bootstrap_admin(db: Session) -> None:
     ``SAIL_ADMIN_BOOTSTRAP_PASSWORD``, when set, supplies the password and must
     pass the same strength policy as the self-service password change route
     (``validate_password_strength``); a weak value aborts startup rather than
-    falling back. Unset keeps the local-quickstart default with a warning.
+    falling back. Unset refuses to create the account: a default-password
+    admin is not bootable anywhere — set the variable before starting.
     """
     if db.query(User).count() != 0:
         return
     env_password = os.environ.get(ADMIN_BOOTSTRAP_PASSWORD_ENV)
-    if env_password is not None:
-        is_valid, error_msg = validate_password_strength(env_password)
-        if not is_valid:
-            raise BootstrapPasswordError(
-                f"{ADMIN_BOOTSTRAP_PASSWORD_ENV} does not meet the password policy: {error_msg}"
-            )
-        password, source = env_password, f"password from {ADMIN_BOOTSTRAP_PASSWORD_ENV}"
-    else:
-        password, source = "adm" "in", "default password"
+    if env_password is None:
+        raise BootstrapPasswordError(
+            f"{ADMIN_BOOTSTRAP_PASSWORD_ENV} is not set; refusing to create the "
+            "bootstrap admin with a default password. Set it to a strong password "
+            "(at least 12 characters) before starting — a fresh database cannot "
+            "be seeded without it."
+        )
+    is_valid, error_msg = validate_password_strength(env_password)
+    if not is_valid:
+        raise BootstrapPasswordError(
+            f"{ADMIN_BOOTSTRAP_PASSWORD_ENV} does not meet the password policy: {error_msg}"
+        )
+    password, source = env_password, f"password from {ADMIN_BOOTSTRAP_PASSWORD_ENV}"
     admin = User(
         username=GLOBAL_ADMIN_USERNAME,
         email=GLOBAL_ADMIN_EMAIL,
@@ -2509,11 +2514,6 @@ def _bootstrap_admin(db: Session) -> None:
     db.add(admin)
     db.commit()
     print(f"  Created bootstrap admin user '{GLOBAL_ADMIN_USERNAME}' ({source})")
-    if env_password is None:
-        print(
-            "  WARNING: default admin password 'admin' — set "
-            f"{ADMIN_BOOTSTRAP_PASSWORD_ENV} for any deployment that others can reach"
-        )
 
 
 def reconcile_legacy_admin_identity(db: Session) -> bool:

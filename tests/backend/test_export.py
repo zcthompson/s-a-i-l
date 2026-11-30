@@ -162,6 +162,22 @@ class TestCSVExport:
         assert r.status_code == 200
         assert b"Test" in r.content
 
+    def test_export_csv_neutralizes_formula_cells(self, client, auth):
+        """A free-text field starting with = / + / - / @ must not be written as a formula."""
+        client.post("/api/use-cases/", json={
+            "title": "=SUM(A1:A10)", "description": "+cmd",
+            "department": "IT", "status": "active",
+        }, headers=auth)
+        r = client.get("/api/stats/export/csv/", headers=auth)
+        assert r.status_code == 200
+        text = r.content.decode()
+        # Cells are prefixed with a literal apostrophe; the raw formula never
+        # appears unescaped anywhere in the CSV.
+        assert "'=SUM(" in text and "'+cmd" in text
+        assert "=SUM(" in text  # after the apostrophe prefix
+        assert "=SUM(" not in text.replace("'=SUM(", "")
+        assert "+cmd" not in text.replace("'+cmd", "")
+
 
 class TestExcelExport:
     def test_export_excel_empty(self, client, auth):

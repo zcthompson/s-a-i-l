@@ -106,11 +106,23 @@ app = FastAPI(
     lifespan=_lifespan,
 )
 
-# CORS (through Settings — .env is loaded above)
+# CORS (through Settings — .env is loaded above). Empty means same-origin:
+# no CORS middleware is installed at all, so cross-origin callers are blocked
+# by the browser. A non-empty list is enumerated explicitly — a wildcard with
+# credentials is refused at import (a credentialed wildcard CORS policy is a
+# known misconfiguration).
 _allowed_settings = get_settings()
-allowed_origins = _allowed_settings.cors_origins.split(",")
-if not allowed_origins or (len(allowed_origins) == 1 and allowed_origins[0] == ""):
-    app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+allowed_origins = [o.strip() for o in _allowed_settings.cors_origins.split(",") if o.strip()]
+if not allowed_origins:
+    # Same-origin deployment: no CORS middleware — the browser blocks
+    # cross-origin reads of credentialed requests by default.
+    pass
+elif "*" in allowed_origins:
+    raise RuntimeError(
+        "SAIL_CORS_ORIGINS contains '*' — a credentialed wildcard CORS policy "
+        "is refused. Enumerate the origins you need, comma-separated, or leave "
+        "SAIL_CORS_ORIGINS empty (same-origin)."
+    )
 else:
     app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"], allow_headers=["*"], expose_headers=["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"])
 
@@ -312,3 +324,36 @@ def install_spa_serving(app: FastAPI, dist: str) -> None:
 frontend_dist = os.path.join(os.path.dirname(__file__), "..", "frontend", "dist")
 if os.path.exists(frontend_dist) and os.environ.get("SERVE_FRONTEND", "").lower() in ("1", "true"):
     install_spa_serving(app, frontend_dist)
+
+
+# Security headers — applied to EVERY response (SPA + API). CSP:
+# 'self' for everything; 'unsafe-inline' only for style (the SPA uses
+# inline <style> tags and style attributes); object/base/frame locked down.
+# Declared at the END of the module so it wraps the SPA-routing middleware
+# (Starlette applies the LAST-registered middleware as the outermost).
+_CSP = (
+    "default-src 'self'; "
+    "script-src 'self'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; "
+    "font-src 'self' data:; "
+    "connect-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+_SECURITY_HEADERS = {
+    "Content-Security-Policy": _CSP,
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "DENY",
+}
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in _SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    return response

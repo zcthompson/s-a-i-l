@@ -554,6 +554,38 @@ class TestKnowledgeContentEndpoints:
         assert r.headers["content-type"] == "application/pdf"
         assert 'attachment; filename="doc.pdf"' in r.headers["content-disposition"]
 
+    def test_download_sanitizes_hostile_filename(self, client, db_session):
+        """A client-supplied filename with CR/LF, quotes and a path traversal must never reach Content-Disposition raw."""
+        from backend.models.customer_knowledge import CustomerKnowledge as _CKModel
+        from backend.services.customer_knowledge_service import create_customer_knowledge as _create
+
+        _seed_customer_with_junction(db_session, customer_id=1)
+        bad = "../../etc/evil\r\nX-Evil: 1.txt\""
+        rec = _create(
+            db=db_session,
+            customer_id=1,
+            knowledge_type="csv",
+            file_name=bad,
+            file_data=b"rows\n",
+            extracted_text="none",
+        )
+        h = _admin_headers(db_session)
+        r = client.get(f"/api/customer-knowledge/{rec.id}/download", headers=h)
+        assert r.status_code == 200
+        cd = r.headers["content-disposition"]
+        assert cd.startswith("attachment; filename=\"")
+        assert cd.endswith("\"")
+        filename = cd[len('attachment; filename="'):-1]
+        # The quoted part must contain no header-breaking or path-like chars.
+        assert "\r" not in filename and "\n" not in filename and "\"" not in filename
+        assert ".." not in filename and "/" not in filename and "\\" not in filename
+        # The "Set-Cookie"-style second header is not injected — it survives only
+        # as harmless text within the single quoted basename.
+        assert "attachment; filename=\"" in cd
+        # The stored name is untouched — sanitization happens at response time.
+        rec = db_session.query(_CKModel).filter(_CKModel.id == rec.id).one()
+        assert rec.file_name == bad
+
     def test_download_404_missing(self, client, db_session):
         h = _admin_headers(db_session)
         assert client.get("/api/customer-knowledge/9999/download", headers=h).status_code == 404

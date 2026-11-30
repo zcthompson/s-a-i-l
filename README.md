@@ -16,6 +16,7 @@ pipeline and inventory data into account intelligence.
 
 ```sh
 cp .env.example .env              # fill in placeholders; set SAIL_JWT_SECRET (openssl rand -hex 32)
+                                 # and SAIL_ADMIN_BOOTSTRAP_PASSWORD (required; the seed aborts without it)
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 alembic upgrade head
@@ -31,10 +32,11 @@ Customers, branches, sales teams, and users are created from scratch in the
 application (admin console / import screens) or from your own CSV — no
 organization data ships with the project.
 
-The bootstrap admin is `admin` / `admin` unless `SAIL_ADMIN_BOOTSTRAP_PASSWORD`
-is set (it must meet the 12-character password policy, or seeding stops). The
-seeder prints a warning when the default is used — set the variable for any
-deployment that others can reach.
+The bootstrap admin (`admin`) is created **only** when `SAIL_ADMIN_BOOTSTRAP_PASSWORD`
+is set at seed time — it must meet the 12-character policy, or `python -m backend.seed`
+aborts with a non-zero exit (a fresh database is never seeded with a default password).
+Existing users and passwords are never modified. The seeder prints the env-provided
+source of the password, never the password value.
 
 ## Integrations & API-only features
 

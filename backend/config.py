@@ -110,7 +110,7 @@ class Settings(BaseSettings):
     # "1"/"true"/"yes"/"on" → ON; "0"/"false"/"no"/"off" → OFF. Any other
     # value fails at import (see auth.resolve_auth_enabled).
     auth_enabled: str = ""
-    token_expire_minutes: int = 1440
+    token_expire_minutes: int = 480
     login_max_attempts: int = 5
     login_lockout_minutes: int = 15
     min_password_length: int = 12

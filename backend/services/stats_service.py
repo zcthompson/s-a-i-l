@@ -14,6 +14,29 @@ from sqlalchemy.orm import Session
 
 from backend.models.use_case import UseCase
 
+_FORMULA_PREFIX = ("=", "+", "-", "@")
+
+
+def _cs_cell(value):
+    """Neutralize spreadsheet formula injection for a cell value.
+
+    Excel/LibreOffice/Sheets interpret a cell whose first character is
+    ``=``, ``+``, ``-`` or ``@`` as a formula — an attacker-controlled
+    free-text field (title, description, goals, notes, status, department)
+    would otherwise execute on import. Prefix with a literal apostrophe so
+    the cell stays text. Numbers are untouched.
+
+    Args:
+        value: Cell value (str/number/None) to guard.
+
+    Returns:
+        The value, unchanged, or ``"'" + value`` when it starts with a
+        formula prefix.
+    """
+    if isinstance(value, str) and value and value[0] in _FORMULA_PREFIX:
+        return "'" + value
+    return value
+
 
 class StatsService:
     """Statistics and reporting for use cases."""
@@ -275,23 +298,23 @@ class StatsService:
         # Data
         for uc in use_cases:
             writer.writerow([
-                uc.id,
-                uc.title,
-                uc.description or '',
-                uc.department or '',
-                uc.status,
-                '; '.join(uc.goals or []),
-                '; '.join(uc.challenges or []),
-                '; '.join(uc.pain_points or []),
-                uc.impact_category or '',
-                uc.impact_description or '',
+                _cs_cell(uc.id),
+                _cs_cell(uc.title),
+                _cs_cell(uc.description or ''),
+                _cs_cell(uc.department or ''),
+                _cs_cell(uc.status),
+                _cs_cell('; '.join(uc.goals or [])),
+                _cs_cell('; '.join(uc.challenges or [])),
+                _cs_cell('; '.join(uc.pain_points or [])),
+                _cs_cell(uc.impact_category or ''),
+                _cs_cell(uc.impact_description or ''),
                 uc.estimated_savings or 0,
                 uc.estimated_revenue or 0,
-                uc.timeline_estimate or '',
-                uc.overall_score or '',
-                uc.scored_at.strftime('%Y-%m-%d %H:%M:%S') if uc.scored_at else '',
-                uc.created_at.strftime('%Y-%m-%d %H:%M:%S'),
-                uc.updated_at.strftime('%Y-%m-%d %H:%M:%S'),
+                _cs_cell(uc.timeline_estimate or ''),
+                _cs_cell(uc.overall_score or ''),
+                _cs_cell(uc.scored_at.strftime('%Y-%m-%d %H:%M:%S') if uc.scored_at else ''),
+                _cs_cell(uc.created_at.strftime('%Y-%m-%d %H:%M:%S')),
+                _cs_cell(uc.updated_at.strftime('%Y-%m-%d %H:%M:%S')),
             ])
 
         return output.getvalue()
@@ -411,7 +434,7 @@ class StatsService:
                 uc.updated_at.strftime("%Y-%m-%d %H:%M:%S"),
             ]
             for col_idx, val in enumerate(row, 1):
-                cell = ws.cell(row=i, column=col_idx, value=val)
+                cell = ws.cell(row=i, column=col_idx, value=_cs_cell(val))
                 cell.alignment = wrap_align
 
         # Column widths
@@ -456,7 +479,7 @@ class StatsService:
                 f"{pct:.1f}%",
             ]
             for col_idx, val in enumerate(row_data, 1):
-                ws2.cell(row=i, column=col_idx, value=val)
+                ws2.cell(row=i, column=col_idx, value=_cs_cell(val))
                 ws2.cell(row=i, column=col_idx).alignment = center_align
 
         for col in range(1, 6):
@@ -492,7 +515,7 @@ class StatsService:
             ) or 0
             row_data = [status, count, f"{pct:.1f}%", round(avg, 1)]
             for col_idx, val in enumerate(row_data, 1):
-                ws3.cell(row=i, column=col_idx, value=val)
+                ws3.cell(row=i, column=col_idx, value=_cs_cell(val))
                 ws3.cell(row=i, column=col_idx).alignment = center_align
 
         for col in range(1, 5):
@@ -527,7 +550,7 @@ class StatsService:
                 uc.scored_at.strftime("%Y-%m-%d %H:%M:%S") if uc.scored_at else "",
             ]
             for col_idx, val in enumerate(row_data, 1):
-                ws4.cell(row=i, column=col_idx, value=val)
+                ws4.cell(row=i, column=col_idx, value=_cs_cell(val))
                 ws4.cell(row=i, column=col_idx).alignment = center_align
 
         for col in range(1, 7):
@@ -550,8 +573,8 @@ class StatsService:
             ("Total Use Cases", total_use_cases),
             ("Scored Use Cases", _scoped(db.query(UseCase)).filter(UseCase.overall_score.isnot(None)).count()),
         ], start=4):
-            ws5.cell(row=i, column=1, value=label).font = header_font
-            ws5.cell(row=i, column=2, value=value)
+            ws5.cell(row=i, column=1, value=_cs_cell(label)).font = header_font
+            ws5.cell(row=i, column=2, value=_cs_cell(value))
             ws5.cell(row=i, column=2).alignment = center_align
 
         for col in range(1, 3):
