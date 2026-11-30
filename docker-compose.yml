@@ -43,7 +43,9 @@ services:
       #   openssl rand -hex 32
       # (SEC-01: the previous committed default was a public signing key.)
       - SAIL_JWT_SECRET=${SAIL_JWT_SECRET:?set a random secret (openssl rand -hex 32) in the host environment or .env file; see .env.example}
-      - SAIL_CORS_ORIGINS=${SAIL_CORS_ORIGINS:-*}
+      # Same-origin by default: empty list installs no CORS middleware (the
+      # hardening from the security review refuses wildcard+credentials).
+      - SAIL_CORS_ORIGINS=${SAIL_CORS_ORIGINS:-}
       - SAIL_API_KEYS=${SAIL_API_KEYS:-}
       # A-10 (operator ruling 2026-11-01): the explicit auth feature
       # switch. true = auth on, false = auth off, unset = legacy rule
