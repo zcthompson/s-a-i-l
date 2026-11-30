@@ -45,8 +45,11 @@ interface AnalyticsDashboardProps {
 }
 
 export function AnalyticsDashboard({ embedded, inWorkspace = embedded ?? false, onBack, ...props }: AnalyticsDashboardProps = {}) {
+  // The sections render different blocks, so the page title follows the
+  // section actually requested (Trends vs Readiness Insights vs All).
+  const title = props.section === 'trends' ? 'Trends' : props.section === 'predictions' ? 'Predictions' : 'Readiness Insights';
   return <>
-    {!inWorkspace && <PageHeader title="Readiness Insights" pageTitle="Readiness Insights · S-A-I-L"
+    {!inWorkspace && <PageHeader title={title} pageTitle={`${title} · S-A-I-L`}
       actions={onBack && <ActionButton variant="quiet" onClick={onBack} aria-label="Back to analytics">← Back to Dashboard</ActionButton>} />}
     <AnalyticsDashboardContent {...props} inWorkspace={inWorkspace} />
   </>;

@@ -1,5 +1,42 @@
 # Migration status — restart point
 
+## Resume here (2026-11-30) — UX review fixes applied; awaiting owner
+- **State:** UX phase (W0-W4), 2026-11-28 bug hunt, 2026-11-29 security plan,
+  and the 2026-11-30 end-to-end UX review done 2026-11-30 (report:
+  `.hermes/scratch/ux-review-2026-11-30/report.md`). The three review fixes
+  are APPLIED and validated on an in-progress working tree (UNCOMMITTED —
+  owner has not authorized a commit or push):
+  1. Export PDF dead end fixed: `Home.tsx` mounts `<ExportPage initialFormat="pdf" />`
+     (full Export flow: customer → round → format); the empty-state
+     `components/PDFReport.tsx` was deleted (no references).
+  2. Per-page titles added via a new `usePageTitle` hook in `kit.tsx`
+     (PageHeader-consistent effect + restore) and applied to AdminPage
+     (per-tab: Pending Approvals / All Users), GlobalAdminDashboard,
+     CustomerOwnership, IntegrationSettings, CommentThread.
+  3. `analytics-trends` now mounts `section="trends"`, `analytics-correlation`
+     mounts `section="correlation"`; AnalyticsDashboard's PageHeader title
+     derives from the section (Trends / Predictions / Readiness Insights).
+- **Validation:** frontend 997/997 + tsc clean + build clean; design-token
+  gate PASS (933 entries, 72 files — baseline re-keyed for the Home.tsx line
+  shifts + deleted PDFReport.tsx, multiset-verified); live re-check on a
+  scratch :8099 server: export-pdf loads the full Export flow, all admin
+  routes + comments carry `<Label> · S-A-I-L` titles, Trends shows Trends
+  content + title.
+- **Restart point:** UNCOMMITTED working tree. `git status` shows the changes
+  above + `docs/UX_PLAN.md` (§9 mark-done) + `docs/MIGRATION_STATUS.md`
+  (this block). Do NOT push without owner authorization. Full suite:
+  backend 2730+ (untouched) — frontend 997/997. After the Hermes update:
+  run `pytest` and `cd frontend && npm test && npm run build` to confirm
+  the tree, then owner decides commit/push or any further work.
+- **Non-defects recorded (do not re-flag):** "OpenSource Sales and Intelligence
+  Launchpad" tagline is INTENTIONAL (brand = mission name, UX_PLAN §8 item 1);
+  leftover `w0_acceptance_user` in the demo DB Pending Approvals is a seed
+  artifact; `admin-global` renders "Global Totals" first with no h1 (out of
+  scope, flag for a future pass).
+- **Working conventions:** low-effort delegation, orchestrator reviews actual
+  diffs + primary validation, humanized commit messages, no commit/push
+  without owner authorization.
+
 ## Resume here (2026-11-29) — SECURITY REVIEW PLAN — phase 1 complete
 
 - **State:** UX phase done (W0–W4, W4 tag `w4-complete-2026-11-27`); the

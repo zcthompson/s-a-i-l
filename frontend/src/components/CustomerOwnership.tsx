@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { api, getAuthIsAdmin } from '../lib/api';
+import { usePageTitle } from './kit';
 import { ListPager, useListPager } from './ListPager';
 import type { OwnershipReviewItem } from '../types/use_case';
 
@@ -21,6 +22,7 @@ const headingCellStyle: CSSProperties = {
 const cellStyle: CSSProperties = { padding: '12px 16px', verticalAlign: 'middle' };
 
 export function CustomerOwnership({ onOpenCustomer }: CustomerOwnershipProps) {
+  usePageTitle('Customer Ownership · S-A-I-L');
   const isAdmin = getAuthIsAdmin();
   const [items, setItems] = useState<OwnershipReviewItem[]>([]);
   const [loaded, setLoaded] = useState(false);

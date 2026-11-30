@@ -33,7 +33,6 @@ const ScoreDrillDown = lazy(() => import('../components/ScoreDrillDown'));
 const CommentThread = lazy(() => import('../components/CommentThread'));
 const AnalyticsDashboard = lazy(() => import('../components/AnalyticsDashboard'));
 const IntegrationSettings = lazy(() => import('../components/IntegrationSettings'));
-const PDFReport = lazy(() => import('../components/PDFReport'));
 const ExportPage = lazy(() => import('./ExportPage'));
 const IntelligenceImport = lazy(() => import('./IntelligenceImport'));
 const AdminPage = lazy(() => import('./AdminPage'));
@@ -790,12 +789,13 @@ export function Home() {
     if (view === 'scoring-drilldown' && selectedUseCase) return <ScoreDrillDown useCaseId={selectedUseCase.id} onBack={() => setView('detail')} />;
     if (view === 'analytics-matrix') return <ImpactMatrix onBack={() => setView('dashboard')} />;
     if (view === 'analytics-dept') return <DeptComparison onBack={() => setView('dashboard')} />;
-    if (view === 'analytics-correlation' || view === 'analytics-trends') return <AnalyticsDashboard onBack={() => setView('dashboard')} />;
+    if (view === 'analytics-correlation') return <AnalyticsDashboard onBack={() => setView('dashboard')} section="correlation" />;
+    if (view === 'analytics-trends') return <AnalyticsDashboard onBack={() => setView('dashboard')} section="trends" />;
     if (view === 'business-impact') return <BusinessImpact onBack={() => setView('dashboard')} />;
     if (view === 'admin-integrations') return userIsAdmin ? <IntegrationSettings onDirtyChange={setApplicationSettingsDirty} onBack={() => setView('dashboard')} /> : denied(() => setView('dashboard'));
     if (view === 'gi-import') return <IntelligenceImport onOpenCustomer={(name: string) => { setSelectedCustomerName(name); setView('customers'); }} />;
     if (view === 'export') return <ExportPage />;
-    if (view === 'export-pdf') return <PDFReport onBack={() => setView('export')} />;
+    if (view === 'export-pdf') return <ExportPage initialFormat="pdf" />;
     // Fallback: redirect parent section routes to their first child
     if (view === 'assessment') return <AssessmentList onSelect={handleSelect} onScore={(uc: UseCase) => handleScore(uc.id, uc.title)} onEdit={(uc: UseCase) => { setSelectedUseCase(uc); setEditMode(true); setCustomerReturn(null); setView('assessment-create'); }} />;
     if (view === 'settings') return <Settings onBack={() => setView('dashboard')} />;

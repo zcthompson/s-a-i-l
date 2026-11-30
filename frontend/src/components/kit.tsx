@@ -387,6 +387,17 @@ interface PageHeaderProps {
   pageTitle?: string;
 }
 
+/** Sets document.title while mounted and restores the previous title
+ *  on unmount. Sibling of PageHeader's pageTitle effect for pages that
+ *  render their own header markup instead of the kit PageHeader. */
+export function usePageTitle(title: string): void {
+  useEffect(() => {
+    const previous = document.title;
+    document.title = title;
+    return () => { document.title = previous; };
+  }, [title]);
+}
+
 /** When to use: the single header for every content surface (breadcrumbs, h1, subtitle, actions). */
 export function PageHeader({ title, subtitle, actions, crumbs, homeLabel, onHome, pageTitle }: PageHeaderProps) {
   useEffect(() => {

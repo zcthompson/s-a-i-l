@@ -477,3 +477,39 @@ compact-mode zoom removal (token-driven density), UX-50 generic source
 labels, and the P2 batch. See `docs/MIGRATION_STATUS.md` for the W4
 validation record. Remaining: the owner's one-time force-push and
 final human review pass.
+
+## 9. Open items — 2026-11-30 end-to-end review (RESOLVED 2026-11-30)
+
+End-to-end dogfood pass (scratch server :8099, text-first browser). Full
+report: `.hermes/scratch/ux-review-2026-11-30/report.md`. Three items to fix:
+
+1. **Export PDF view is a dead end** — `?view=export-pdf` mounts
+   `<PDFReport>` with no `useCases` prop (`Home.tsx:798`) → always renders
+   "No use cases available for export" with no customer selector.
+   Fix: mount `<ExportPage initialFormat="pdf" />` (supports `initialFormat`
+   natively), drop the dead `PDFReport` lazy import and (now unused)
+   `components/PDFReport.tsx`.
+2. **Missing per-page titles** on `admin`, `admin-pending`, `admin-users`,
+   `admin-ownership`, `admin-global`, `admin-integrations`, `collab-comments`,
+   `export-pdf` — tab falls back to the SPA default title instead of
+   `<Label> · S-A-I-L`. Fix: PageHeader/pageTitle on those pages (or in Home
+   routing), same pattern as Dashboard/Customers.
+3. **`analytics-trends` duplicate route** — `?view=analytics-trends` and
+   `?view=analytics-correlation` mount the same `AnalyticsDashboard` with no
+   section prop (`Home.tsx:793`), showing identical "Readiness Insights"
+   content while the nav labels read "Trends" and "Readiness Insights".
+   Fix: pass `section="trends"` for the Trends alias (or remove the alias).
+
+All three items are FIXED and validated on the working tree (UNCOMMITTED —
+owner has not authorized a commit): export-pdf → `<ExportPage initialFormat="pdf" />`,
+`components/PDFReport.tsx` deleted; per-page titles via `usePageTitle`
+(kit.tsx) on AdminPage/GlobalAdminDashboard/CustomerOwnership/IntegrationSettings/
+CommentThread; `analytics-trends` → `section="trends"`, `analytics-correlation` →
+`section="correlation"`, PageHeader title derives from section. Frontend 997/997 +
+tsc + build; design gate PASS (933 entries, 72 files). Full validation:
+`docs/MIGRATION_STATUS.md` restart block (2026-11-30).
+
+Also recorded (not defects): the "OpenSource Sales and Intelligence
+Launchpad" tagline is INTENTIONAL (§8 item 1, brand = mission name) — the
+stale-looking brand text is a resolved item, not a bug; a leftover
+`w0_acceptance_user` in the demo DB Pending Approvals is a seed artifact.

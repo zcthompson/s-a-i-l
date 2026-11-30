@@ -1,4 +1,4 @@
-import { Banner, ConfirmDialog, Skeleton, toast } from './kit';
+import { Banner, ConfirmDialog, Skeleton, toast, usePageTitle } from './kit';
 import { EmptyState } from './workspacePrimitives';
 import { ActionButton } from './ActionButton';
 import { useState, useEffect, useRef } from 'react';
@@ -33,6 +33,7 @@ const deleteBtnStyle = {
 };
 
 export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThreadProps) {
+  usePageTitle('Comments · S-A-I-L');
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState('');
   const [loading, setLoading] = useState(true);

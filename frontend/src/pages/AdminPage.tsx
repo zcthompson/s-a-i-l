@@ -3,7 +3,7 @@ import { useDialogFocus } from '../lib/useDialogFocus';
 import { useRef } from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import type { ReactNode } from 'react';
-import { ConfirmDialog, TableSkeleton, toast } from '../components/kit';
+import { ConfirmDialog, TableSkeleton, toast, usePageTitle } from '../components/kit';
 import { EmptyState, RowActions, SegmentedNav } from '../components/workspacePrimitives';
 import { AdminDimensionConfig } from '../components/AdminDimensionConfig';
 import { createPortal } from 'react-dom';
@@ -74,6 +74,7 @@ function roleBadge(role: string) {
 }
 
 export function AdminPage({ onNavigate, activeView = 'pending' }: AdminPageProps) {
+  usePageTitle(`${activeView === 'all-users' ? 'All Users' : 'Pending Approvals'} · S-A-I-L`);
   const [pendingUsers, setPendingUsers] = useState<UserResponse[]>([]);
   const [allUsers, setAllUsers] = useState<UserResponse[]>([]);
   const [loading, setLoading] = useState(true);

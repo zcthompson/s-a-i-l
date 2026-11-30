@@ -13,7 +13,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { AppHealthCard } from './AppHealthCard';
-import { Skeleton, TableSkeleton } from './kit';
+import { Skeleton, TableSkeleton, usePageTitle } from './kit';
 import { CURRENCY_NOT_RECORDED_NOTE, formatImpact, formatPipelineAmount, loadPortfolioImpact, pipelineKpi, PIPELINE_KPI_LABEL, renewalKpi, RENEWAL_KPI_LABEL } from '../lib/accountImpact';
 import type { PortfolioAccountImpact } from '../types/use_case';
 import {
@@ -171,6 +171,7 @@ function ThirdPartyServicesAdminSection({ customers = [] }: { customers?: AdminC
 }
 
 export function GlobalAdminDashboard({ userIsAdmin, userRole }: GlobalAdminDashboardProps) {
+  usePageTitle('Global Admin Dashboard · S-A-I-L');
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [impact, setImpact] = useState<PortfolioAccountImpact | null>(null);
   const [loading, setLoading] = useState(true);

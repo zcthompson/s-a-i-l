@@ -1,5 +1,5 @@
 import { ActionButton } from './ActionButton';
-import { ConfirmDialog } from './kit';
+import { ConfirmDialog, usePageTitle } from './kit';
 /**
  * Application Settings component for configuring Slack and Teams.
  * Toggle integrations, enter credentials, and test connections.
@@ -63,6 +63,7 @@ function useLocalSection(): [SettingsSection, (next: SettingsSection) => void, (
 // eslint-disable-next-line react-hooks/rules-of-hooks -- router context is stable while this view is mounted
 function useSettingsSection() { return useInRouterContext() ? useRoutedSection() : useLocalSection(); }
 export function IntegrationSettings({ onBack, onDirtyChange }: { onBack?: () => void; onDirtyChange?: (dirty: boolean) => void } = {}) {
+  usePageTitle('Application Settings · S-A-I-L');
   const [category, setCategory, sectionHref] = useSettingsSection();
   const selectSection = (next: SettingsSection) => (event: { preventDefault: () => void }) => { event.preventDefault(); if (category !== next) setCategory(next); };
   const settingsRoot = useRef<HTMLDivElement>(null);
