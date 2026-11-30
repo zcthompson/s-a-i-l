@@ -11,7 +11,7 @@
 - **L-2 — DONE** (2026-11-29): AdminConsole client-only password check aligned to the server default (12 chars), was 8. No server change (server already enforces >= 12).
 - **Phase 1 COMPLETE.**
 - **H-2 cookie-session rework — DONE** (2026-11-30, owner ruling "move to next phase"): the SPA authenticates with an httpOnly, SameSite=Strict session cookie (`SAIL_COOKIE_SECURE` for TLS deployments; body token kept for API clients); token is memory-only in the SPA (never localStorage); boot gate established from /me/ (cookie-authenticated); logout route clears the cookie; WebSocket accepts the upgrade cookie; advisory UI hints (username/roles/email/department) stay in localStorage; new backend tests (5) + new frontend tests (4); 997 frontend / 2735 backend tests green.
-- **Phase 2/3 — cookie session complete; nothing else pending in this plan.** (Remaining open: VME/session-lifetime governance + Phase 2 verification pass.)
+- **Phase 2/3 — cookie session complete; nothing else pending in this plan.** (Remaining open: session-lifetime governance + Phase 2 verification pass.)
 
 Scope: full static review of the s-a-i-l application (backend FastAPI + SQLAlchemy + Pydantic v2; frontend React 18 + TS + Vite), tip ce9e967. Two independent read-only reviewers (backend, frontend) + orchestrator verification of every claimed finding. Phases 1 (H-1/H-2 interim, M-1, M-2, M-3, L-1, L-2) and the H-2 cookie-session rework are DONE.
 

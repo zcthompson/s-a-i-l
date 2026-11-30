@@ -1,0 +1,425 @@
+# S-A-I-L — User Manual
+
+S-A-I-L (OpenSource Sales and Intelligence Launchpad) is an open-source
+workspace for sales teams to organize customer accounts, assess the
+AI/technology readiness of opportunities, score them, and turn imported
+pipeline and inventory data into account intelligence.
+
+This manual covers the product as it ships: tasks, screens, workflows, and
+the things a user can legitimately do without admin privileges (and what
+needs an admin).
+
+---
+
+## 1. Getting started
+
+### 1.1 Sign in
+
+![Login screen](screenshots/01-login.png)
+
+*Fig. 1 — The login screen, unauthenticated.*
+
+Open the application in your browser. If you are the first user you registered
+you will land on the login screen:
+
+- **Sign in** — enter your username and password. A wrong username+password
+  is counted as an authentication failure and is rate-limited (a burst of
+  failures is throttled; the error message tells you roughly when to try
+  again).
+- **Register** — create your own account. Registration requires a real email
+  and a password meeting the server policy (at least 12 characters). The
+  registration is confirmed with a green status notice (not an error).
+- Appearance: the sign-in card is a single primary action; confirm the name
+  and appearance of the form before typing.
+
+After sign-in you land on the **Dashboard**. Your session is held in an
+httpOnly cookie (not localStorage), so re-opening the browser prompts you to
+sign in only when the cookie expires. API clients can also use the JWT returned
+in the login body (`Authorization: Bearer <token>`).
+
+### 1.2 What you can do (roles)
+
+| Role | What you can do |
+|---|---|
+| Regular user | Dashboard, your customers, assessments, analytics (your scope), notifications, settings, exports |
+| Admin | Everything above, plus Pending Approvals, All Users (add/edit/reset), Application Settings, Global Admin Dashboard, Customer Ownership |
+
+Non-admins see exactly the customers they are assigned to (plus any they
+scoped). Admins keep the "My View"/"All View" toggle on the dashboard to
+control what they see.
+
+---
+
+## 2. The sidebar, dashboard, and deep links
+
+The sidebar groups navigation by job. Sections are keyboard-focusable, real
+buttons, and which sections are open is remembered across sessions.
+
+- **Dashboard** — the top of the app for every user.
+- **Customers** — one workspace per account.
+- **Portfolio Analytics** — Impact Matrix, Department Comparison,
+  Readiness Insights, Business Impact.
+- **Global Intelligence** — Intelligence Import, Comments, Notifications, Export.
+- **Settings** — Appearance, Account. (Also read-only About.)
+- **Admin** (admins only) — Pending Approvals, All Users, Application Settings,
+  Global Admin Dashboard, Customer Ownership.
+
+### 2.1 Deep links
+
+The URL carries your place in the app:
+
+- `?view=<view>` — e.g. `?view=customers`, `?view=admin-users`.
+- `?customer_id=<n>` — selects the customer in the workspace.
+- Legacy names in the URL (e.g. the old `?customers=<name>` shape) are
+  canonicalized automatically to the modern `?customer_id=` form.
+- Unknown view ids fall back to a neutral "Select a section" screen rather
+  than crashing or echoing the raw id into the page.
+
+Use a browser back/forward button freely; the last view is restored.
+
+### 2.2 Mobile
+
+![Mobile dashboard](screenshots/14-mobile-dashboard.png)
+
+*Fig. 2 — The dashboard at 390×844 (mobile).*
+
+At ≤900 px the left pane collapses into a drawer with a trigger, the customer
+workspace layout switches to a single column, and long lists paginate.
+
+---
+
+## 3. Dashboard
+
+![Dashboard](screenshots/02-dashboard.png)
+
+*Fig. 3 — The dashboard, signed in as admin (zero-state).*
+
+The Dashboard is the home screen. It shows:
+
+- Portfolio scope — the customer list your scope covers ("My View" for admins
+  vs "All View"), the portfolio-level impact/pipeline summary, and counts.
+- Quick actions — jump to the Customers list, the latest use cases, and the
+  Export flow.
+- My Tasks / My Work / My Team blocks — your pending tasks, recent work, and
+  team scope (when applicable).
+
+The dashboard never shows a 4k-pixel content spill on mobile; tables scroll
+inside their own container.
+
+---
+
+## 4. Customers
+
+### 4.1 My Customers
+
+![Customers list](screenshots/03-customers.png)
+
+*Fig. 4 — The My Customers list.*
+
+The Customers list is a paginated, sortable table. Filters: search by name /
+vertical / branch; sort by name, recency, impact; page size selectable.
+
+- Select a row to open the customer workspace.
+- A deep link can select the customer directly (`?customer_id=`).
+
+### 4.2 New Customer
+
+New Customer opens an inline create form:
+
+- The name field rejects blank/whitespace-only names server-side and
+  client-side.
+- After creation the URL canonicalizes to the customer's deep link, and the
+  customer is re-selected automatically.
+
+### 4.3 Customer workspace
+
+![Customer workspace](screenshots/04-customer-workspace.png)
+
+*Fig. 5 — The customer workspace (RetailMax).*
+
+Opening a customer gives you a single-screen workspace with a breadcrumb and
+job-grouped areas:
+
+- **Overview** — account health, summary, strategy.
+- **Relationships / Contacts** — contacts for the account; a contact gap/
+  persona guard keeps the panel from crashing when coverage data is partial.
+- **Pipeline** — opportunities / deal flow; detail opens a deal.
+- **Intelligence** — knowledge sources, documents, notes, knowledge browser.
+- **Value** — the multi-KPI account impact view (pipeline, renewals, savings,
+  impact per scenario).
+- **Team** — account team / sales team; renewals and tasks.
+
+The active area persists in the URL. Use the back button to return to the
+Customers list.
+
+> The workspace deliberately does not show generic "potential" scoring in
+> the account header — the score governance surfaces live on the assessment
+> and admin pages.
+
+---
+
+## 5. Assessments and scoring
+
+Assessments are the core loop: capture a customer's AI/technology use case,
+get it scored, review the score, and (as an admin) govern how dimensions
+contribute.
+
+### 5.1 The assessment list
+
+![Assessment list](screenshots/05-assessment-list.png)
+
+*Fig. 6 — The assessment list.*
+
+- Lists use cases with their current state; grouped by customer.
+- Filter, sort, paginate.
+- Selecting an item opens the use-case detail.
+
+### 5.2 Create / edit a use case
+
+- Fill the title, description, customer, department, timeline and goal.
+- A use case cannot be created without a title.
+- The create view canonicalizes to a deep link; refresh restores the selection.
+
+### 5.3 Scoring
+
+![Use-case detail](screenshots/06-use-case-detail.png)
+
+*Fig. 7 — A use-case detail page (Retail Waste Reduction).*
+
+- A use case has two numbers you should not confuse:
+  - **Overall readiness score** — the AI-provided holistic field, set by the
+    scoring service; it is *not* the sum of the dimension weights.
+  - **Dimension scores** — a table of dimensions (weighted), with weights from
+    the scoring configuration. The weighted column sums to something
+    different from the overall score by design (the overall field is holistic);
+    the UI states this explicitly.
+- Scoring breakdown shows the dimensions, their weights (must be a fraction
+  in (0, 1]) and their per-dimension readiness.
+- Score review: a human can approve / reject / request changes in use-case
+  detail, and the review history shows the decisions.
+
+### 5.4 Admin scoring configuration
+
+Admins configure scoring dimension weights:
+
+- Existing versions are read-only once approved; you create a new version via
+  a form.
+- Each dimension has a name and a weight in (0, 1] — outside that range the
+  form is rejected.
+- Creating a version with the same name as an existing one in the same version
+  is rejected (409).
+- Approving a version that has no scores is not allowed (clear error).
+- The admin can approve / reject / request changes and the use-case detail
+  refreshes after the action.
+
+---
+
+## 6. Portfolio Analytics
+
+Four portfolio-grade views, grouped under **Portfolio Analytics** in the sidebar:
+
+- **Impact Matrix** — multi-dimension impact per customer/account.
+- **Department Comparison** — department-level rollups.
+- **Readiness Insights** — trends and correlation analysis, opened either as
+  `analytics-correlation` or the `analytics-trends` alias (same dashboard,
+  section-aware headers and content).
+- **Business Impact** — business-level impact story.
+
+Each view has one `<h1>`, a tab title of `<Label> · S-A-I-L`, and the
+section-aware PageHeader. Exporting happens via the Export view, not here.
+
+## 7. Global Intelligence
+
+### 7.1 Intelligence Import
+
+- Generic CSV import with a preview-then-confirm mapping (unknown columns are
+  preserved, gaps are distinguished from zeros).
+- Import panes (config-gated, generic — not customer-specific):
+  - NetSuite
+  - RVTools (Red Hat)
+  - Azure Document Intelligence
+  - Generic CSV
+
+The import page never silently drops data; the preview shows the mapping
+before anything is imported.
+
+### 7.2 Collaboration (Comments)
+
+- Per use-case comment threads; the sidebar Comments view auto-opens the first
+  accessible thread.
+- Add a comment, reply, and see the thread's messages in reverse order.
+- Comments are per customer — non-admins only see threads they have
+  access to.
+
+### 7.3 Notifications
+
+![Notifications](screenshots/08-notifications.png)
+
+*Fig. 8 — The Notifications view (empty state).*
+
+- A notification bell in the header (opens a portal panel; Escape and real
+  mousedown-outside close it).
+- The Notifications view lists items with filters and an empty state ("All
+  caught up").
+
+### 7.4 Export
+
+![Export page](screenshots/07-export.png)
+
+*Fig. 9 — The Export flow (customer selection + output format).*
+
+Exports are computed **from a chosen customer + assessment round**, never
+from ad-hoc selections.
+
+- Pick a customer and a round from the selector; formats are PDF, Excel, CSV.
+- The PDF shows the formatted report for that round's use cases; Excel is a
+  multi-sheet workbook; CSV is the round's use cases.
+- The Export flow is the only export surface — the legacy "Export PDF"
+  sidebar entry opens the same flow pre-focused on PDF.
+- Formulas in exported cells are neutralized (cells beginning with `=`, `+`,
+  `-`, `@` are prefixed with an apostrophe) so spreadsheet apps cannot execute
+  them.
+
+---
+
+## 8. Settings
+
+### 8.1 Appearance
+
+![Settings — Appearance](screenshots/13-settings.png)
+
+*Fig. 10 — Settings, Appearance tab.*
+
+- Theme: **Light** or **Dark** (system is not an option — pick one).
+- Font size: **Small / Medium / Large**.
+- Compact mode: density tokens drive spacing; compact mode is also remembered.
+
+- **Save appearance** applies and stores the preferences against your account.
+- **Reset appearance** restores the defaults (and warns via a confirm dialog).
+- Compact mode shows a short confirmation that reverts if you do not scroll in
+  under 10 seconds (the reset is a safety net).
+
+### 8.2 Account
+
+- Read-only profile (name, role, email, department).
+- Change password — current password, new password, confirm.
+  - New password must meet the server policy (≥ 12 characters).
+  - Mismatch and weak passwords are blocked by the form.
+
+### 8.3 About
+
+- About panel shows the product name, version, and repository link.
+
+---
+
+## 9. Admin
+
+Admin privileges are required for the whole Admin section. Non-admins cannot
+reach any of it; non-admins with `ps_admin` role may still see the Global
+Admin dashboard's third-party services section only.
+
+### 9.1 Pending Approvals
+
+Users who requested access wait to be approved / rejected here.
+
+- **All users** tab lists every user; you can add, edit, or reset a password
+  (admin-only reset; self-service change is in Settings).
+- Pending users can approve / reject; creating a pending user with the same
+  username as an existing account is rejected.
+- The admin table is horizontally contained and scrolls inside its own
+  container.
+
+### 9.2 Application Settings
+
+Slack and Teams integrations:
+
+- Toggle the integration; enter credentials (webhook URL / channel).
+- **Test Connection** sends a real outbound test message — expect a visible
+  success banner on Slack/Teams (and a failure notice otherwise).
+- Changes apply to the running application; the About panel shows the active
+  integrations.
+
+### 9.3 Global Admin Dashboard
+
+- Global Totals (customers, portfolio impact), Customer Portfolio (per-customer
+  table), Users statistics, Third-party Services (vendors + fees), app health.
+- Each view has a single `<h1>Global Admin Dashboard</h1>` and a matching tab
+  title.
+
+### 9.4 Customer Ownership
+
+- Per-customer owner listing with role; admins can open a customer's detail
+  directly from the row.
+
+---
+
+## 10. Accounts and sessions
+
+- Logout from the sidebar user chip button; the httpOnly cookie is cleared and
+  the SPA returns to the login view.
+- Cookie lifetime = token lifetime (8 h default; `SAIL_TOKEN_EXPIRE_MINUTES`).
+  On a page reload the cookie carries the session.
+- Appearance preferences (theme/font size/compact) are per-account and sync
+  across devices.
+- The SPA never stores the session token in localStorage — only advisory UI
+  hints (username, roles), which are advisory and never authorize anything.
+- API clients use the body token; CORS is disabled by default, so browsers do
+  not call the API cross-origin.
+
+---
+
+## 11. Keyboard, accessibility, and screen reader notes
+
+- Every page lands on a single `<h1>` and a `<Label> · S-A-I-L` tab title.
+- Skip link — focusable "Skip to main content" link at the top of the screen;
+  the rest of the app has a focus ring that does not clip.
+- Dialogs (edit, reset password, ConfirmDialog) trap focus inside them, close
+  on Escape, and return focus to the triggering control.
+- Notification bell: opens and closes on click, Escape, and real outside
+  mousedown (synthetic dispatches do not reproduce this in automated tests).
+- Tables that exceed the viewport scroll horizontally inside their container
+  with a visible fade and `tabIndex=0`.
+- Reduced-motion preference is respected (no animated transitions).
+
+---
+
+## 12. Troubleshooting
+
+- **429 — Rate limit exceeded** — the error says how long to wait (e.g.
+  "try again in about 5 minutes"). Login is limited by authentication
+  *failures* (not successes); keep the browser session tab open.
+- **Unknown view id** — the app shows a neutral "Select a section" screen,
+  not an error. Use a valid sidebar path.
+- **409 — duplicate user** — the username already exists; use another or reset.
+- **Export failed / no round selected** — verify the customer and round, then
+  retry; the Export page is the only surface that produces files.
+- **403 Access denied** — you are not admin; the admin surface is gated on the
+  server side.
+- **Loading long** — most surfaces have a skeleton; if content does not appear
+  in roughly 30 seconds and a console error is visible, check your network
+  and the server logs.
+
+---
+
+## 13. What this release deliberately does not do
+
+- No Jira, no team-ops (membership grant/ownership transfer), no admin
+  project config, no technology dependency CRUD — API-only, no UI surface
+  (the API remains available for integrators).
+- No sandbox / demo accounts in production — the demo seed is disabled on
+  fresh production databases unless you run `python -m backend.seed --csv` or
+  `--admin-only`.
+- No multi-tenancy — single-tenant per deployment.
+
+---
+
+## 14. Getting the most out of S-A-I-L
+
+- Use the deep links (`?customer_id=`, `?view=`) to build bookmarks and
+  dashboards your team can share.
+- In the Export flow, attach the round to a customer — the export is
+  round-scoped; ad-hoc selections are not supported by design.
+- Use the Dashboard "My View" toggle to scope to your team or see the whole
+  portfolio (admins only).
+- For keyboard-heavy navigation, tab through the sidebar top-down: it lands
+  on the section roots as real buttons.

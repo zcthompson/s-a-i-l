@@ -55,6 +55,18 @@ transfer), admin project settings (app name, maintenance mode, and
 categories), and technology dependency management are available via API in
 this release without a UI surface.
 
+## Documents
+
+- [docs/USER_MANUAL.md](docs/USER_MANUAL.md) — the full user manual: tasks,
+  screens, workflows, roles, troubleshooting.
+- [docs/ADMIN_MANUAL.md](docs/ADMIN_MANUAL.md) — the admin manual: user and
+  application management, scoring governance, security.
+- [docs/CHANGELOG.md](docs/CHANGELOG.md) — versioned release notes (Keep a
+  Changelog format).
+- [docs/SECURITY_PLAN.md](docs/SECURITY_PLAN.md) — the security review record
+  (Findings and plan of record).
+- [docs/GLOSSARY.md](docs/GLOSSARY.md) — product terms.
+
 ## Tests
 
 ```sh
