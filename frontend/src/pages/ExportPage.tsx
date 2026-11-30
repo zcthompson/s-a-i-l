@@ -190,34 +190,36 @@ export function ExportPage({ initialFormat }: ExportPageProps = {}) {
         </select>
       </div>
 
-      {/* Step 2 — assessment round */}
-      {customerName !== '' && (
-        <div style={{ marginBottom: '20px' }}>
-          <label htmlFor="export-round" style={labelStyle}>
-            2. Assessment round
-          </label>
+      {/* Step 2 — assessment round (kept visible even before a customer is
+          chosen, so the flow never visually jumps 1 → 3) */}
+      <div style={{ marginBottom: '20px' }}>
+        <label htmlFor="export-round" style={labelStyle}>
+          2. Assessment round
+        </label>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
             <select
               id="export-round"
               aria-label="Select assessment round to export"
               value={assessmentId ?? ''}
               onChange={(e) => setAssessmentId(e.target.value ? Number(e.target.value) : null)}
-              disabled={loadingRounds || rounds.length === 0}
+              disabled={customerName === '' || loadingRounds || rounds.length === 0}
               style={{
                 flex: '1 1 240px',
                 minWidth: 0,
                 maxWidth: '100%',
                 ...selectStyle,
-                opacity: loadingRounds || rounds.length === 0 ? 0.6 : 1,
-                cursor: loadingRounds || rounds.length === 0 ? 'not-allowed' : 'pointer',
+                opacity: customerName === '' || loadingRounds || rounds.length === 0 ? 0.6 : 1,
+                cursor: customerName === '' || loadingRounds || rounds.length === 0 ? 'not-allowed' : 'pointer',
               }}
             >
               <option value="">
-                {loadingRounds
-                  ? 'Loading rounds…'
-                  : rounds.length === 0
-                    ? 'No assessment rounds yet for this customer'
-                    : 'Select a round…'}
+                {customerName === ''
+                  ? 'Select a customer first…'
+                  : loadingRounds
+                    ? 'Loading rounds…'
+                    : rounds.length === 0
+                      ? 'No assessment rounds yet for this customer'
+                      : 'Select a round…'}
               </option>
               {rounds.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -225,7 +227,7 @@ export function ExportPage({ initialFormat }: ExportPageProps = {}) {
                 </option>
               ))}
             </select>
-            {selectedAssessment && (
+            {selectedAssessment && customerName !== '' && (
               <span style={{
                 padding: '4px 12px',
                 borderRadius: 'var(--radius)',
@@ -239,8 +241,7 @@ export function ExportPage({ initialFormat }: ExportPageProps = {}) {
               </span>
             )}
           </div>
-        </div>
-      )}
+      </div>
 
       {/* Step 3 — output format */}
       <div style={{ marginBottom: '12px', fontSize: '0.9rem', fontWeight: 600, color: 'var(--ink)' }}>

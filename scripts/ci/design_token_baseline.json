@@ -421,7 +421,7 @@
   "frontend/src/components/GlobalAdminDashboard.tsx": [
     "132:off-scale fontSize 0.85rem",
     "137:off-scale fontSize 0.85rem",
-    "331:off-scale fontSize 0.9rem",
+    "351:off-scale fontSize 0.9rem",
     "83:off-scale fontSize 1.875rem"
   ],
   "frontend/src/components/GlobalErrorBoundary.tsx": [
@@ -968,7 +968,7 @@
     "153:off-scale fontSize 0.9rem",
     "167:off-scale fontSize 0.9rem",
     "173:off-scale fontSize .9rem",
-    "246:off-scale fontSize 0.9rem",
+    "247:off-scale fontSize 0.9rem",
     "42:off-scale fontSize 0.9rem",
     "51:off-scale fontSize 0.95rem"
   ],

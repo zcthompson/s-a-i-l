@@ -202,10 +202,22 @@ export function GlobalAdminDashboard({ userIsAdmin, userRole }: GlobalAdminDashb
       });
   }, [isAdmin]);
   
+  const header = (
+    <h1 style={{ margin: 0, fontSize: '1.5rem', color: 'var(--ink)' }}>Global Admin Dashboard</h1>
+  );
+  const containerStyle: React.CSSProperties = {
+    padding: 'clamp(10px, 3vw, 24px)',
+    maxWidth: '1400px',
+    minWidth: 0,
+    margin: '0 auto',
+    boxSizing: 'border-box',
+  };
+
   if (!canViewServices) {
     return (
-      <div style={styles.centerPadded}>
-        <div style={styles.error}>
+      <div style={containerStyle}>
+        {header}
+        <div style={{ ...styles.error, marginTop: '1rem' }}>
           Admin or third-party services administrator privileges required to access this dashboard
         </div>
       </div>
@@ -213,31 +225,39 @@ export function GlobalAdminDashboard({ userIsAdmin, userRole }: GlobalAdminDashb
   }
 
   if (!isAdmin) {
-    return <div style={styles.spaceY}><ThirdPartyServicesAdminSection /></div>;
+    return <div style={containerStyle}><div style={styles.spaceY}>{header}<ThirdPartyServicesAdminSection /></div></div>;
   }
   
   if (loading) {
     return (
-      <div role="status" aria-label="Loading global admin statistics" style={{ ...styles.spaceY }}>
-        <Skeleton height={140} />
-        <Skeleton height={260} />
+      <div style={containerStyle}>
+        <div style={{ ...styles.spaceY }}>
+          {header}
+          <div role="status" aria-label="Loading global admin statistics">
+            <Skeleton height={140} />
+            <Skeleton height={260} />
+          </div>
+        </div>
       </div>
     );
   }
   
   if (error) {
     return (
-      <div style={styles.centerPadded}>
-        <div style={styles.error}>{error}</div>
+      <div style={containerStyle}>
+        {header}
+        <div style={{ ...styles.error, marginTop: '1rem' }}>{error}</div>
       </div>
     );
   }
   
-  if (!stats) return null;
+  if (!stats) return <div style={containerStyle}><div style={styles.spaceY}>{header}</div></div>;
   
   return (
-    <div style={styles.spaceY}>
-      {/* 1. Global totals — customer count + account impact */}
+    <div style={containerStyle}>
+      <div style={styles.spaceY}>
+        {header}
+        {/* 1. Global totals — customer count + account impact */}
       <div style={styles.card}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--neutral-800)', marginBottom: '1rem' }}>Global Totals</h2>
         <div style={styles.totalsGrid}>
@@ -250,7 +270,7 @@ export function GlobalAdminDashboard({ userIsAdmin, userRole }: GlobalAdminDashb
             <div style={{ ...styles.largeBold, color: 'var(--status-positive)' }}>
               {formatImpact(impact?.total_impact.value, impact?.coverage, impact?.total_impact.currency, { currencyNote: false })}
             </div>
-            <div style={{ ...styles.smallLabel, marginTop: '0.25rem' }}>
+            <div style={{ ...styles.smallLabel, marginTop: '0.45rem' }}>
               {impact ? `${impact.total_impact.perspective.replace('_', ' ')}, ${impact.total_impact.realization_basis}` : 'Not quantified'}
             </div>
           </div>
@@ -259,14 +279,14 @@ export function GlobalAdminDashboard({ userIsAdmin, userRole }: GlobalAdminDashb
             <div style={{ ...styles.largeBold, color: 'var(--brand-700)' }}>
               {pipelineKpi(impact?.pipeline).value}
             </div>
-            <div style={{ ...styles.smallLabel, marginTop: '0.25rem' }}>{pipelineKpi(impact?.pipeline).detail}</div>
+            <div style={{ ...styles.smallLabel, marginTop: '0.45rem' }}>{pipelineKpi(impact?.pipeline).detail}</div>
           </div>
           <div data-testid="renewals-kpi">
             <div style={styles.smallLabel}>{RENEWAL_KPI_LABEL}</div>
             <div style={{ ...styles.largeBold, color: 'var(--brand-700)' }}>
               {renewalKpi(impact?.renewals).value}
             </div>
-            <div style={{ ...styles.smallLabel, marginTop: '0.25rem' }}>{renewalKpi(impact?.renewals).detail}</div>
+            <div style={{ ...styles.smallLabel, marginTop: '0.45rem' }}>{renewalKpi(impact?.renewals).detail}</div>
           </div>
         </div>
       </div>
@@ -340,7 +360,8 @@ export function GlobalAdminDashboard({ userIsAdmin, userRole }: GlobalAdminDashb
       <ThirdPartyServicesAdminSection customers={stats.customers} />
 
       {/* 5. App health — system vitals as the footer */}
-      <AppHealthCard />
+        <AppHealthCard />
+      </div>
     </div>
   );
 }

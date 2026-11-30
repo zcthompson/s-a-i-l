@@ -43,3 +43,15 @@ it('preserves assessment scope and a linked format suggestion on global export',
   await screen.findByRole('alert');
   expect(apiMock.exportExcel).toHaveBeenCalledWith(customer.name, undefined, 37);
 });
+
+it('keeps the assessment-round step visible before a customer is selected', async () => {
+  apiMock.listCustomers.mockResolvedValue([customer]);
+  render(<ExportPage />);
+  await screen.findByLabelText('Select customer to export');
+  // Step 2 must exist (muted, disabled) even with no customer picked —
+  // the flow must never jump 1 -> 3.
+  expect(screen.getByText('2. Assessment round')).toBeTruthy();
+  const round = screen.getByLabelText('Select assessment round to export') as HTMLSelectElement;
+  expect(round.disabled).toBe(true);
+  expect(screen.getByText('3. Output format')).toBeTruthy();
+});

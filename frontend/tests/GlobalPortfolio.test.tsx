@@ -108,6 +108,14 @@ describe('gcm-p5 MyDashboard', () => {
 });
 
 describe('gcm-p5 GlobalAdminDashboard', () => {
+  it('renders a single h1 in the loaded state', async () => {
+    impactFn.mockResolvedValue(quantified);
+    render(<GlobalAdminDashboard userIsAdmin />);
+    await screen.findByText('Customer Portfolio');
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1.textContent).toBe('Global Admin Dashboard');
+  });
+
   it('drops use-case counts, readiness and score bands; keeps customers, impact, users', async () => {
     impactFn.mockResolvedValue(quantified);
     render(<GlobalAdminDashboard userIsAdmin />);
