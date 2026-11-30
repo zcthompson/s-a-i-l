@@ -861,7 +861,7 @@
     "62:off-scale fontSize 0.8rem"
   ],
   "frontend/src/lib/accountAppearance.ts": [
-    "9:off-scale fontSize small"
+    "12:off-scale fontSize small"
   ],
   "frontend/src/lib/preferences.ts": [
     "28:off-scale fontSize medium",
@@ -983,10 +983,10 @@
     "51:off-scale fontSize 0.95rem"
   ],
   "frontend/src/pages/Home.tsx": [
-    "56:off-scale fontSize 1.2rem",
-    "73:off-scale fontSize 0.9rem",
+    "57:off-scale fontSize 1.2rem",
+    "74:off-scale fontSize 0.9rem",
     "750:off-scale fontSize 0.85rem",
-    "78:off-scale fontSize 0.85rem",
+    "79:off-scale fontSize 0.85rem",
     "913:off-scale fontSize 1.2rem",
     "937:off-scale fontSize 1.1rem",
     "939:off-scale fontSize 0.85rem",

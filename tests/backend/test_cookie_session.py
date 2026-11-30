@@ -7,7 +7,6 @@ no bearer token is sent.
 """
 
 import backend.auth as _auth_mod
-
 from backend.auth import COOKIE_NAME
 
 # The conftest environment replaces hash_password with the constant fake hash,
