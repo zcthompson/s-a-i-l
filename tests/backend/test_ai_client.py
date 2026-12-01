@@ -59,3 +59,46 @@ def test_json_extracted_from_surrounding_text():
     result = _parse(payload)
     assert result["overall_score"] == 58.0
     assert result["dimension_scores"][0]["score"] == 55.0
+
+
+def test_score_and_complete_pass_enable_thinking_false(monkeypatch):
+    """Both scored paths must disable thinking via chat_template_kwargs.
+
+    Qwen 3.5 + vLLM (e.g. RedHatAI/Qwen3.5-9B-NVFP4) IGNORES a top-level
+    enable_thinking (silent no-op) — it must be nested in
+    chat_template_kwargs, which is what the client sends. A regression here
+    would mean visible reasoning traces on every scored call.
+    """
+    import asyncio
+
+    import backend.clients.ai_client as mod
+
+    captured = []
+
+    class FakeResponse:
+        def raise_for_status(self): return None
+        def json(self):
+            return {"choices": [{"message": {"content": json.dumps({
+                "dimension_scores": [{"name": "Data Readiness", "score": 8.0, "weight": 0.2}],
+                "overall_score": 72.0,
+                "reasoning": "ok",
+            })}, "finish_reason": "stop"}]}
+
+    class FakeAsyncClient:
+        def __init__(self, **kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): return False
+        async def post(self, url, headers=None, json=None):
+            captured.append(json)
+            return FakeResponse()
+
+    monkeypatch.setattr(mod.httpx, "AsyncClient", FakeAsyncClient)
+    client = AIClient(overrides={"ai_endpoint": "http://test.local/v1", "api_key": "test-key", "ai_model": "qwen35-9b"})
+
+    asyncio.run(client.complete("system", "user", max_tokens=100))
+    asyncio.run(client.score_use_case({"title": "x"}))
+
+    assert len(captured) == 2
+    for payload in captured:
+        assert payload["chat_template_kwargs"] == {"enable_thinking": False}
+        assert "enable_thinking" not in payload
