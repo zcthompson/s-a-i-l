@@ -76,7 +76,12 @@ def llm(monkeypatch):
 
     async def complete(self, system_prompt, user_prompt, max_tokens=700, timeout=60.0):
         state["calls"].append(user_prompt)
-        reply = state["reply"]
+        # A queue overrides the default reply; the last value is sticky.
+        queue = state.get("reply_queue")
+        if isinstance(queue, list) and queue:
+            reply = queue.pop(0) if len(queue) > 1 else queue[0]
+        else:
+            reply = state["reply"]
         if isinstance(reply, Exception):
             raise reply
         return reply if isinstance(reply, str) else json.dumps(reply)
@@ -395,3 +400,23 @@ def test_migration_roundtrip(tmp_path):
     with sqlite3.connect(path) as db:
         assert db.execute("SELECT name, headcount FROM customers WHERE id=900001").fetchone() == (
             "Synthetic sentinel", None)
+
+
+def test_validation_failure_retries_once_and_succeeds(post, llm):
+    invalid = {"contacts": [{"display_name": "Robin Example", "title": "CIO"}],
+               "technologies": [], "profile_facts": []}
+    llm["reply_queue"] = [invalid, answer(contacts=[contact()], technologies=[tech()], facts=[fact()])]
+    result = post()
+    assert result.status_code == 200, result.text
+    assert len(llm["calls"]) == 2
+    # The repair prompt carries the validation errors (not the evidence).
+    assert "did not validate" in llm["calls"][1]
+
+
+def test_validation_failure_twice_is_502(post, llm):
+    invalid = {"contacts": [{"display_name": "Robin Example", "title": "CIO"}],
+               "technologies": [], "profile_facts": []}
+    llm["reply_queue"] = [invalid, invalid]
+    result = post()
+    assert result.status_code == 502
+    assert len(llm["calls"]) == 2
