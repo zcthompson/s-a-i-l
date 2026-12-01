@@ -2,7 +2,7 @@
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
 from backend.models.customer_technology import CATEGORIES, DEPLOYMENT_MODELS
 
@@ -68,8 +68,10 @@ class ScoredItem(BaseModel):
     score: int = Field(..., ge=1, le=10)
     rank: Literal["high", "medium", "low"]
     provenance: Literal["explicit", "derived", "suggested"]
-    confidence: float | None = Field(..., ge=0.0, le=1.0)
-    evidence: str = Field(..., max_length=4000)
+    # Small models drop these sometimes; both are genuinely optional in the
+    # report. Missing evidence means the item cannot be verified -> skipped.
+    confidence: float | None = Field(None, ge=0.0, le=1.0)
+    evidence: str = Field("", max_length=4000)
 
 
 class IngestContact(ScoredItem):
@@ -83,10 +85,23 @@ class IngestContact(ScoredItem):
 class IngestTechnology(ScoredItem):
     name: str = Field(..., min_length=1, max_length=255)
     vendor: str | None = Field(None, max_length=255)
-    category: Literal[tuple(CATEGORIES)] | None = None
+    # Small models emit labels outside the inventory set (e.g. "commerce",
+    # "crm"): accept any string and keep only known categories; unknown maps
+    # to None upstream, which the service persists as "other".
+    category: str | None = Field(None, max_length=50)
     version_edition: str | None = Field(None, max_length=255)
-    deployment_model: Literal[tuple(DEPLOYMENT_MODELS)] | None = None
+    deployment_model: str | None = Field(None, max_length=50)
     quantity: int | None = Field(None, ge=1, le=2**31 - 1)
+
+    @field_validator("category")
+    @classmethod
+    def _valid_category(cls, v):
+        return v if v in CATEGORIES else None
+
+    @field_validator("deployment_model")
+    @classmethod
+    def _valid_deployment_model(cls, v):
+        return v if v in DEPLOYMENT_MODELS else None
 
 
 class IngestFact(ScoredItem):
