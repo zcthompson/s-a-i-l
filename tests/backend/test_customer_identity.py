@@ -100,7 +100,9 @@ def _snapshot(path):
     with sqlite3.connect(path) as con:
         tables = [row[0] for row in con.execute("SELECT name FROM sqlite_master WHERE type='table'")
                   if row[0] not in ("sqlite_sequence", "alembic_version")]
-        return {table: con.execute(f'SELECT * FROM "{table}" ORDER BY rowid').fetchall() for table in tables}
+        return {table: ([r[1] for r in con.execute(f'PRAGMA table_info("{table}")')],
+                       con.execute(f'SELECT * FROM "{table}" ORDER BY rowid').fetchall())
+                for table in tables}
 
 
 def test_migration_preserves_all_data_and_reserves_historical_ids(tmp_path):
@@ -110,13 +112,19 @@ def test_migration_preserves_all_data_and_reserves_historical_ids(tmp_path):
     try:
         with Session(engine) as db:
             user = User(username="Synthetic identity owner", approved=1, is_active=1)
-            customer = Customer(id=3, name="Synthetic preserved customer", branch="Synthetic branch")
-            db.add_all([user, customer])
+            db.add(user)
+            # Seed the customer with a raw insert: the schema at 0021 lacks
+            # columns added by migrations that run later (profile facts),
+            # so the ORM Customer would insert values the old table lacks.
+            from sqlalchemy import text as sa_text
+            db.execute(sa_text(
+                "INSERT INTO customers (id, name, branch) VALUES (3, 'Synthetic preserved customer', 'Synthetic branch')"
+            ))
             db.flush()
             db.add_all([
-                CustomerUser(user_id=user.id, customer_id=customer.id, role="owner"),
-                CustomerContact(customer_id=customer.id, display_name="Synthetic preserved contact"),
-                CustomerTechnology(customer_id=customer.id, name="Synthetic preserved technology", category="software"),
+                CustomerUser(user_id=user.id, customer_id=3, role="owner"),
+                CustomerContact(customer_id=3, display_name="Synthetic preserved contact"),
+                CustomerTechnology(customer_id=3, name="Synthetic preserved technology", category="software"),
             ])
             _audit(db, 5000, "customer.delete", datetime(2020, 1, 1), "Synthetic historical actor")
             db.commit()
@@ -127,9 +135,14 @@ def test_migration_preserves_all_data_and_reserves_historical_ids(tmp_path):
         indexes = con.execute("SELECT name, sql FROM sqlite_master WHERE type='index' AND tbl_name='customers' ORDER BY name").fetchall()
     _alembic(path, "upgrade", "head")
     after = _snapshot(path)
-    assert {table: after[table] for table in before} == before
-    assert after["redhat_opportunity_imports"] == []
-    assert after["redhat_opportunity_rows"] == []
+    # Migrations legitimately add nullable columns: compare the data of the
+    # pre-migration columns, not the whole table shape.
+    for table, (before_cols, before_rows) in before.items():
+        after_cols, after_rows = after[table]
+        idx = [after_cols.index(c) for c in before_cols]
+        assert sorted(tuple(row[i] for i in idx) for row in after_rows) == sorted(before_rows)
+    assert after["redhat_opportunity_imports"][1] == []
+    assert after["redhat_opportunity_rows"][1] == []
     _alembic(path, "check")
     with sqlite3.connect(path) as con:
         assert con.execute("PRAGMA foreign_key_check").fetchall() == []

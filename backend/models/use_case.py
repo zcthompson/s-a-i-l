@@ -4,6 +4,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Column,
     DateTime,
     Float,
@@ -61,6 +62,14 @@ class Customer(Base):
     # "needs_review" marks placeholder accounts whose primary
     # owner is not yet confirmed (admin ownership-review queue). NULL = normal.
     ownership_status = Column(String(20), nullable=True, default=None)
+    # Profile facts (deep ingest). NULL = unknown; ``provenance`` is keyed by
+    # fact field. BigInteger: annual revenue exceeds 32 bits.
+    headcount = Column(Integer, nullable=True)
+    annual_revenue_usd = Column(BigInteger, nullable=True)
+    revenue_band = Column(String(100), nullable=True)
+    industry = Column(String(255), nullable=True)
+    hq_location = Column(String(255), nullable=True)
+    provenance = Column(JSON(none_as_null=True), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

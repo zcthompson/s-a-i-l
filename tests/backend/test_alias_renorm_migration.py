@@ -14,7 +14,14 @@ import sys
 import unicodedata
 from pathlib import Path
 
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def _script_head():
+    return ScriptDirectory.from_config(Config(str(ROOT / "alembic.ini"))).get_current_head()
 
 
 def _new_norm(value):
@@ -68,7 +75,7 @@ def test_renormalize_migration_disposable_roundtrip(tmp_path):
 
     _run(env, "upgrade", "head")
     with sqlite3.connect(path) as db:
-        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("0030_renormalize_customer_aliases",)
+        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == (_script_head(),)
         rows = _rows(db)
         assert sorted(rows) == [1, 2, 3]
         assert rows[1] == ("Alpha Group", "alpha group")

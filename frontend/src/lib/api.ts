@@ -46,6 +46,7 @@ import type { Deal, DealHistoryEntry, DealInput, PipelineStage } from '../types/
 import type { AccountHealthResponse } from "../types/accountHealth";
 import type { RedHatOpportunityImportResult, RedHatOpportunityImportSummary, RedHatOpportunityReport } from "../types/redhatOpportunity";
 import type { Activity, ActivityCreate, ActivityUpdate, MyTask, Task, TaskCreate, TaskPromote, TaskPromotionResponse, TaskUpdate } from "../types/engagement";
+import type { DeepIngestPayload, DeepIngestReport } from "../types/deepIngest";
 import type { ContactCoverage, ContactCreate, ContactUpdate, CustomerContact } from "../types/contact";
 import type {
   StrategyLinks, StrategyLinksUpdate, StrategyPlan, StrategySnapshot, StrategySnapshotList,
@@ -953,6 +954,10 @@ export const api = {
   deleteContact: (id: number) => request<void>(`/contacts/${id}/`, undefined, { method: "DELETE" }),
   getContactCoverage: (customerId: number) =>
     request<ContactCoverage>(`/customers/${customerId}/contacts/coverage/`),
+
+  // Normalizes and applies in one request (no staging). No trailing slash: matches the backend route.
+  deepIngest: (customerId: number, payload: DeepIngestPayload) =>
+    request<DeepIngestReport>(`/customers/${customerId}/deep-ingest`, undefined, { method: "POST", body: JSON.stringify(payload) }),
 
   // ── Activities + tasks (H5) ─────────────────────────────────────────
   getWorkspaceActions: (customerId: number) => request<{ customer_id: number; capabilities: Record<string, boolean>; assignees: { id?: number; username: string; display_name: string }[] }>(`/customers/${customerId}/workspace-actions/`),

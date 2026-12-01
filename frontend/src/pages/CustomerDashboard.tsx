@@ -50,6 +50,7 @@ const CustomerKnowledgeBrowser = lazy(() => import('../components/CustomerKnowle
 const TechnologyInventory = lazy(() => import('../components/TechnologyInventory').then(m => ({ default: m.TechnologyInventory })));
 const SalesNotes = lazy(() => import('../components/SalesNotes').then(m => ({ default: m.SalesNotes })));
 const ContactsPanel = lazy(() => import('../components/ContactsPanel').then(m => ({ default: m.ContactsPanel })));
+const DeepIngestPanel = lazy(() => import('../components/DeepIngestPanel').then(m => ({ default: m.DeepIngestPanel })));
 const ActivitiesPanel = lazy(() => import('../components/ActivitiesPanel').then(m => ({ default: m.ActivitiesPanel })));
 const TasksPanel = lazy(() => import('../components/TasksPanel').then(m => ({ default: m.TasksPanel })));
 const AccountBriefPanel = lazy(() => import('../components/AccountBriefPanel').then(m => ({ default: m.AccountBriefPanel })));
@@ -1682,6 +1683,12 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
 
             {area === 'technology-inventory' && selectedCustomer && (
               <TechnologyInventory allowWrite={workspaceActions?.capabilities.technology ?? false} customerId={selectedCustomer.id} userRole={userRole} />
+            )}
+
+            {area === 'deep-ingest' && selectedCustomer && (
+              // Backend gate: admin or sales manager, with edit rights ('technology' is the edit capability).
+              <DeepIngestPanel key={`deep-ingest-${selectedCustomer.id}`} customerId={selectedCustomer.id}
+                allowWrite={(getAuthIsAdmin() || getAuthSalesRole() === 'sales_manager') && (workspaceActions?.capabilities.technology ?? false)} />
             )}
 
             {area === 'sales-notes' && selectedCustomer && (

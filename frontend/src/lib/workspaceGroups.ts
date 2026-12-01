@@ -32,6 +32,7 @@ export const WORKSPACE_GROUPS: readonly WorkspaceGroup[] = [
       { id: 'intelligence-summary', label: 'Summary' },
       { id: 'technology-inventory', label: 'Technology' },
       { id: 'customer-knowledge', label: 'Knowledge' },
+      { id: 'deep-ingest', label: 'Deep Ingest' },
       { id: 'sales-notes', label: 'Sales Notes' },
       { id: 'account-brief', label: 'Brief' },
       { id: 'third-party-services', label: 'Third-Party Services' },
