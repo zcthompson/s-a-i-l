@@ -95,7 +95,8 @@ def _numbers(text: str) -> set:
             for number, unit in _NUMBER.findall(_norm(text))}
 
 
-def build_prompt(evidence_text: str) -> str:
+def build_prompt(evidence_text: str, repair: str | None = None) -> str:
+    repair_note = f"{repair}\n\n" if repair else ""
     return f"""Return ONLY a JSON object with EXACTLY these keys (empty arrays when nothing applies):
 {{"contacts": [CONTACT], "technologies": [TECH], "profile_facts": [FACT]}}
 
@@ -113,7 +114,7 @@ FACT adds "field" ({'|'.join(_FACT_FIELDS)}) and "value" (normalized; headcount 
 Use null for any value the evidence does not state. Do not add other keys. Do not convert
 currencies, estimate numbers, or turn a range into a number.
 
-Evidence:
+{repair_note}Evidence:
 {evidence_text}"""
 
 
@@ -126,17 +127,40 @@ def _ask_model(settings: dict, evidence_text: str) -> DeepIngestResponse:
     if (settings.get("enabled") is False or not (settings.get("ai_endpoint") or "").strip()
             or not (settings.get("api_key") or "").strip()):
         raise EnrichmentError("llm_unavailable", "The application LLM is not configured")
-    try:
-        content = _run_async(_complete(settings, build_prompt(evidence_text)))
-    except Exception as exc:
-        # Log the class only: messages can carry endpoints or evidence.
-        logger.warning("deep ingest: LLM call failed (%s)", type(exc).__name__)
-        raise EnrichmentError("llm_unavailable", "The application LLM call failed") from exc
-    payload = extract_json_object(content)
-    try:
-        return DeepIngestResponse.model_validate(payload)
-    except ValidationError as exc:
-        raise EnrichmentError("invalid_schema", "The model response failed schema validation") from exc
+    prompt = build_prompt(evidence_text)
+    last_error: ValidationError | None = None
+    # Bounded repair loop: small models return slightly off-spec JSON; one
+    # validation-error-driven retry repairs the common class without
+    # weakening the final strict check. A second failure is still a hard error.
+    for attempt in range(2):
+        try:
+            content = _run_async(_complete(settings, prompt))
+        except Exception as exc:
+            # Log the class only: messages can carry endpoints or evidence.
+            logger.warning("deep ingest: LLM call failed (%s)", type(exc).__name__)
+            raise EnrichmentError("llm_unavailable", "The application LLM call failed") from exc
+        payload = extract_json_object(content)
+        try:
+            return DeepIngestResponse.model_validate(payload)
+        except ValidationError as exc:
+            last_error = exc
+            logger.info("deep ingest: model response failed validation (attempt %d)", attempt + 1)
+            if attempt == 1:
+                break
+            prompt = build_prompt(evidence_text, repair=_repair_note(exc))
+    raise EnrichmentError("invalid_schema", "The model response failed schema validation") from last_error
+
+
+def _repair_note(exc: ValidationError) -> str:
+    """A bounded repair hint derived from the VALIDATION errors only — never
+    from the evidence (the prompt stays injection-safe)."""
+    parts = []
+    for error in exc.errors()[:6]:
+        location = ".".join(str(part) for part in error.get("loc", ())) or "<root>"
+        parts.append(f"- {location}: {error.get('msg', 'invalid')[:240]}")
+    details = "\n".join(parts)
+    return ("Your previous response did not validate. Fix exactly these problems "
+            "and return ONLY the corrected JSON object, nothing else:\n" + details)
 
 
 def _may_fill(provenance: str, row) -> bool:
