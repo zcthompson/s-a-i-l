@@ -648,3 +648,19 @@ describe('W3 customer settings dialog contracts', () => {
     } finally { width.mockRestore(); content.mockRestore(); }
   });
 });
+
+describe('back to My Customers from an area (reported bug)', () => {
+  it('renders the My Customers list and drops the customer deep link', async () => {
+    render(<MemoryRouter initialEntries={['/?view=customers&customer=Energy%20Test%20Company&area=contacts']}><Home /></MemoryRouter>);
+    await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ }, { timeout: 5000 });
+    // Every area in the workspace has the breadcrumbs; the Customers crumb is the back path.
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    fireEvent.click(within(crumbs).getByRole('link', { name: 'Navigate to Customers' }));
+    // The My Customers side list renders, the customer workspace does not.
+    expect(await screen.findByRole('heading', { name: 'My Customers' }, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Select customer Energy Test Company' })).toBeTruthy();
+    // No customer is re-selected behind the list.
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 1, name: /Energy Test Company/ })).toBeNull();
+  });
+});

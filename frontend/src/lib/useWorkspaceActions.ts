@@ -11,5 +11,5 @@ export function useWorkspaceActions(customerId?: number) {
       .then(result => { if (alive) setData(result); }).catch(() => { if (alive) setError(true); });
     return () => { alive = false; };
   }, [customerId, attempt]);
-  return { data: data?.customer_id === customerId ? data : null, error, retry: () => setAttempt(value => value + 1) };
+  return { data: customerId !== undefined && data?.customer_id === customerId ? data : null, error, retry: () => setAttempt(value => value + 1) };
 }
