@@ -321,6 +321,14 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
       loadCustomerAndDepartments(selectedCustomerName);
     } else {
       customerLoadSeq.current += 1;
+      // Back to the My Customers list: clear the internal selection — the
+      // workspace must not keep rendering a stale customer behind the list.
+      if (selectedCustomer) {
+        setSelectedCustomer(null);
+        setCustomerUseCases([]);
+        setDepartmentObjects([]);
+        setSelectedUseCase(null);
+      }
       loadCustomers();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

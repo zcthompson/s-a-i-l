@@ -496,7 +496,17 @@ export function Home() {
       }
     }
     setCustomerAction(null);
-    if (view === 'customers') setSelectedCustomerName(null);
+    if (view === 'customers') {
+      setSelectedCustomerName(null);
+      // Tear the workspace down: drop the stale ?customer_id=/?area=/?customer_uc=
+      // deep link so the list renders instead of the hold-for-resolution
+      // skeleton (which waits on params this navigation just cleared).
+      setSearchParams((previous) => {
+        const next = new URLSearchParams(previous);
+        ['customer_id', 'customer', 'area', 'customer_uc', 'record_module', 'record_id', 'record_customer'].forEach(k => next.delete(k));
+        return next;
+      }, { replace: true });
+    }
     if (view === 'assessment-create') {
       // "New assessment" entry: always create mode — clear any stale edit state
       setEditMode(false);
