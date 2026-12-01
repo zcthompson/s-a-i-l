@@ -51,6 +51,7 @@ from backend.routes.customer_task import router as customer_task_router
 from backend.routes.customer_timeline import router as customer_timeline_router
 from backend.routes.customers import router as customers_router
 from backend.routes.deals import router as deals_router
+from backend.routes.deep_ingest import router as deep_ingest_router
 from backend.routes.departments import router as departments_router
 from backend.routes.export_pdf import router as export_pdf_router
 from backend.routes.global_admin import router as global_admin_router
@@ -246,6 +247,7 @@ app.include_router(technology_inventory_router)
 app.include_router(technology_dependencies_router)
 app.include_router(sales_notes_router)
 app.include_router(customer_contact_router)
+app.include_router(deep_ingest_router)
 app.include_router(customer_search_router)
 app.include_router(customer_activity_router)
 app.include_router(customer_task_router)

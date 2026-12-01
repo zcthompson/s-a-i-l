@@ -11,7 +11,7 @@
  * regression tests.
  */
 import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest';
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { Home } from '../src/pages/Home';
 import { CustomerDashboard } from '../src/pages/CustomerDashboard';
@@ -65,7 +65,7 @@ const { useCase, customer } = vi.hoisted(() => {
 
 // Mutable auth/role state: the default identity is the customer owner; the
 // sales-admin pin flips it (reset in afterEach).
-const { authState } = vi.hoisted(() => ({ authState: { salesRole: null as string | null, permission: 'owner', caseCustomerId: 7 } }));
+const { authState } = vi.hoisted(() => ({ authState: { salesRole: null as string | null, permission: 'owner', caseCustomerId: 7, canEditTechnology: false } }));
 
 const { customerMutation } = vi.hoisted(() => ({ customerMutation: { update: vi.fn(), remove: vi.fn(), deleteUseCase: vi.fn() } }));
 
@@ -79,7 +79,7 @@ const { apiStub } = vi.hoisted(() => {
     top_use_cases: [],
   };
   const methods: Record<string, (...args: any[]) => Promise<any>> = {
-    getWorkspaceActions: () => Promise.resolve({ customer_id: customer.id, capabilities: { use_case: true } }),
+    getWorkspaceActions: () => Promise.resolve({ customer_id: customer.id, capabilities: { use_case: true, technology: authState.canEditTechnology } }),
     updateCustomer: customerMutation.update,
     deleteCustomer: customerMutation.remove,
     deleteUseCase: customerMutation.deleteUseCase,
@@ -179,6 +179,7 @@ afterEach(() => {
   authState.salesRole = null;
   authState.permission = 'owner';
   authState.caseCustomerId = 7;
+  authState.canEditTechnology = false;
   cleanup();
 });
 
@@ -329,7 +330,7 @@ describe('two-level customer workspace navigation', () => {
     // Brief — the Account 360 derived feed).
     expect(primaryTabs()).toEqual([
       'Overview', 'Relationships', 'Pipeline', 'Intelligence', 'Value', 'Team',
-      'Summary', 'Technology', 'Knowledge', 'Sales Notes', 'Brief', 'Third-Party Services',
+      'Summary', 'Technology', 'Knowledge', 'Deep Ingest', 'Sales Notes', 'Brief', 'Third-Party Services',
     ]);
 
     fireEvent.click(tab('Value'));
@@ -385,6 +386,23 @@ describe('two-level customer workspace navigation', () => {
     fireEvent.click(tab('Third-Party Services'));
     await screen.findByRole('heading', { level: 2, name: 'Third-Party Professional Services' });
     expect(tab('Sales Notes')).toBeTruthy();
+  });
+
+  it.each([
+    ['sales_manager', true, true],
+    ['sales_manager', false, false],
+    ['rep', true, false],
+  ])('Deep Ingest write gate: %s with edit=%s → %s', async (salesRole, edit, writable) => {
+    authState.salesRole = salesRole;
+    authState.canEditTechnology = edit;
+    render(<MemoryRouter initialEntries={['/?view=customers&customer=Energy%20Test%20Company&area=deep-ingest']}><Home /></MemoryRouter>);
+    await screen.findByRole('heading', { level: 2, name: 'Deep ingest' }, { timeout: 5000 });
+    if (writable) await screen.findByLabelText('Research evidence *');
+    else {
+      // Let the capabilities request settle before asserting absence.
+      await act(() => new Promise<void>((resolve) => { setTimeout(resolve, 50); }));
+      expect(screen.queryByLabelText('Research evidence *')).toBeNull();
+    }
   });
 
   it('the old flat controls are gone: Quick Actions row and top-level Edit/Remove tabs', async () => {

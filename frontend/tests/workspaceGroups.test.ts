@@ -16,12 +16,12 @@ describe('workspace groups (UX-21)', () => {
     expect(WORKSPACE_GROUPS.map(g => g.label)).toEqual(['Overview', 'Relationships', 'Pipeline', 'Intelligence', 'Value', 'Team']);
   });
 
-  it('places every one of the 27 area ids in exactly one group', () => {
+  it('places every area id in exactly one group', () => {
     expect(LEGACY_AREA_VALUES).toHaveLength(27);
-    expect(new Set(AREA_IDS)).toEqual(new Set(LEGACY_AREA_VALUES));
+    expect(new Set(AREA_IDS)).toEqual(new Set([...LEGACY_AREA_VALUES, 'deep-ingest']));
     const railIds = WORKSPACE_GROUPS.flatMap(g => g.areas.map(a => a.id));
     expect(new Set(railIds).size).toBe(railIds.length);
-    for (const id of LEGACY_AREA_VALUES) {
+    for (const id of AREA_IDS) {
       const owners = WORKSPACE_GROUPS.filter(g => g.areas.some(a => a.id === id) || groupOf(id) === g.id);
       expect(owners.map(g => g.id), id).toEqual([groupOf(id)]);
     }
@@ -33,7 +33,7 @@ describe('workspace groups (UX-21)', () => {
     const rail = (label: string) => WORKSPACE_GROUPS.find(g => g.label === label)!.areas.map(a => a.id);
     expect(rail('Relationships')).toEqual(['contacts', 'activities', 'tasks', 'account-timeline']);
     expect(rail('Pipeline')).toEqual(['sales-deals', 'sales-opportunities', 'sales-pipeline', 'sales-vendor-intelligence', 'account-strategy']);
-    expect(rail('Intelligence')).toEqual(['intelligence-summary', 'technology-inventory', 'customer-knowledge', 'sales-notes', 'account-brief', 'third-party-services']);
+    expect(rail('Intelligence')).toEqual(['intelligence-summary', 'technology-inventory', 'customer-knowledge', 'deep-ingest', 'sales-notes', 'account-brief', 'third-party-services']);
     expect(rail('Value')).toEqual(['assessments', 'use-cases', 'analytics', 'business-impact', 'business-impact-forecasting', 'export', 'bulk-score', 'sales-evaluations']);
     expect(rail('Team')).toEqual(['team', 'departments']);
   });

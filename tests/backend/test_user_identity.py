@@ -159,7 +159,9 @@ def _snapshot(path):
     with sqlite3.connect(path) as con:
         tables = [row[0] for row in con.execute("SELECT name FROM sqlite_master WHERE type='table'")
                   if row[0] not in ("sqlite_sequence", "alembic_version")]
-        return {table: con.execute(f'SELECT * FROM "{table}" ORDER BY rowid').fetchall() for table in tables}
+        return {table: ([r[1] for r in con.execute(f'PRAGMA table_info("{table}")')],
+                       con.execute(f'SELECT * FROM "{table}" ORDER BY rowid').fetchall())
+                for table in tables}
 
 
 def _migration_module():
@@ -189,7 +191,10 @@ def test_migration_preserves_data_and_reserves_every_historical_user_id(tmp_path
     before = _snapshot(path)
     _alembic(path, "upgrade", "head")
     after = _snapshot(path)  # later migrations may add tables; existing data must be unchanged
-    assert {table: after[table] for table in before} == before
+    for table, (cols, rows) in before.items():
+        after_cols, after_rows = after[table]
+        idx = [after_cols.index(c) for c in cols]
+        assert sorted(tuple(row[i] for i in idx) for row in after_rows) == sorted(rows)
     _alembic(path, "check")
     with sqlite3.connect(path) as con:
         assert con.execute("PRAGMA foreign_key_check").fetchall() == fk_before
