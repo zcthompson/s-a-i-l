@@ -851,7 +851,7 @@
     "62:off-scale fontSize 0.8rem"
   ],
   "frontend/src/lib/accountAppearance.ts": [
-    "12:off-scale fontSize small"
+    "4:off-scale fontSize small"
   ],
   "frontend/src/lib/preferences.ts": [
     "28:off-scale fontSize medium",

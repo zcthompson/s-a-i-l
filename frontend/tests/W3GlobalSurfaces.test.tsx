@@ -39,7 +39,6 @@ vi.mock('../src/lib/api', () => ({
 vi.mock('../src/lib/websocket', () => ({ ws: { connect: vi.fn(), disconnect: vi.fn(), subscribe: vi.fn() } }));
 vi.mock('../src/lib/accountAppearance', () => ({
   synchronizeAppearance: () => h.state.appearance?.promise ?? Promise.resolve(),
-  needsAccountAppearanceSave: () => false,
   saveAccountAppearance: () => Promise.resolve(),
 }));
 vi.mock('../src/lib/auth', async (orig) => ({ ...(await orig<object>()), fetchCurrentUser: () => Promise.resolve(true), isAuthenticated: () => true }));

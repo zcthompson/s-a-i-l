@@ -1,7 +1,7 @@
 import { ConfirmDialog, PageHeader } from '../components/kit';
 import { SegmentedNav } from '../components/workspacePrimitives';
 import { ActionButton } from '../components/ActionButton';
-import { needsAccountAppearanceSave, saveAccountAppearance } from '../lib/accountAppearance';
+import { saveAccountAppearance } from '../lib/accountAppearance';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useInRouterContext, useSearchParams } from 'react-router-dom';
@@ -162,7 +162,7 @@ export function Settings({ onBack }: SettingsProps) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [compactConfirmation, setCompactConfirmation] = useState<{ previous: boolean } | null>(null);
 
-  const appearanceDirty = needsAccountAppearanceSave() || themeMode !== savedPreferences.theme || fontSize !== savedPreferences.fontSize || compactMode !== savedPreferences.compact;
+  const appearanceDirty = themeMode !== savedPreferences.theme || fontSize !== savedPreferences.fontSize || compactMode !== savedPreferences.compact;
   const dirty = appearanceDirty;
 
   const flashSaved = (message: string) => {
