@@ -496,14 +496,28 @@ export function Home() {
       }
     }
     setCustomerAction(null);
-    if (view === 'customers') {
+    // Tear the workspace down for BOTH customers views: going to the list
+    // clears the selection so the My Customers side list renders, and going
+    // to the create form must clear it too — otherwise clicking "New
+    // Customer" from inside an open workspace keeps the stale
+    // ?customer_id/area (and the selection the L-4 resolver applies from
+    // them), the old workspace keeps rendering and the create form — which
+    // lives inside the list panel — never appears (P1-b). The post-create
+    // reload path (?view=customer-create&customer_id=<n>) does NOT go
+    // through doNav, so L-4 still re-selects on load.
+    if (view === 'customers' || view === 'customer-create') {
       setSelectedCustomerName(null);
-      // Tear the workspace down: drop the stale ?customer_id=/?area=/?customer_uc=
-      // deep link so the list renders instead of the hold-for-resolution
-      // skeleton (which waits on params this navigation just cleared).
+      // Write the target view INTO the teardown and register it as an
+      // internal write (same convention as the URL-sync effect): a param
+      // strip alone would leave the stale ?view= in the URL, the URL→state
+      // safety net would re-apply it, and the navigation would snap back to
+      // the old view. With the view written here, the sync effect sees
+      // viewSame and adds no second write.
+      internalUrlWrites.current.add(view);
       setSearchParams((previous) => {
         const next = new URLSearchParams(previous);
         ['customer_id', 'customer', 'area', 'customer_uc', 'record_module', 'record_id', 'record_customer'].forEach(k => next.delete(k));
+        next.set('view', view);
         return next;
       }, { replace: true });
     }
