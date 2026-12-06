@@ -141,3 +141,35 @@ describe('customer-create deep link (bug hunt L-4)', () => {
     });
   }, 15000);
 });
+
+describe('New Customer from inside a workspace (P1-b)', () => {
+  it('the sidebar create entry tears the open workspace down and shows the create form', async () => {
+    render(
+      <MemoryRouter initialEntries={['/?view=customers&customer_id=7']}>
+        <Home />
+        <UrlProbe />
+      </MemoryRouter>,
+    );
+    // Start inside a workspace: the deep link resolves to the customer and
+    // its workspace renders.
+    const workspaceHeading = await screen.findByRole('heading', { level: 1, name: /Energy Test Company/ }, { timeout: 8000 });
+    expect(workspaceHeading).toBeTruthy();
+    // Click the sidebar create entry (sales manager → 'New Prospect') WHILE
+    // the workspace is open and the URL carries the customer id. Before the
+    // fix the doNav teardown only ran for view === 'customers': the stale
+    // ?customer_id survived, the L-4 resolver kept the old customer selected
+    // and the create form — which lives inside the list panel — never
+    // appeared (a dead end showing the old workspace).
+    fireEvent.click(screen.getByRole('button', { name: 'New Prospect' }));
+    const nameInput = await screen.findByLabelText('Enter customer name', undefined, { timeout: 8000 });
+    expect(nameInput).toBeTruthy();
+    // The old workspace is gone — no customer h1 behind the create form.
+    expect(screen.queryByRole('heading', { level: 1, name: /Energy Test Company/ })).toBeNull();
+    // The stale deep-link params are torn down too.
+    await waitFor(() => {
+      const params = new URLSearchParams(document.querySelector('[data-testid="url"]')!.textContent!);
+      expect(params.get('view')).toBe('customer-create');
+      expect(params.get('customer_id')).toBeNull();
+    });
+  }, 15000);
+});
