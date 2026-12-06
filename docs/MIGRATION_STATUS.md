@@ -1,6 +1,84 @@
 # Migration status — restart point
 
-## Resume here (2026-12-06, latest) — P1 fixes DONE; branch PUSHED
+## Resume here (2026-12-06, later) — P2-a + P2-b FIXED; P3 live E2E DONE; tree committed + pushed
+
+- **State:** all three open items from the previous restart point are
+  resolved, and the pre-existing `build_test_db.py` URL bug found along
+  the way is fixed too (owner authorization 2026-12-06). Committed as
+  three slices on `fe-deep-customer-ingest` and pushed on owner
+  authorization: `7b23874` (P2-a), `1d42c82` (P2-b + URL fix), and the
+  status-doc commit below.
+- **Owner rulings applied (2026-12-06):**
+  1. P2-a — "flag dirty only on real edits": `needsAccountAppearanceSave()`
+     removed from `frontend/src/lib/accountAppearance.ts`; the Settings
+     dirty chip and Save enablement now derive solely from real form edits
+     (`Settings.tsx` `appearanceDirty`). A never-saved account no longer
+     sees "Unsaved changes" with zero edits. New regression test
+     `frontend/tests/SettingsAppearanceDirty.test.tsx` (written RED
+     first, GREEN after the fix); the last `AccountAppearance.test.ts`
+     case rewritten to the new contract; stale mocks in
+     `SettingsPending.test.tsx` / `W3GlobalSurfaces.test.tsx` updated.
+     Live-browser verified on the scratch server: no chip + Save disabled
+     before edits; chip + Save enabled after a dark-theme edit; chip
+     cleared after reverting the edit.
+  2. P2-b — "fix now": all 13 ruff errors in `scripts/build_test_db.py` +
+     `scripts/sync_departments.py` resolved (duplicate/unused imports
+     removed; backend imports kept after the path/env setup with a stated
+     `# noqa: E402`). `ruff check scripts/` clean; `build_test_db.py`
+     behavior unchanged (verified: fails identically to HEAD — see the
+     pre-existing bug note below).
+  3. P3 — deep-ingest live-model E2E: the owner relocated the local Qwen
+     to 192.168.11.135:8004 (model `qwen4-35B-a3b`, same API key;
+     settings live in the `sail8086` container's system_config). The
+     read-only model check PASSED: verbatim quotes verified against the
+     evidence, and the vendor-cue rule verified live — "provided by
+     SAP SE" kept vendor `SAP SE`, bare "Power BI" got vendor null (no
+     "Microsoft" invention). The full-pipeline E2E PASSED against a COPY
+     of the scratch DB (`sail-e2e-p3.db`; the original `sail-e2e.db`
+     verified untouched): POST `/api/customers/1/deep-ingest` → 200,
+     counts 8/8 applied / 0 skipped, document stored
+     (`enrichment_model=qwen4-35B-a3b`, READY), facts + provenance JSON
+     applied to the customer row, contacts created with the corroborated
+     buying role (`technical_buyer`/verified), technology vendor rules
+     enforced.
+- **Validation (all against the final tree):** backend FULL suite
+  (SAIL_SKIP_REAL_INFERENCE=1) 2802 passed / 2 skipped (matches the
+  restart baseline); frontend vitest 1016/1016 (125 files; +1 file/+1
+  test = the new regression test); eslint + tsc --noEmit + build clean;
+  ruff clean on `scripts/` and on the CI gate scope (`backend tests`);
+  design-token gate PASS — the only baseline change is the legitimate
+  line-shift re-key of `accountAppearance.ts` (933→933 entries / 72
+  files; description multiset and per-file counts verified identical);
+  repo hygiene PASS (726 files); duplication scan clean for the touched
+  files.
+- **Pre-existing bug — FIXED under owner authorization (2026-12-06):**
+  `scripts/build_test_db.py` assigned a bare filesystem path to
+  SAIL_DATABASE_URL, so `create_engine` failed with "Could not parse
+  SQLAlchemy URL" — broken since the original import (verified
+  identical at HEAD before the fix). Both assignment sites now use the
+  `sqlite:///` + absolute-path form; verified by running the script:
+  tables created, admin seeded, 176 KB test.db built, ruff still clean.
+- **Scratch env state:** the :8098 server is STOPPED (port free). The
+  relocated endpoint config (endpoint/model/key, 0600) is in
+  `.hermes/scratch/e2e-eval-2026-12-06/live/ai-env.sh`; the probe scripts
+  `readonly_model_check.py` + `p3_e2e_probe.py` live alongside; the E2E
+  ran against the copy `sail-e2e-p3.db` (kept as evidence). To re-run:
+  rebuild `frontend/dist` from the tree, then start uvicorn from the repo
+  root with `env.sh` + `ai-env.sh` sourced, SAIL_DATABASE_URL pointed at
+  the copy, SERVE_FRONTEND=1, on a free port.
+- **Note:** the `sail8086` container image (built 2026-11-30) predates
+  deep-ingest. On owner authorization (2026-12-06) it is being rebuilt
+  from this branch: image `sail:latest` rebuilt (previous image kept as
+  `sail:backup-20261130-pre-deep-ingest`), container recreated with the
+  same name/port (127.0.0.1:8086)/volume (`sail8086_app-data`)/env;
+  its DB (alembic 0030, 844 KB, backed up to the scratch live/ dir at
+  0600 before the swap) migrates additively to the branch head on
+  startup. The qwen4 inference settings live in that DB's
+  system_config and survive the rebuild.
+- **Open items:** none. The branch is pushed; remaining owner-gated
+  follow-ups are merge-to-main decisions (not Hermes' to make).
+
+## Resume here (2026-12-06) — P1 fixes DONE; branch PUSHED [SUPERSEDED]
 
 - **State:** the two P1 defects from the end-to-end evaluation are fixed,
   validated, and committed; the four uncommitted files from the previous
