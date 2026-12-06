@@ -19,7 +19,6 @@ Usage (host, against an explicit DB file):
 
 import os
 import sqlite3
-import sys
 
 
 def main() -> int:

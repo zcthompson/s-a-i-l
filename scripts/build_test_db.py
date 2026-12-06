@@ -13,6 +13,8 @@ This script:
 The built database is stored in tests/backend/test.db (ignored by git).
 """
 
+import argparse
+import glob
 import os
 import sys
 from pathlib import Path
@@ -21,17 +23,14 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-import os
 os.environ["SAIL_JWT_SECRET"] = "test-secret-for-unit-tests-only-00000000"
-os.environ["SAIL_DATABASE_URL"] = str(PROJECT_ROOT / "tests/backend/test.db")
+# SQLAlchemy needs a URL, not a bare path: sqlite:/// + absolute path = four slashes.
+os.environ["SAIL_DATABASE_URL"] = f"sqlite:///{PROJECT_ROOT / 'tests/backend/test.db'}"
 
-from backend.config import get_settings
-from backend.models.use_case import Base, User
-from backend.auth import hash_password
-
-import argparse
-import glob
-import shutil
+# Backend imports must follow the path/env setup above; E402 is expected here.
+from backend.auth import hash_password  # noqa: E402
+from backend.config import get_settings  # noqa: E402
+from backend.models.use_case import Base, User  # noqa: E402
 
 
 def clean_old_db():
@@ -62,8 +61,8 @@ def build_db():
     # Remove old DB
     clean_old_db()
     
-    # Set environment for new DB
-    os.environ["SAIL_DATABASE_URL"] = str(db_path)
+    # Set environment for new DB (sqlite URL form; see module-level note)
+    os.environ["SAIL_DATABASE_URL"] = f"sqlite:///{db_path}"
     
     # Re-read settings (they were cached)
     # Clear any cache if it exists
@@ -73,7 +72,7 @@ def build_db():
     settings = get_settings()
     print(f"Creating database at: {settings.database_url}")
     
-    from sqlalchemy import create_engine, text
+    from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
     
     # Create engine and tables
