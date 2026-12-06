@@ -1,5 +1,45 @@
 # Migration status — restart point
 
+## Resume here (2026-12-06) — end-to-end evaluation PAUSED mid-pass
+
+- **State:** owner directed a full end-to-end evaluation (gaps, bugs, UI/UX
+  enhancements → prioritized plan). Evaluation is IN PROGRESS, paused for
+  system adjustments. Working findings:
+  `.hermes/scratch/e2e-eval-2026-12-06/findings.md` (gitignored).
+- **Branch:** fe-deep-customer-ingest @ f9d4197 (5 commits ahead of main
+  @ 8c10fb5). Uncommitted WIP in the tree (do not lose): deep-ingest
+  vendor-evidence hardening — `backend/services/deep_ingest_service.py`
+  (+`_vendor_named_in_evidence` cue check, anti-invention prompt paragraph)
+  and 4 new tests in `tests/test_deep_ingest.py`; the file's 65 tests pass.
+  Owner decision pending: commit as its own slice or fold into the next one.
+- **Validation captured:** frontend 1014/1014 + lint/typecheck/build clean;
+  ruff clean on the CI gate scope (backend tests); alembic single head
+  0031 (no drift); repo hygiene PASS; tests/test_deep_ingest.py 65/65.
+  FULL backend suite (SAIL_SKIP_REAL_INFERENCE=1) was still running at the
+  pause — re-run it before relying on this point.
+- **Known gate failure on this branch:** design-token gate FAILS — 8 real
+  new off-scale fontSize debt entries in the new `DeepIngestPanel.tsx`
+  (0.8rem ×4, 0.85rem ×3, 1.15rem ×1) plus 49 line-shift-stale baseline
+  entries (CustomerDashboard.tsx/Home.tsx). Main PASSES (933 entries).
+  Fix: retokenize the 8 literals first, then orchestrator re-keys the
+  baseline and verifies the multiset. Also: `gh run list` shows NO CI runs
+  for this pushed branch — check the workflow trigger when resuming.
+- **Pre-existing debt (not gate-covered):** ruff reports 13 errors in
+  `scripts/build_test_db.py` + `scripts/sync_departments.py` (E402/I001/
+  F811/F401) since the original import; LOW cleanup candidate.
+- **Next action on resume:** finish the live end-to-end pass — fresh scratch
+  DB + seed (bootstrap admin needs a 12+ char SAIL_ADMIN_BOOTSTRAP_PASSWORD;
+  demo users seededpass123), uvicorn with SERVE_FRONTEND=1 on a free port
+  (avoid 8000/8080/8123/8097; dist is already rebuilt from branch HEAD),
+  browser walkthrough of every view incl. the new Deep ingest panel with
+  console-error capture, API probes (auth/cookie session, rate limits,
+  headers, CORS, error shapes), deep-ingest E2E against the local Qwen
+  inference path, then the prioritized findings report.
+- **Working conventions:** low-effort delegation, orchestrator reviews actual
+  diffs + primary validation, humanized commit messages, no co-author
+  trailers, no commit/push without owner authorization, baseline regen is
+  orchestrator-only.
+
 ## Resume here (2026-11-30) — UX review fixes applied; committed
 - **State:** UX phase (W0-W4), 2026-11-28 bug hunt, 2026-11-29 security plan,
   and the 2026-11-30 end-to-end UX review done 2026-11-30 (report:
