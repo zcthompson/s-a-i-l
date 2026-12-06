@@ -975,12 +975,12 @@
   "frontend/src/pages/Home.tsx": [
     "56:off-scale fontSize 1.2rem",
     "73:off-scale fontSize 0.9rem",
-    "759:off-scale fontSize 0.85rem",
+    "773:off-scale fontSize 0.85rem",
     "78:off-scale fontSize 0.85rem",
-    "923:off-scale fontSize 1.2rem",
-    "947:off-scale fontSize 1.1rem",
-    "949:off-scale fontSize 0.85rem",
-    "953:off-scale fontSize 0.9rem"
+    "937:off-scale fontSize 1.2rem",
+    "961:off-scale fontSize 1.1rem",
+    "963:off-scale fontSize 0.85rem",
+    "967:off-scale fontSize 0.9rem"
   ],
   "frontend/src/pages/HomeDashboard.tsx": [
     "164:off-scale fontSize 1.1rem",
