@@ -158,9 +158,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # FAILURES only (recorded after the response, below): counting
         # successful logins locked the whole IP out after 10 legitimate
         # logins (bug hunt M-3). Every other endpoint keeps counting each
-        # request up front.
-        _, max_requests, window = rate_limiter.get_limit(path)
-        failures_only = path == "/api/auth/login"
+        # request up front. Compare the canonical BUCKET, not the raw
+        # path: the real route is /api/auth/login/ (trailing slash —
+        # redirect_slashes=False), so a raw-path compare never matched in
+        # production and the exemption was dead code there (P1-a).
+        bucket, max_requests, window = rate_limiter.get_limit(path)
+        failures_only = bucket == "/api/auth/login"
         if not rate_limiter.is_allowed(client_ip, path, record=not failures_only):
             return JSONResponse(
                 status_code=429,

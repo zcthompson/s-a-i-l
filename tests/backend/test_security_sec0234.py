@@ -137,6 +137,54 @@ def test_auth_rate_limits_use_independent_endpoint_buckets(monkeypatch):
         rate_limiter.requests.clear()
 
 
+def test_login_failure_only_bucket_matches_the_production_slashed_path(monkeypatch):
+    """P1-a regression: the REAL route is /api/auth/login/ (trailing slash —
+    the router declares "/login/" under prefix "/api/auth" and the app runs
+    with redirect_slashes=False). The failures-only exemption compared the
+    RAW path to '/api/auth/login', which never matched in production: every
+    login was charged up front (10 legitimate logins locked the IP out for
+    the window) and failures were never recorded. The stub below registers
+    the SLASHED path, matching production exactly — the unslashed stub in
+    the test above is why CI missed this bug."""
+    from backend.rate_limit import rate_limiter
+    from fastapi import FastAPI, Request
+    from fastapi.responses import JSONResponse
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("SAIL_API_KEYS", "rate-limit-test-key")
+
+    app = FastAPI()
+    app.add_middleware(RateLimitMiddleware)
+
+    @app.post("/api/auth/login/")
+    def _login(request: Request):
+        if request.headers.get("x-qa-fail"):
+            return JSONResponse({"detail": "Invalid credentials"}, status_code=401)
+        return {"ok": True}
+
+    rate_limiter.requests.clear()
+    try:
+        with TestClient(app) as client:
+            # Successes are free on the slashed route too: 10 in a row
+            # never trip the bucket (before the fix the 11th 429s).
+            for _ in range(10):
+                assert client.post("/api/auth/login/").status_code == 200
+            assert client.post("/api/auth/login/").status_code == 200
+            # Failures DO count on the slashed route: 10 rejections, the
+            # 11th is rate-limited (before the fix failures were never
+            # recorded at all — the IP brute-force bucket was dead).
+            for _ in range(10):
+                assert client.post("/api/auth/login/", headers={"x-qa-fail": "1"}).status_code == 401
+            response = client.post("/api/auth/login/", headers={"x-qa-fail": "1"})
+            assert response.status_code == 429
+            assert response.headers["Retry-After"] == str(LOGIN_RATE_LIMIT_WINDOW)
+            assert response.headers["X-RateLimit-Limit"] == "10"
+            # A valid login after the failure budget is exhausted still 429s.
+            assert client.post("/api/auth/login/").status_code == 429
+    finally:
+        rate_limiter.requests.clear()
+
+
 def test_client_ip_ignores_forwarded_headers_by_default(monkeypatch):
     middleware = RateLimitMiddleware(lambda scope, receive, send: None)
     monkeypatch.delenv("SAIL_TRUSTED_PROXIES", raising=False)
