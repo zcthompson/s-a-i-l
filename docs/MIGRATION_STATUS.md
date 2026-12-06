@@ -1,6 +1,74 @@
 # Migration status — restart point
 
-## Resume here (2026-12-06, later) — end-to-end evaluation COMPLETE; restart point set
+## Resume here (2026-12-06, latest) — P1 fixes DONE; branch PUSHED
+
+- **State:** the two P1 defects from the end-to-end evaluation are fixed,
+  validated, and committed; the four uncommitted files from the previous
+  restart point are committed as two slices; the branch is pushed to
+  origin (owner authorization 2026-12-06). At session end the owner was
+  adjusting the local model configuration.
+- **Branch:** fe-deep-customer-ingest, pushed. New commits since the
+  previous restart point (22f3129):
+  1. 6784ab9 — deep-ingest vendor-evidence hardening (carried WIP:
+     evidence cue check + anti-invention prompt paragraph + 4 tests).
+  2. c0758b5 — design-token gate fix (DeepIngestPanel retokenized onto
+     the type scale + baseline re-key; the previous restart point's known
+     gate failure, now PASS).
+  3. 8e7b863 — P1-a: the login rate limiter's failures-only exemption
+     compared the raw path to '/api/auth/login' while the real route is
+     '/api/auth/login/' — in production every login was charged up front
+     (~10 logins locked the IP out for the window; failures were never
+     recorded). Now compares the canonical bucket. Regression test stubs
+     the production-shaped slashed path; live-probed 12/12
+     correct-password logins return 200.
+  4. e8f8dad — P1-b: "New Customer" was a dead end from inside a
+     workspace (doNav teardown ran only for view === 'customers'; the
+     stale ?customer_id survived and the create form never showed). The
+     teardown now runs for customer-create too and writes the target view
+     into the same write, registered as an internal write (same
+     convention as the URL-sync effect) so the safety net does not snap
+     the navigation back. The post-create reload path does not go through
+     doNav — the L-4 test is kept green. Regression test + live browser
+     verification (workspace -> create form appears, old workspace gone,
+     URL clean).
+  5. cd6a065 — design-token baseline re-key for the Home.tsx line shift
+     (multiset verified identical, 933 -> 933, zero added debt).
+  Plus the restart-point commit below.
+- **Validation (all re-run against the final tree):** backend FULL suite
+  (SAIL_SKIP_REAL_INFERENCE=1) 2802 passed / 2 skipped; frontend vitest
+  1015/1015 (124 files) + eslint + tsc --noEmit + build clean; ruff clean
+  on the CI gate scope (backend tests); design-token gate PASS (933
+  entries / 72 files); repo hygiene PASS; duplication scan clean; P1-a
+  live probe and P1-b live browser check as recorded above.
+- **Open items (owner rulings pending / infra-blocked):**
+  1. P2-a (LOW-MED) — Settings shows "Unsaved changes" with zero edits
+     for accounts that never saved appearance
+     (frontend/src/lib/accountAppearance.ts null-appearance path). The
+     owner skipped the optional-cleanup question — awaiting ruling.
+  2. P2-b (LOW) — 13 pre-existing ruff errors in scripts/ (E402/I001/
+     F811/F401; not gate scope). Same — awaiting ruling.
+  3. P3 (BLOCKED) — deep-ingest live-model E2E: local Qwen host
+     192.168.11.126:8004 still down (re-checked 2026-12-06: 100% packet
+     loss). The owner was adjusting the local model configuration — retry
+     the live E2E when the host returns.
+- **Live scratch env:** .hermes/scratch/e2e-eval-2026-12-06/live/ — the
+  server was STOPPED at this point. To restart: `set -a; .
+  .hermes/scratch/e2e-eval-2026-12-06/live/env.sh; set +a;
+  .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port
+  8098` (SERVE_FRONTEND=1 is in the env file; rebuild frontend/dist from
+  the tree first). The live/ dir also holds p1a_probe.py (the 12-login
+  probe) and server-verify.log from the P1 verification run. Demo users
+  use `seededpass123`; the bootstrap admin password is in the env file
+  only (never print it).
+- **Browser-check gotcha found this session:** viewports <=900px render
+  the customer list + create form inside the drawer — checks of the
+  create form need a wide viewport (1280 verified) or the drawer opened.
+- **Working conventions:** unchanged — low-effort delegation, orchestrator
+  reviews diffs + primary validation, humanized commits, no co-author
+  trailers, no commit/push without owner authorization, baseline regen is
+  orchestrator-only.
+
+## Resume here (2026-12-06, later) — end-to-end evaluation COMPLETE; restart point set [SUPERSEDED]
 
 - **State:** the full end-to-end evaluation the owner directed is DONE:
   validation re-run, design-token gate fixed, live API probes, and a complete
