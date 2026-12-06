@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Settings } from '../src/pages/Settings';
 import { resetPreferences } from '../src/lib/preferences';
 const sync = vi.hoisted(() => vi.fn());
-vi.mock('../src/lib/accountAppearance', () => ({ needsAccountAppearanceSave: () => false, saveAccountAppearance: sync }));
+vi.mock('../src/lib/accountAppearance', () => ({ saveAccountAppearance: sync }));
 beforeEach(() => { resetPreferences(); sync.mockReset(); });
 afterEach(cleanup);
 it('prevents Save and Reset from overlapping and permits retry after an error', async () => {

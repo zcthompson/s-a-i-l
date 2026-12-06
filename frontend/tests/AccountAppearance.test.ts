@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { activatePreferenceAccount, getPreferences, setPreference } from '../src/lib/preferences';
 import { setAuth, clearAuth } from '../src/lib/auth';
-import { needsAccountAppearanceSave, saveAccountAppearance, synchronizeAppearance } from '../src/lib/accountAppearance';
+import { saveAccountAppearance, synchronizeAppearance } from '../src/lib/accountAppearance';
 
 beforeEach(() => {
   const store = new Map<string, string>();
@@ -44,11 +44,16 @@ it('retains local settings on an outage and reports failed account saves', async
   await expect(saveAccountAppearance()).rejects.toThrow('browser only');
 });
 
-it('allows first-time saving even if local values already match the form', async () => {
+// Owner ruling 2026-12-06: the library no longer claims a pending save for a
+// never-saved account; dirty state is computed by the Settings form from real
+// edits only. The library contract here is: a null account appearance keeps
+// local settings, and an explicit save still persists them.
+it('keeps local settings for a never-saved account and persists on explicit save', async () => {
   setAuth('unsaved-token', 'new-account', false, 'user');
+  setPreference('theme', 'dark');
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ appearance: null }))));
   await synchronizeAppearance();
-  expect(needsAccountAppearanceSave()).toBe(true);
+  expect(getPreferences().theme).toBe('dark');
   await saveAccountAppearance();
-  expect(needsAccountAppearanceSave()).toBe(false);
+  expect(JSON.parse((vi.mocked(fetch).mock.calls[1][1] as RequestInit).body as string)).toEqual({ theme: 'dark', fontSize: 'medium' });
 });
