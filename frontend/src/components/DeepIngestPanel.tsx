@@ -34,10 +34,10 @@ const OUTCOMES: Record<DeepIngestOutcome, { label: string; color: string }> = {
 };
 
 const inputStyle: React.CSSProperties = {
-  padding: '8px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: '0.85rem', background: 'var(--neutral-0)',
+  padding: '8px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: 'var(--text-14)', background: 'var(--neutral-0)',
 };
 const labelStyle: React.CSSProperties = {
-  display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem', color: 'var(--neutral-600)',
+  display: 'flex', flexDirection: 'column', gap: '4px', fontSize: 'var(--text-12)', color: 'var(--neutral-600)',
 };
 const cardStyle: React.CSSProperties = {
   background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '16px', boxShadow: 'var(--shadow-card)', marginBottom: '12px',
@@ -49,7 +49,7 @@ function ReportItem({ item }: { item: DeepIngestItem }) {
     .filter(([, value]) => value !== null && value !== '')
     .map(([field, value]) => `${field}: ${String(value)}`);
   return (
-    <li data-testid={`deep-ingest-item-${item.knowledge_item_id}`} style={{ ...cardStyle, fontSize: '0.85rem', display: 'grid', gap: '4px', overflowWrap: 'anywhere' }}>
+    <li data-testid={`deep-ingest-item-${item.knowledge_item_id}`} style={{ ...cardStyle, fontSize: 'var(--text-14)', display: 'grid', gap: '4px', overflowWrap: 'anywhere' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
         <span><strong>{item.name}</strong> · {KIND_LABELS[item.kind] ?? item.kind}</span>
         <strong style={{ color: outcome.color }}>{outcome.label}</strong>
@@ -110,8 +110,8 @@ export function DeepIngestPanel({ customerId, allowWrite = false }: Props) {
   return (
     <div data-testid="deep-ingest-panel">
       <div style={{ marginBottom: '16px' }}>
-        <h2 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--ink)' }}>Deep ingest</h2>
-        <div style={{ fontSize: '0.8rem', color: 'var(--neutral-500)' }}>
+        <h2 style={{ margin: 0, fontSize: 'var(--text-16)', color: 'var(--ink)' }}>Deep ingest</h2>
+        <div style={{ fontSize: 'var(--text-12)', color: 'var(--neutral-500)' }}>
           Normalize and score pasted research. Supported items are applied to this customer; the rest are kept as evidence for review.
         </div>
       </div>
@@ -136,7 +136,7 @@ export function DeepIngestPanel({ customerId, allowWrite = false }: Props) {
           <div>
             <ActionButton busy={busy} disabled={tooLong} onClick={review}>Normalize &amp; apply</ActionButton>
           </div>
-          {busy && <div role="status" style={{ fontSize: '0.8rem' }}>Normalizing evidence — this can take a few minutes.</div>}
+          {busy && <div role="status" style={{ fontSize: 'var(--text-12)' }}>Normalizing evidence — this can take a few minutes.</div>}
         </div>
       ) : (
         <div style={cardStyle}>Deep ingest is available to administrators and sales managers with edit rights on this customer.</div>
@@ -154,10 +154,10 @@ export function DeepIngestPanel({ customerId, allowWrite = false }: Props) {
       {report && (
         <section aria-label="Deep ingest report">
           <h3 style={{ margin: '0 0 4px', fontSize: '1rem' }}>Ingest report</h3>
-          <div role="status" data-testid="deep-ingest-counts" style={{ fontSize: '0.85rem' }}>
+          <div role="status" data-testid="deep-ingest-counts" style={{ fontSize: 'var(--text-14)' }}>
             {report.counts.total} total · {report.counts.applied} applied · {report.counts.skipped} skipped · {report.counts.suggested} suggested
           </div>
-          <div style={{ fontSize: '0.8rem', color: 'var(--neutral-500)', marginBottom: '12px' }}>
+          <div style={{ fontSize: 'var(--text-12)', color: 'var(--neutral-500)', marginBottom: '12px' }}>
             {report.source_ref && <div>Source: {report.source_ref}</div>}
             Applied means a record was created or matched. On a matched record, not every normalized value is necessarily written.
           </div>
