@@ -277,6 +277,35 @@ def test_rewritten_technology_name_is_not_verified(post, db_session):
     assert db_session.query(CustomerTechnology).one().verification_state == "inferred"
 
 
+def test_technology_vendor_kept_only_when_evidence_names_an_explicit_vendor(post, db_session):
+    post(answer(technologies=[tech(name="Example DB", vendor="Acme Corp", evidence="by Acme Corp")]),
+         {"notes": "Runs Example DB 12, by Acme Corp."})
+    row = db_session.query(CustomerTechnology).one()
+    assert row.vendor == "Acme Corp"
+
+
+def test_technology_vendor_rejected_when_evidence_does_not_name_one(post, db_session):
+    post(answer(technologies=[tech(name="Example DB", vendor="Example Corp", evidence="Example DB")]),
+         {"notes": "Runs Example DB 12."})
+    row = db_session.query(CustomerTechnology).one()
+    assert row.vendor is None
+
+
+def test_technology_vendor_rejected_when_it_is_only_a_substring_of_the_evidence(post, db_session):
+    # "Example" appears in the text but the evidence never states it as the vendor.
+    post(answer(technologies=[tech(name="Example DB", vendor="Example", evidence="Example DB")]),
+         {"notes": "Runs Example DB 12."})
+    row = db_session.query(CustomerTechnology).one()
+    assert row.vendor is None
+
+
+def test_technology_vendor_rejected_when_cue_quotes_a_different_vendor(post, db_session):
+    post(answer(technologies=[tech(name="Example DB", vendor="Example Corp", evidence="by Acme Corp")]),
+         {"notes": "Runs Example DB 12, by Acme Corp."})
+    row = db_session.query(CustomerTechnology).one()
+    assert row.vendor is None
+
+
 # ── profile facts ────────────────────────────────────────────────────────
 
 def test_profile_facts(post, db_session):
