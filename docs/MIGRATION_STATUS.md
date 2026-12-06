@@ -1,10 +1,104 @@
 # Migration status — restart point
 
-## Resume here (2026-12-06) — end-to-end evaluation PAUSED mid-pass
+## Resume here (2026-12-06, later) — end-to-end evaluation COMPLETE; restart point set
+
+- **State:** the full end-to-end evaluation the owner directed is DONE:
+  validation re-run, design-token gate fixed, live API probes, and a complete
+  browser walkthrough (zero console errors). Full report:
+  `.hermes/scratch/e2e-eval-2026-12-06/findings.md` (gitignored; committed
+  summary below is the durable record).
+- **Branch:** fe-deep-customer-ingest @ 8d23406 (6 commits ahead of main
+  @ 8c10fb5; the restart-point commit below makes it 7). NOT pushed — push
+  only on owner authorization.
+- **Open items found by the evaluation (all pre-exist on main unless noted;
+  fix sketches in findings.md §2/§7):**
+  1. P1-a (MED) — login rate limiter counts SUCCESSFUL logins against the
+     10/hour IP budget: `backend/rate_limit.py:163` compares the path to
+     `/api/auth/login` but the real route is `/api/auth/login/` (trailing
+     slash; `redirect_slashes=False`), so the M-3 failures-only fix (19f52c1)
+     is dead code. Live-proven: ~10 logins from one IP lock out login for an
+     hour even with the correct password. CI missed it because
+     `tests/backend/test_security_sec0234.py` stubs the unslashed path.
+     Fix: normalize the path before the `failures_only` compare; regression
+     test must hit the slashed path.
+  2. P1-b (MED) — "New Customer" is a dead end when clicked from inside a
+     customer workspace: `frontend/src/pages/Home.tsx` `doNav()` (~499)
+     clears stale `?customer_id`/`?area` only for `view === 'customers'`;
+     on `customer-create` the L-4 resolver re-selects the old customer and
+     the create form (inside the hidden list panel,
+     `CustomerDashboard.tsx:839`) never shows. Fix: extend the teardown to
+     `customer-create`; keep the post-create reload path working.
+  3. P2-a (LOW-MED) — Settings shows "Unsaved changes" with zero edits for
+     accounts that never saved appearance: `frontend/src/lib/accountAppearance.ts`
+     `needsAccountAppearanceSave()` stays true until the server returns a
+     NON-NULL appearance (`{"appearance":null}` verified live for a
+     never-saved account); line-29 early return never sets
+     `persistedAccountKey`. Suggest neutral wording or dirty-only-on-edits.
+  4. P2-b (LOW) — 13 pre-existing ruff errors in
+     `scripts/build_test_db.py` + `scripts/sync_departments.py`
+     (E402/I001/F811/F401), outside the CI gate scope (`ruff check backend
+     tests`). Cleanup candidate.
+  5. P3 (BLOCKED) — deep-ingest live-model E2E: local Qwen host
+     192.168.11.126:8004 is DOWN (100% packet loss, 2026-12-06). Everything
+     verifiable without the model passed (503 refusal when unconfigured; 403
+     for non-privileged writers; mock-client suite green). Retry when the
+     host returns — operator-side, outside the code box.
+  6. Non-defects verified (do not re-flag): "Admin Console" h1 inside the
+     closed dashboard `<details>` is excluded from the AX tree (CDP-verified)
+     and hit-test null; the 🐴 tab-title artifact is browser-environment only
+     (served `<title>` clean); Intelligence Import "Refreshing…" is a
+     staleness WARNING text, not a spinner; customers detail route is
+     name-keyed (id-based GET 404s by design); `gh run list` empty for this
+     branch is EXPECTED — ci.yml triggers on main pushes / PRs / dispatch
+     only (open a PR if branch CI signal is wanted).
+- **Design-token gate FIXED this session** (was the previous restart point's
+  known failure): retokenized the 8 off-scale fontSize literals in
+  `frontend/src/components/DeepIngestPanel.tsx` (0.8rem×4 → `--text-12`,
+  0.85rem×3 → `--text-14`, 1.15rem×1 → `--text-16`) and re-keyed the
+  line-shift baseline entries (orchestrator-only regen; multiset verified
+  933→933, zero added debt). Gate now PASSes. Live check: h2 renders 16px.
+- **Uncommitted working tree (4 files — owner decision pending: own slices
+  or fold):**
+  1. WIP vendor-evidence hardening (carried from the previous restart point):
+     `backend/services/deep_ingest_service.py` (`_vendor_named_in_evidence`
+     cue check + anti-invention prompt paragraph) and 4 new tests in
+     `tests/test_deep_ingest.py` — green inside the full suite.
+  2. Gate fix: `frontend/src/components/DeepIngestPanel.tsx` +
+     `scripts/ci/design_token_baseline.json` re-key.
+- **Validation baseline (all re-run 2026-12-06 against the working tree):**
+  backend FULL suite (SAIL_SKIP_REAL_INFERENCE=1) 2801 passed / 2 skipped
+  (9m35s, includes the WIP vendor tests; tests/test_deep_ingest.py 65/65);
+  frontend vitest 1014/1014 (124 files) + eslint + tsc --noEmit + build all
+  clean; ruff clean on the CI gate scope; alembic single head
+  0031_customer_profile_facts; repo hygiene PASS (726 files); design-token
+  gate PASS (933 entries / 72 files); live API probes 15/15 core plus
+  rate-limit / registration / write-gate probes (see findings.md §4);
+  browser walkthrough complete with zero console errors (findings.md §5).
+- **Next action on resume:** owner decisions first — (a) commit strategy for
+  the 4 uncommitted files, (b) whether to fix P1-a and P1-b now (both small;
+  fix sketches pinned in findings.md). Then optional P2 cleanup. Re-run the
+  deep-ingest live E2E when 192.168.11.126 returns.
+- **Reproducing the live pass:** scratch dir
+  `.hermes/scratch/e2e-eval-2026-12-06/live/` holds the disposable env file
+  (0600; bootstrap admin password + SAIL_JWT_SECRET + SAIL_DATABASE_URL to a
+  fresh sqlite), seeded DB, and server logs; scratch server on :8098 was
+  STOPPED at this point (kill the uvicorn pid; the in-memory rate limiter
+  resets on restart). To restart: `set -a; . .hermes/scratch/e2e-eval-2026-12-06/live/env.sh;
+  set +a; .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8098`
+  (SERVE_FRONTEND=1 is in the env file; dist is built from the working tree).
+  Full seed/probe/browser commands: findings.md §4-§5. Demo users use
+  `seededpass123`; the bootstrap admin password is in the env file only.
+- **Working conventions:** low-effort delegation, orchestrator reviews actual
+  diffs + primary validation, humanized commit messages, no co-author
+  trailers, no commit/push without owner authorization, baseline regen is
+  orchestrator-only.
+
+## Resume here (2026-12-06, earlier) — end-to-end evaluation PAUSED mid-pass [SUPERSEDED]
 
 - **State:** owner directed a full end-to-end evaluation (gaps, bugs, UI/UX
-  enhancements → prioritized plan). Evaluation is IN PROGRESS, paused for
-  system adjustments. Working findings:
+  enhancements → prioritized plan). Evaluation WAS in progress at this pause;
+  it is now COMPLETE — the block above is the authoritative restart point.
+  Working findings:
   `.hermes/scratch/e2e-eval-2026-12-06/findings.md` (gitignored).
 - **Branch:** fe-deep-customer-ingest @ f9d4197 (5 commits ahead of main
   @ 8c10fb5). Uncommitted WIP in the tree (do not lose): deep-ingest
