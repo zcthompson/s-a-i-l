@@ -53,6 +53,25 @@ SYSTEM_PROMPT = (
 )
 
 _FACT_FIELDS = ("headcount", "annual_revenue_usd", "revenue_band", "industry", "hq_location")
+_VENDOR_CUE_RE = re.compile(
+    r"(?:by|from|vendor(?:\s+of)?|manufacturer(?:\s+of)?|made\s+by|provided\s+by|supplied\s+by|powered\s+by|built\s+by)\s*(?::\s*|\s+)",
+    re.IGNORECASE)
+
+
+def _vendor_named_in_evidence(evidence_text: str, vendor: str) -> bool:
+    """True only when the evidence names the vendor next to an explicit cue
+    ('by Acme Corp'). A bare substring anywhere is not enough."""
+    needle = _norm(vendor)
+    if not needle:
+        return False
+    text = _norm(evidence_text)
+    for m in _VENDOR_CUE_RE.finditer(text):
+        segment = text[m.end():m.end() + 200].split(".", 1)[0].split("\n", 1)[0].split(";", 1)[0]
+        if re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", segment):
+            return True
+    return False
+
+
 _FACT_TERMS = {
     "headcount": r"employee|headcount|staff|people|workforce|\bftes?\b",
     "annual_revenue_usd": r"revenue|sales|turnover",
@@ -111,7 +130,11 @@ FACT adds "field" ({'|'.join(_FACT_FIELDS)}) and "value" (normalized; headcount 
   annual_revenue_usd are plain integers, the rest strings). For numbers the quote must include
   the label and the full number with its unit and currency.
 
-Use null for any value the evidence does not state. Do not add other keys. Do not convert
+Use null for any value the evidence does not state. Never invent, imagine, infer or guess a
+value that is not explicitly stated in the evidence — including a "vendor"/"manufacturer": if the
+evidence does not name one (e.g. "by Acme", "made by Acme"), vendor is null, even if the
+technology name looks like a vendor. A value must appear in the evidence as a stated fact, not as
+a substring or part of a longer name. Do not add other keys. Do not convert
 currencies, estimate numbers, or turn a range into a number.
 
 {repair_note}Evidence:
@@ -200,7 +223,10 @@ class _Run:
     def technology_values(self, item):
         name = item.name.strip()
         quantity = item.quantity if item.quantity in _numbers(item.evidence) else None
-        values = {"name": name, "vendor": self.evidence.keep(item.vendor),
+        vendor = self.evidence.keep(item.vendor)
+        if vendor is not None and not _vendor_named_in_evidence(self.evidence.text, vendor):
+            vendor = None
+        values = {"name": name, "vendor": vendor,
                   "category": item.category,
                   "version_edition": self.evidence.keep(item.version_edition),
                   "deployment_model": item.deployment_model, "quantity": quantity}
