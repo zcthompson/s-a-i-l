@@ -112,6 +112,11 @@ documentation; the endpoint shown is the public default.*
 - The endpoint, model, and key are never printed in the configuration UI
   (the key is masked dots either way); the AI key is server-side only and
   never returned to browsers.
+- The same configuration powers **Deep ingest** in the customer workspace
+  (Intelligence → Deep Ingest). When the endpoint, model, or key is
+  missing — or the call fails — Deep ingest refuses with 503 and writes
+  nothing; a model response that fails validation is retried once with a
+  repair hint, then reported as a 502.
 
 ### 4.2 Document processing
 
@@ -225,6 +230,9 @@ inside its container and never forces page-wide horizontal overflow.
 - **Modal closes and reopens** — modals (edit user, reset password, confirm)
   are focus-trapped overlays; Escape closes them; focus returns to the
   triggering control.
+- **Deep ingest reports the LLM is not configured (503)** — the AI service
+  (endpoint/model/key) is unset or the call failed; check Application
+  Settings → AI service. Nothing is written on failure.
 
 ---
 
