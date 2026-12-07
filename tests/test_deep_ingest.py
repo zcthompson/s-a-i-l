@@ -231,7 +231,12 @@ def test_archived_contact_is_neither_duplicated_nor_changed(post, db_session):
 
 
 def test_same_name_on_another_customer_is_untouched(post, db_session):
+    # Commit the parent before the child: PostgreSQL enforces FKs at
+    # statement time, and the installed SQLAlchemy (2.1.9) inserts a
+    # same-flush child row before its parent (reproduced outside the
+    # repo). Splitting the commits matches the customer fixture's pattern.
     db_session.add(Customer(id=2, name="Other Synthetic"))
+    db_session.commit()
     db_session.add(CustomerContact(customer_id=2, display_name="Robin Example"))
     db_session.commit()
     post(answer([contact()]))
