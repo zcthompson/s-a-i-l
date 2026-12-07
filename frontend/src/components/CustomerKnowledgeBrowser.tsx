@@ -385,6 +385,10 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
       // label them capitalized so the Type column stays consistent.
       csv: 'CSV',
       pdf: 'PDF',
+      // Deep-ingest evidence documents and the generic pipeline import
+      // (UX-50 wording) previously fell through to the raw snake_case type.
+      deep_ingest: 'Deep ingest',
+      pipeline_report: 'Pipeline report',
     };
     return labels[type] || type;
   };
