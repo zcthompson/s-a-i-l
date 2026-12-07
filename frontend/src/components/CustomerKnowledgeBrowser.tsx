@@ -389,6 +389,11 @@ export function CustomerKnowledgeBrowser({ customerId, onClose, allowWrite = fal
       // (UX-50 wording) previously fell through to the raw snake_case type.
       deep_ingest: 'Deep ingest',
       pipeline_report: 'Pipeline report',
+      // UX-50 posture: the RVTools import is labeled generically (the
+      // stored type id stays rvtools_report); the wording matches the
+      // document's infrastructure category and the Pipeline report
+      // pattern.
+      rvtools_report: 'Infrastructure report',
     };
     return labels[type] || type;
   };
