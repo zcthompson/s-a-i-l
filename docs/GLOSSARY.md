@@ -29,7 +29,8 @@ The workspace has six groups, in this order:
 3. **Pipeline** (was "Sales") — revenue in motion: Deals, Opportunities, Partner
    Pipeline, Vendor Intelligence, Account Strategy.
 4. **Intelligence** — what we know about the customer: Summary (the intelligence
-   constellation), Technology, Knowledge, Sales Notes, Brief, Third-Party Services.
+   constellation), Technology, Knowledge, Deep Ingest, Sales Notes, Brief,
+   Third-Party Services.
 5. **Value** (was "Discovery & Value") — proving value: Assessments, Use Cases,
    Analytics, Business Impact, Forecasting, Export, Bulk Score, Evaluations.
 6. **Team** — Team, Departments.
@@ -66,6 +67,13 @@ The workspace has six groups, in this order:
 - **Evaluation** — a persona-driven write-up that tests a value case. It moved to
   **Value** because it builds on assessments, not pipeline.
 - **Brief** — a generated one-page summary of the customer. It sits under **Intelligence**.
+- **Deep ingest** — the Intelligence area that normalizes pasted research
+  evidence into customer knowledge with the configured AI service.
+  Application is evidence-bound: values must be quoted verbatim from the
+  submitted evidence, vendors are kept only when the evidence names them,
+  and *suggested* items are kept for review, never applied. Each run ends
+  with a report of applied / skipped / suggested items, and the raw
+  evidence is stored as a knowledge document on the customer.
 
 ## Area id → group mapping
 

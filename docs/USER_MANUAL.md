@@ -70,6 +70,8 @@ The URL carries your place in the app:
 
 - `?view=<view>` — e.g. `?view=customers`, `?view=admin-users`.
 - `?customer_id=<n>` — selects the customer in the workspace.
+- `?area=<area>` — selects a workspace area inside a customer, e.g.
+  `?customer_id=<n>&area=deep-ingest`.
 - Legacy names in the URL (e.g. the old `?customers=<name>` shape) are
   canonicalized automatically to the modern `?customer_id=` form.
 - Unknown view ids fall back to a neutral "Select a section" screen rather
@@ -144,7 +146,8 @@ job-grouped areas:
 - **Relationships / Contacts** — contacts for the account; a contact gap/
   persona guard keeps the panel from crashing when coverage data is partial.
 - **Pipeline** — opportunities / deal flow; detail opens a deal.
-- **Intelligence** — knowledge sources, documents, notes, knowledge browser.
+- **Intelligence** — knowledge sources, documents, notes, knowledge browser,
+  and deep ingest (4.4).
 - **Value** — the multi-KPI account impact view (pipeline, renewals, savings,
   impact per scenario).
 - **Team** — account team / sales team; renewals and tasks.
@@ -155,6 +158,54 @@ Customers list.
 > The workspace deliberately does not show generic "potential" scoring in
 > the account header — the score governance surfaces live on the assessment
 > and admin pages.
+
+### 4.4 Deep ingest
+
+![Deep ingest panel](screenshots/15-deep-ingest.png)
+
+*Fig. 6 — The Deep ingest panel (Intelligence group), awaiting evidence.*
+
+Deep ingest turns pasted research into structured customer knowledge. Open
+a customer, go to **Intelligence → Deep Ingest**, and paste the evidence you
+have — call notes, discovery summaries, org-chart fragments. Add an optional
+source reference (a document id, a ticket, a URL) so the run is traceable.
+**Normalize & apply** opens a confirmation dialog first: the endpoint
+normalizes *and* applies in one request, so the confirmation is the review
+gate, and the report that follows is the record of what happened.
+
+- **Who:** admins and sales managers with edit rights on the customer.
+  Everyone else sees a notice that the feature is unavailable to them.
+- **What comes back:** contacts (name, title, email, phone, department),
+  technologies (vendor, category, version, deployment model, quantity), and
+  profile facts (headcount, annual revenue, revenue band, industry,
+  headquarters) — each scored and ranked by the configured AI service.
+- **Evidence-bound:** a value is applied only when the evidence states it
+  verbatim; a vendor is kept only when the evidence names it next to an
+  explicit cue ("provided by …"); numbers must carry their unit and
+  currency, and ranges are rejected. Unsupported items are skipped with the
+  reason shown, and *suggested* items are kept for a human — never applied
+  as fact.
+- **Existing data wins:** ingested values fill empty fields or match
+  existing records; what is already recorded is never overwritten.
+- **The report:** totals plus one card per item — outcome (Applied /
+  Skipped / Suggested), score, rank, provenance (Verified / Inferred /
+  Needs confirmation), confidence, the normalized values, and the verbatim
+  evidence quote behind the decision.
+- **Where results land:** contacts under Relationships, technologies in the
+  Technology inventory, profile facts on the customer record. The raw
+  evidence is stored as a knowledge document on the customer, so every run
+  is auditable after the fact.
+- **Limits:** up to 60,000 characters of evidence — the counter under the
+  box shows the exact budget. The model's response is validated strictly; a
+  malformed response is retried once with a repair hint, then reported as
+  an error.
+
+Deep link: `?view=customers&customer_id=<n>&area=deep-ingest` opens the panel
+for a customer directly.
+
+> Deep ingest runs on the configured AI service (Admin → Application
+> Settings → AI service). When the endpoint, model, or key is missing — or
+> the call fails — the run is refused with 503 and nothing is written.
 
 ---
 
@@ -168,7 +219,7 @@ contribute.
 
 ![Assessment list](screenshots/05-assessment-list.png)
 
-*Fig. 6 — The assessment list.*
+*Fig. 7 — The assessment list.*
 
 - Lists use cases with their current state; grouped by customer.
 - Filter, sort, paginate.
@@ -184,7 +235,7 @@ contribute.
 
 ![Use-case detail](screenshots/06-use-case-detail.png)
 
-*Fig. 7 — A use-case detail page (Retail Waste Reduction).*
+*Fig. 8 — A use-case detail page (Retail Waste Reduction).*
 
 - A use case has two numbers you should not confuse:
   - **Overall readiness score** — the AI-provided holistic field, set by the
@@ -255,7 +306,7 @@ before anything is imported.
 
 ![Notifications](screenshots/08-notifications.png)
 
-*Fig. 8 — The Notifications view (empty state).*
+*Fig. 9 — The Notifications view (empty state).*
 
 - A notification bell in the header (opens a portal panel; Escape and real
   mousedown-outside close it).
@@ -266,7 +317,7 @@ before anything is imported.
 
 ![Export page](screenshots/07-export.png)
 
-*Fig. 9 — The Export flow (customer selection + output format).*
+*Fig. 10 — The Export flow (customer selection + output format).*
 
 Exports are computed **from a chosen customer + assessment round**, never
 from ad-hoc selections.
@@ -288,7 +339,7 @@ from ad-hoc selections.
 
 ![Settings — Appearance](screenshots/13-settings.png)
 
-*Fig. 10 — Settings, Appearance tab.*
+*Fig. 11 — Settings, Appearance tab.*
 
 - Theme: **Light** or **Dark** (system is not an option — pick one).
 - Font size: **Small / Medium / Large**.
@@ -395,6 +446,11 @@ Slack and Teams integrations:
   retry; the Export page is the only surface that produces files.
 - **403 Access denied** — you are not admin; the admin surface is gated on the
   server side.
+- **Deep ingest — "The application LLM is not configured" (503)** — the AI
+  service is not set up or the call failed; an admin checks Application
+  Settings → AI service. If a run ends with a dropped connection or a 5xx,
+  the ingest *may* still have been applied — check the customer's Knowledge
+  before retrying.
 - **Loading long** — most surfaces have a skeleton; if content does not appear
   in roughly 30 seconds and a console error is visible, check your network
   and the server logs.

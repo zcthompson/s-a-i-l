@@ -6,6 +6,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- Deep customer ingest (customer workspace → Intelligence → Deep Ingest):
+  paste research evidence and the configured AI service normalizes and
+  scores it into contacts, technologies, and customer profile facts.
+  Application is evidence-bound — every value must be quoted verbatim from
+  the submitted evidence, a vendor is kept only when the evidence names it,
+  numbers must carry their unit/currency, ranges are rejected, and existing
+  data always wins; *suggested* items are kept for review, never applied.
+  The run is confirmation-gated and ends with a review report (applied /
+  skipped / suggested, with score, rank, provenance, confidence, and
+  verbatim quotes); the raw evidence is stored as a knowledge document on
+  the customer. Available to admins and sales managers with edit rights on
+  the customer; 503 when the AI service is not configured. Migration
+  `0031_customer_profile_facts` adds the nullable profile-fact columns
+  (headcount, annual revenue, revenue band, industry, headquarters) and a
+  provenance map — additive and reversible.
+
 ### Fixed
 - Global Admin Dashboard renders a single visible `<h1>Global Admin Dashboard</h1>`
   in every state (loaded, loading, error, denied, services-only, stats-missing),
@@ -13,18 +30,38 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `role="status"` container so the heading is never announced as status.
 - `docs/SECURITY_PLAN.md`: removed a stray cross-project reference ("VME/session-lifetime
   governance" → "session-lifetime governance").
+- Login rate limiting charged successful logins against the failures-only
+  budget: the exemption compared the raw request path while the real login
+  route is `/api/auth/login/` (trailing slash), so roughly ten correct
+  logins from one IP locked the route for the window. The exemption now
+  compares the canonical bucket.
+- "New Customer" clicked from inside a customer workspace was a dead end:
+  the stale `?customer_id`/`?area` teardown did not run for the create
+  view, so the create form never showed.
+- Settings showed "Unsaved changes" (with an enabled Save button) for
+  accounts that never saved an appearance; the dirty state now reflects
+  real form edits only.
+- `scripts/build_test_db.py` failed at `create_engine` — it set
+  `SAIL_DATABASE_URL` to a bare filesystem path instead of a `sqlite:///`
+  URL (broken since the original import). It now builds and seeds the test
+  database; the `scripts/` tree is ruff-clean.
 
 ### Removed
-- Consumed restart-point notes: `docs/MIGRATION_STATUS.md` and `docs/UX_PLAN.md`
-  (the W0–W4 plan and the "resume here" history are complete and archived in git history).
+- Consumed restart-point history: `docs/MIGRATION_STATUS.md` is
+  consolidated to a final-state record (the session-by-session log is
+  complete and archived in git history and the gitignored evaluation
+  notes); `docs/UX_PLAN.md` is retained as the completed W0–W4 plan of
+  record.
 
 ### Documentation
-- Added `docs/USER_MANUAL.md` (full user manual, with 10 embedded screenshots
+- Added `docs/USER_MANUAL.md` (full user manual, with 11 embedded screenshots
   from a live demo instance — `docs/screenshots/`), `docs/ADMIN_MANUAL.md`
   (application-management admin manual, with 5 screenshots), and this
   `docs/CHANGELOG.md`.
 - Screenshots: demo-data values are masked where they were config or junk
   (pending-user identity, AI model name).
+- Deep-ingest coverage: `docs/USER_MANUAL.md` §4.4 (Fig. 6; later figures
+  renumbered), `docs/ADMIN_MANUAL.md` §4.1 + §9, and `docs/GLOSSARY.md`.
 
 ## [0.0.1] - 2026-11-30
 
