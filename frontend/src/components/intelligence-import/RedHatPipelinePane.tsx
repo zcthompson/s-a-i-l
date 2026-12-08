@@ -15,7 +15,7 @@ import type {
   IntelligenceImportResult,
   IntelligenceImportSummary,
 } from '../../types/intelligence_import';
-import { cardStyle, thStyle, tdStyle, numStyle, linkBtn, isForbidden, warningStyle, unmatchedRowsWarning } from './shared';
+import { cardStyle, thStyle, tdStyle, numStyle, linkBtn, isForbidden, warningStyle, unmatchedRowsWarning, useDraftFile } from './shared';
 import { AlertTriangle } from 'lucide-react';
 
 const UNMATCHED_REASON: Record<string, string> = {
@@ -36,7 +36,9 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
   const [loaded, setLoaded] = useState(false);
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [file, setFile] = useState<File | null>(null);
+  // UX-57: the draft file is retained per source for the tab's lifetime.
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [file, setFile] = useDraftFile('redhat', fileInputRef);
   useImportDraft(!!file);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<IntelligenceImportResult | null>(null);
@@ -45,7 +47,6 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
   const [detailId, setDetailId] = useImportDetailLink();
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadHistory = useCallback(async () => {
     try {

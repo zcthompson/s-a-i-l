@@ -10,7 +10,7 @@ import { ConfirmDialog, PageHeader } from '../components/kit';
  * when the API 403s; the Rep Provided pane is open to every authenticated user.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ImportDraftContext } from '../components/intelligence-import/shared';
+import { ImportDraftContext, clearImportDraft } from '../components/intelligence-import/shared';
 import { useInRouterContext, useSearchParams } from 'react-router-dom';
 import { RedHatPipelinePane } from '../components/intelligence-import/RedHatPipelinePane';
 import { RedHatOpportunityPane } from '../components/intelligence-import/RedHatOpportunityPane';
@@ -126,7 +126,7 @@ export function IntelligenceImport({ onOpenCustomer }: IntelligenceImportProps =
     <ImportDraftContext.Provider value={setDirty}>
     <div ref={root} style={{ padding: '2rem', maxWidth: '1100px', margin: '0 auto' }} data-testid="intelligence-import">
       <PageHeader title="Intelligence Import" pageTitle="Intelligence Import · S-A-I-L"
-        subtitle="Refreshing or leaving this page clears any unsubmitted file and form entries; select the file again to import it." />
+        subtitle="Unsubmitted files and entries are kept in this tab — refreshing or coming back restores them. Closing the tab clears them; files over 3 MB are not retained." />
       <div style={{ margin: '0 0 16px' }}>
         <label htmlFor="intelligence-import-source" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--neutral-500)', marginBottom: '4px' }}>
           Import source
@@ -154,7 +154,9 @@ export function IntelligenceImport({ onOpenCustomer }: IntelligenceImportProps =
         consequence="The selected file and unsubmitted form entries will be cleared."
         cancelLabel="Stay" confirmLabel="Discard" confirmVariant="danger"
         onCancel={() => setPending(null)}
-        onConfirm={() => { const action = pending; setPending(null); action?.(); }} />
+        // UX-57: Discard is a true discard — the retained draft for this
+        // source is cleared too, so it does not resurface on the next visit.
+        onConfirm={() => { const action = pending; setPending(null); clearImportDraft(source); action?.(); }} />
       {source === 'redhat' && <RedHatPipelinePane onOpenCustomer={onOpenCustomer} />}
       {source === 'redhat-opportunity' && <RedHatOpportunityPane />}
       {source === 'vmware' && <VMwareRvToolsPane onOpenCustomer={onOpenCustomer} />}

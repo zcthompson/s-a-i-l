@@ -192,6 +192,19 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
   const [ucBusy, setUcBusy] = useState(false);
   const [ucError, setUcError] = useState<string | null>(null);
   const [ucStatus, setUcStatus] = useState<string | null>(null);
+  // UX-58: round filter for the Use Cases table (null = all rounds). The
+  // round rows' "Review round" action and the active-round card set it;
+  // the generic "Review customer use cases" link clears it; switching
+  // customers resets it.
+  const [ucRoundFilter, setUcRoundFilter] = useState<number | null>(null);
+  const visibleUseCases = ucRoundFilter == null
+    ? customerUseCases
+    : customerUseCases.filter((uc) => uc.assessment_id === ucRoundFilter);
+  // UX-58: open the Use Cases area scoped to a round (null = all rounds).
+  const openUseCases = (roundId: number | null) => {
+    setUcRoundFilter(roundId);
+    setArea('use-cases');
+  };
   // account management (Edit Customer /
   // Departments / Remove Customer) lives in the header settings menu, not
   // in the tab model — `settingsDialog` holds the transient destination
@@ -228,6 +241,9 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
     setNewRoundPurpose('');
     setSettingsDialog(null);
     setDeleteUseCase(null);
+    // UX-58: a stale round filter from another customer must not narrow
+    // the new customer's Use Cases table.
+    setUcRoundFilter(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- pre-existing dependency list; change only with UI verification
   }, [selectedCustomer?.id]);
 
@@ -1221,8 +1237,27 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                     The Overview includes a small Priority Use Cases section. */}
                 <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-card)', overflow: 'hidden' }}>
                   <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--divider)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                    <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--neutral-700)' }}>Use Cases ({customerUseCases.length})</h3>
+                    <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--neutral-700)' }}>
+                      Use Cases ({ucRoundFilter == null ? customerUseCases.length : `${visibleUseCases.length} of ${customerUseCases.length}`})
+                    </h3>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                      {/* UX-58: round filter — shown once a customer has
+                          more than one round; the round rows' "Review
+                          round" action sets it. */}
+                      {assessments.length > 1 && (
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-14)', color: 'var(--neutral-500)' }}>
+                          Round
+                          <select
+                            aria-label="Filter use cases by round"
+                            value={ucRoundFilter == null ? 'all' : String(ucRoundFilter)}
+                            onChange={(e) => setUcRoundFilter(e.target.value === 'all' ? null : Number(e.target.value))}
+                            style={{ padding: '6px 10px', borderRadius: 'var(--radius)', border: '1px solid var(--divider)', background: 'var(--neutral-0)', color: 'var(--neutral-700)', fontSize: 'var(--text-14)' }}
+                          >
+                            <option value="all">All rounds</option>
+                            {assessments.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                          </select>
+                        </label>
+                      )}
                       {ucStatus && <span role="status" aria-live="polite" style={{ fontSize: '0.85rem', color: 'var(--status-positive)' }}>{ucStatus}</span>}
                       {ucError && <span role="alert" aria-live="assertive" style={{ fontSize: '0.85rem', color: 'var(--status-negative)' }}>{ucError}</span>}
                       {/* UX audit #9: the disabled reason was only in `title`
@@ -1290,8 +1325,18 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                       </div>
                     </div>
                   )}
-                  {customerUseCases.length === 0 ? (
-                    <EmptyState title="No use cases for this customer yet." explanation="Create the first use case to begin discovery." actionLabel={canAddUseCase ? 'Add Use Case' : undefined} onAction={canAddUseCase ? () => setShowNewUcForm(true) : undefined} />
+                  {visibleUseCases.length === 0 ? (
+                    customerUseCases.length === 0 ? (
+                      <EmptyState title="No use cases for this customer yet." explanation="Create the first use case to begin discovery." actionLabel={canAddUseCase ? 'Add Use Case' : undefined} onAction={canAddUseCase ? () => setShowNewUcForm(true) : undefined} />
+                    ) : (
+                      // UX-58: the filter is on and this round holds none.
+                      <EmptyState
+                        title={`No use cases in ${assessments.find((a) => a.id === ucRoundFilter)?.name ?? 'this round'}`}
+                        explanation="Pick another round above, or switch to All rounds."
+                        actionLabel="Show all rounds"
+                        onAction={() => setUcRoundFilter(null)}
+                      />
+                    )
                   ) : (
                     <div style={{ overflowX: 'auto' }}>
                       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -1303,7 +1348,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                           </tr>
                         </thead>
                         <tbody>
-                          {customerUseCases.map(uc => (
+                          {visibleUseCases.map(uc => (
                             <tr key={uc.id} role="button" tabIndex={0} aria-label={`Open assessment ${uc.title}`} style={{ borderBottom: '1px solid var(--neutral-100)', cursor: 'pointer' }} onClick={() => selectUseCase(uc)} onKeyDown={(event) => { if (event.target instanceof HTMLButtonElement) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectUseCase(uc); } }}>
                               <td style={{ padding: '12px 16px', fontWeight: 500, color: 'var(--ink)' }}>{uc.title}</td>
                               <td style={{ padding: '12px 16px', color: 'var(--neutral-500)' }}>{uc.department || '-'}</td>
@@ -1424,7 +1469,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                     {activeRound.purpose && <p>{activeRound.purpose}</p>}
                     <p>{activeRound.assessment_type === 'generic' ? 'Discovery cycle · track use-case completion' : 'AI readiness cycle · score eligible use cases'}</p>
                     <p>{customerUseCases.filter(u => u.assessment_id === activeRound.id && u.status === 'completed').length} use cases completed · {customerUseCases.filter(u => u.assessment_id === activeRound.id && u.status === 'draft').length} drafts</p>
-                    <button type="button" onClick={() => setArea('use-cases')}>Continue reviewing use cases</button>
+                    <button type="button" onClick={() => openUseCases(activeRound.id)}>Continue reviewing use cases</button>
                   </section>}
                   <nav aria-label="Discovery next steps" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                     {[
@@ -1432,7 +1477,8 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                       ['business-impact', 'Explore business impact'],
                       ['account-strategy', 'Open account plan'],
                     ].map(([destination, label]) => (
-                      <button key={destination} type="button" onClick={() => setArea(destination)}
+                      <button key={destination} type="button"
+                        onClick={() => { if (destination === 'use-cases') openUseCases(null); else setArea(destination as string); }}
                         style={{ padding: '8px 12px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', background: 'var(--brand-50)', color: 'var(--brand-700)', cursor: 'pointer' }}>
                         {label} →
                       </button>
@@ -1533,18 +1579,28 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                             <td style={{ padding: '8px' }}>{a.use_case_count ?? 0}</td>
                             <td style={{ padding: '8px', color: 'var(--neutral-500)' }}>{a.created_at ? new Date(a.created_at).toLocaleDateString() : '—'}</td>
                             <td style={{ padding: '8px', textAlign: 'right' }}>
-                              {/* the round action
-                                  moves into a per-row overflow menu. */}
-                              {a.status === 'active' && canAddUseCase && (
-                                <RowActions
-                                  ariaLabel={`Actions for round ${a.name}`}
-                                  items={[{
-                                    label: 'Archive round',
-                                    onClick: () => handleArchiveRound(a.id),
-                                    disabled: roundsBusy,
-                                  }]}
-                                />
-                              )}
+                              {/* UX-58: every round row gets a direct
+                                  "Review round" action — it opens the Use
+                                  Cases area filtered to that round. Archive
+                                  stays for active rounds with add rights,
+                                  behind a divider (the divider is skipped
+                                  when it is the only item). */}
+                              {(() => {
+                                const hasArchive = a.status === 'active' && canAddUseCase;
+                                return (
+                                  <RowActions
+                                    ariaLabel={`Actions for round ${a.name}`}
+                                    items={[
+                                      { label: 'Review round', onClick: () => openUseCases(a.id), divider: hasArchive },
+                                      ...(hasArchive ? [{
+                                        label: 'Archive round',
+                                        onClick: () => handleArchiveRound(a.id),
+                                        disabled: roundsBusy,
+                                      }] : []),
+                                    ]}
+                                  />
+                                );
+                              })()}
                             </td>
                           </tr>
                         ))}
