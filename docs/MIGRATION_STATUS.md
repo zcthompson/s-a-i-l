@@ -1,17 +1,27 @@
 # Migration status — restart point
 
-## Resume here (2026-12-08) — effort complete and merged; rollback path verified
+## Resume here (2026-12-08, later) — UX P1/P2 fixes merged; rollback path verified
 
 - **State:** NO work in progress; nothing dispatched, running, or pending on
-  the agent side. The deep-ingest effort is complete and merged (PR #1), as
-  are the two knowledge-browser label follow-ups (PR #2: deep_ingest +
-  pipeline_report labels; PR #3: rvtools_report → "Infrastructure report",
-  owner-delegated wording, presentation-only). `main` @ `5b41095` was the
-  only branch after deleting the three merged feature branches; main CI is
-  green (run 47828421310, success). Tree clean.
-- **Owner returned 2026-12-08** and directed the `sail8086` rollback test;
-  it was run and passed (below). **Next start:** any new work starts from
-  a fresh owner ruling. Nothing is queued.
+  the agent side. Session outcome: the owner-directed UX review of
+  2026-12-08 (docs/UX_PLAN.md §10) surfaced eight items; per the owner
+  directive ("Complete P1, P2, commit and push"), UX-51 (P1 — the global
+  Comments view now shows a cross-account thread inbox instead of
+  auto-opening one arbitrary thread) and UX-52/53/54/55 (P2 — standalone
+  use-case detail title, Deep Ingest "LLM not configured" error names the
+  fix location, Settings sidebar lists the page's real tabs, unresolvable
+  customer deep links say so explicitly) are FIXED and merged via PR #4
+  (rebase, linear history): `main` @ `5ccce14`. Main CI is green
+  (run 48100074004, success). The feature branch was deleted local+origin
+  after merge verification (`git cherry`: 0 unmerged; trees identical).
+  The earlier deep-ingest and knowledge-browser work remains merged as
+  before (PRs #1–#3). Tree clean.
+- **Open items:** UX-56 (member customer creation — awaits an owner
+  ruling), UX-57 (import draft retention), UX-58 (assessment round-row
+  action) — all P3, recorded in UX_PLAN.md §10. The `sail8086` rollback
+  test the owner directed earlier on 2026-12-08 was run and passed
+  (below). **Next start:** any new work starts from a fresh owner
+  ruling. Nothing is queued.
 - **Rollback path verified 2026-12-08:** the backup image plus the
   pre-rebuild DB booted a parallel test container (spare volume, port
   8087, same env file and healthcheck as live) healthy in 15s; schema
@@ -29,11 +39,12 @@
   `recreate-sail8086.sh` (every parameter matches the live container),
   and image `sail:backup-20261130-pre-deep-ingest`. Keep until the owner
   confirms stability through a normal usage cycle, or asks.
-- **Validation baseline re-confirmed 2026-12-08:** backend full suite 2802
-  passed / 2 skipped (`SAIL_SKIP_REAL_INFERENCE=1`); frontend 1016/1016
-  (125 files). The earlier 2026-12-07 verification additionally covered
-  PostgreSQL, eslint + tsc + build + ruff + design-token gate (933 entries
-  / 72 files) + repo hygiene, all green.
+- **Validation baseline at this point:** backend full suite 2802 passed /
+  2 skipped (`SAIL_SKIP_REAL_INFERENCE=1`) on local SQLite; the CI
+  Backend-on-PostgreSQL job is green on the same tree (run 48100074004);
+  frontend 1026/1026 (126 files, +10 from the UX-fix batch); eslint +
+  tsc + build + ruff + design-token gate (933 entries / 72 files,
+  multiset-verified re-key) + repo hygiene green.
 - **Environment state:** the `sail8086` container runs the merged build on
   127.0.0.1:8086 (alembic 0031, deep-ingest route live, qwen4 inference
   settings intact; the docs-only commits after the rebuild do not change
