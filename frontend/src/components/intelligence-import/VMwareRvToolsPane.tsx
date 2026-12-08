@@ -1,4 +1,4 @@
-import { useImportDraft } from './shared';
+import { useImportDraft, useDraftFile, useDraftString } from './shared';
 /**
  * VMware — RVTools (XLSX) pane of the Intelligence Import surface: upload an
  * RVTools export against an existing customer (picked by name or alias —
@@ -61,8 +61,11 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerLoadState, setCustomerLoadState] = useState<'loading' | 'error' | 'ready'>('loading');
   const [customerRetry, setCustomerRetry] = useState(0);
-  const [file, setFile] = useState<File | null>(null);
-  const [customerName, setCustomerName] = useState('');
+  // UX-57: the draft file and target customer are retained per source for
+  // the tab's lifetime; the filter stays a transient UI narrowing aid.
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [file, setFile] = useDraftFile('vmware', fileInputRef);
+  const [customerName, setCustomerName] = useDraftString('vmware');
   const [customerFilter, setCustomerFilter] = useState('');
   useImportDraft(!!file || !!customerName || !!customerFilter);
   const [uploading, setUploading] = useState(false);
@@ -73,7 +76,6 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
   const [page, setPage] = useState<{ id: number | null; offset: number }>({ id: null, offset: 0 });
   const detailOffset = page.id === detailId ? page.offset : 0;
   const [deleting, setDeleting] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadHistory = useCallback(async () => {
     try {
@@ -87,15 +89,22 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
   }, []);
 
   useEffect(() => { void loadHistory(); }, [loadHistory]);
+  const customersLoadedOnce = useRef(false);
   useEffect(() => {
     let cancelled = false;
     setCustomerLoadState('loading');
-    setCustomerName('');
+    // UX-57: a retried customer list drops the stale target; the FIRST load
+    // must not wipe a target restored from the draft storage.
+    if (customersLoadedOnce.current) setCustomerName('');
+    customersLoadedOnce.current = true;
     api.listCustomers()
       .then((c) => { if (!cancelled) { setCustomers(c ?? []); setCustomerLoadState('ready'); } })
       .catch(() => { if (!cancelled) { setCustomers([]); setCustomerLoadState('error'); } });
     return () => { cancelled = true; };
-  }, [customerRetry]);
+  // setCustomerName is the stable setter from useDraftString (UX-57); it is
+  // listed explicitly because the hook return hides it from the linter's
+  // stability analysis (stable identity — the effect still keys on retry).
+  }, [customerRetry, setCustomerName]);
 
   // narrow the existing-customer options by name OR alias
   // (case-insensitive substring). Option values remain the canonical customer name.

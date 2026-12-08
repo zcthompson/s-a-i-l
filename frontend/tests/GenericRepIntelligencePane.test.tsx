@@ -50,9 +50,11 @@ const detail = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   Object.values(apiMock).forEach((m) => m.mockReset());
+  // UX-57: the pane retains its draft file — each test starts clean.
+  window.sessionStorage.clear();
   apiMock.listRepIntelligenceImports.mockResolvedValue([summary]);
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); window.sessionStorage.clear(); });
 
 describe('GenericRepIntelligencePane', () => {
   it('restores an authorized detail from a direct record link', async () => {

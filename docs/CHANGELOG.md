@@ -60,6 +60,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   falling back to the generic empty state. The Deep Ingest
   "LLM not configured" error names the fix location (Admin → Application
   Settings → AI service).
+- Assessment round rows and Intelligence Import drafts (UX_PLAN.md §10
+  P3 batch, owner-directed 2026-12-08). Every assessment round row now
+  carries a "Review round" action that opens the customer's Use Cases
+  area filtered to that round (the filter select appears once a customer
+  has more than one round; an empty filtered round says so with a
+  Show-all-rounds action; the generic "Review customer use cases" link
+  clears the filter; switching customers resets it). Unsubmitted
+  Intelligence Import drafts — the selected file and the VMware target
+  customer — are retained in the tab's session storage: refreshing or
+  coming back restores them, files over 3 MB stay volatile, and the
+  Discard confirmation now clears the retained draft for real. The
+  import page's subtitle describes the retention instead of the old loss
+  warning.
 
 ### Removed
 - Consumed restart-point history: `docs/MIGRATION_STATUS.md` is

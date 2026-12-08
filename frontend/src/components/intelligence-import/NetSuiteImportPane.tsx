@@ -1,4 +1,4 @@
-import { useImportDraft } from './shared';
+import { useImportDraft, useDraftFile } from './shared';
 /**
  * NetSuite — NetSuite Intelligence Import pane of the Intelligence Import
  * surface: upload a NetSuite/distributor subscription billing export
@@ -58,7 +58,9 @@ export function NetSuiteImportPane() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
+  // UX-57: the draft file is retained per source for the tab's lifetime.
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [file, setFile] = useDraftFile('netsuite', fileInputRef);
   useImportDraft(!!file);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<NetSuiteImportDetail | null>(null);
@@ -66,7 +68,6 @@ export function NetSuiteImportPane() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailId, setDetailId] = useImportDetailLink();
   const [rematching, setRematching] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadHistory = useCallback(async () => {
     try {

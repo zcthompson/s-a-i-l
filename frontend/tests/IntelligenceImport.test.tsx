@@ -69,6 +69,9 @@ const forbidden = () => Object.assign(new Error('Forbidden'), { status: 403 });
 
 beforeEach(() => {
   Object.values(apiMock).forEach(m => m.mockReset());
+  // UX-57: import drafts are retained in sessionStorage per source — each
+  // test starts clean, like a fresh tab.
+  window.sessionStorage.clear();
   apiMock.listIntelligenceImports.mockResolvedValue([summary]);
   apiMock.listRvToolsImports.mockResolvedValue([rvSummary]);
   apiMock.listCustomers.mockResolvedValue([{ id: 85, name: 'Example Customer B' }, { id: 86, name: 'Acme' }]);
@@ -77,7 +80,7 @@ beforeEach(() => {
   apiMock.listNetSuiteImports.mockResolvedValue([]);
   window.history.replaceState(null, '', '/');
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); window.history.replaceState(null, '', '/'); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); window.sessionStorage.clear(); window.history.replaceState(null, '', '/'); });
 
 describe('IntelligenceImport', () => {
   it('uploads a CSV, renders the summary and refreshes history', async () => {
@@ -265,7 +268,7 @@ describe('IntelligenceImport — source selector', () => {
     expect(await screen.findByText('Import not found or unavailable.')).toBeTruthy();
     expect(apiMock.getRepIntelligenceImport).toHaveBeenCalledWith(7);
     expect(screen.queryByTestId('rep-intel-detail')).toBeNull();
-    expect(screen.getByText(/Refreshing or leaving this page clears/)).toBeTruthy();
+    expect(screen.getByText(/kept in this tab/)).toBeTruthy();
   });
 
   it('keeps source synchronized with the router and follows external URL changes', async () => {

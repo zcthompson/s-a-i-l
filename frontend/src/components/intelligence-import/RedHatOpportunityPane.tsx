@@ -1,17 +1,18 @@
-import { useImportDraft } from './shared';
+import { useImportDraft, useDraftFile } from './shared';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import type { RedHatOpportunityImportResult, RedHatOpportunityImportSummary } from '../../types/redhatOpportunity';
 
 export function RedHatOpportunityPane() {
-  const [file, setFile] = useState<File | null>(null);
+  // UX-57: the draft file is retained per source for the tab's lifetime.
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useDraftFile('redhat-opportunity', input);
   useImportDraft(!!file);
   const [result, setResult] = useState<RedHatOpportunityImportResult | null>(null);
   const [history, setHistory] = useState<RedHatOpportunityImportSummary[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState<{ id: number; rows: RedHatOpportunityImportResult['skipped'] } | null>(null);
-  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;

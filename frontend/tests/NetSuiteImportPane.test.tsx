@@ -53,9 +53,11 @@ const forbidden = () => Object.assign(new Error('Manager access required'), { st
 
 beforeEach(() => {
   Object.values(apiMock).forEach((m) => m.mockReset());
+  // UX-57: the pane retains its draft file — each test starts clean.
+  window.sessionStorage.clear();
   apiMock.listNetSuiteImports.mockResolvedValue([summary]);
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); window.sessionStorage.clear(); });
 
 describe('NetSuiteImportPane', () => {
   it('renders the intro, the financial-ignored/not-stored line, and gates upload on a file', async () => {

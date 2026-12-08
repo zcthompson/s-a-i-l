@@ -1,4 +1,4 @@
-import { useImportDraft } from './shared';
+import { useImportDraft, useDraftFile } from './shared';
 /**
  * Rep Provided — Generic Account Intelligence (CSV) pane of the Intelligence
  * Import surface: download the header-only template, upload a rep-supplied
@@ -75,7 +75,9 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [file, setFile] = useState<File | null>(null);
+  // UX-57: the draft file is retained per source for the tab's lifetime.
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [file, setFile] = useDraftFile('rep', fileInputRef);
   useImportDraft(!!file);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<RepIntelligenceResult | null>(null);
@@ -84,7 +86,6 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
   const [detailId, setDetailId] = useImportDetailLink();
   const [deleting, setDeleting] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadHistory = useCallback(async () => {
     try {

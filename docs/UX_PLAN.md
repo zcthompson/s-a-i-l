@@ -564,3 +564,29 @@ PASS; all five fixes re-verified live in the browser on a scratch server
 title, Settings tab routing incl. the oscillation path, LLM-not-
 configured banner text, Customer Not Available + dismiss). UX-56/57/58
 remain open (owner ruling / P3).
+
+**Status — UX-57 + UX-58 FIXED 2026-12-08** on branch
+`ux-p3-fixes-2026-12-08` (owner: "push and keep working" — the remaining
+open items; UX-56 still awaits an owner ruling). UX-57: unsubmitted
+import drafts (the selected file, and the VMware target customer) are
+retained in sessionStorage per source for the tab's lifetime —
+refreshing or coming back restores them; the 3 MB cap keeps large files
+volatile; the page's Discard is a true discard (the retained draft is
+cleared); the subtitle describes retention instead of the loss warning;
+the leave guard keeps its Stay/Discard friction for dirty navigation.
+UX-58: every round row (active and archived) carries a "Review round"
+overflow action that opens the Use Cases area filtered to that round;
+the Use Cases area shows a round filter once a customer has more than
+one round; the active-round card scopes to the active round; the generic
+link clears the filter; switching customers resets it. Validation:
+backend 2802 passed / 2 skipped (local SQLite; CI's
+Backend-on-PostgreSQL job green on the same tree); frontend 1040/1040
+(128 files, +14: `ImportDraftRetention.test.tsx` ×6,
+`UxRoundReview.test.tsx` ×8); eslint + tsc + build clean; design-token
+gate PASS (933 entries / 72 files — the two new filter-control literals
+were switched to `--text-14` rather than banked as debt; the remaining
+re-key was multiset-verified pure line shift); repo hygiene PASS; both
+fixes re-verified live in the browser (draft restore across reload,
+Stay/Discard semantics, round-row Review → filtered Use Cases,
+empty-round state with Show-all, quick-link clearing). UX-56 remains
+open (owner ruling).
