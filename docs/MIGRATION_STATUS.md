@@ -1,37 +1,45 @@
 # Migration status — restart point
 
-## Resume here (2026-12-07) — effort complete and merged; owner paused for system adjustments
+## Resume here (2026-12-08) — effort complete and merged; rollback path verified
 
 - **State:** NO work in progress; nothing dispatched, running, or pending on
   the agent side. The deep-ingest effort is complete and merged (PR #1), as
   are the two knowledge-browser label follow-ups (PR #2: deep_ingest +
   pipeline_report labels; PR #3: rvtools_report → "Infrastructure report",
-  owner-delegated wording, presentation-only). `main` @ `5b41095` is the
-  only branch — local and origin — after deleting the three merged feature
-  branches, each validated first with `git cherry origin/main <branch>`
-  (0 unmerged patches). Main CI is green (run 47828421310, success). This
-  restart-point docs commit sits on local `main` (origin was at `5b41095`
-  when written; push awaits the owner's word). Tree otherwise clean.
-- **Owner is away** making system adjustments; this restart point was set on
-  their instruction. **Next start:** the owner returns. The only open item
-  is owner-side — test the `sail8086` rollback (artifacts below). Any new
-  work starts from a fresh owner ruling.
+  owner-delegated wording, presentation-only). `main` @ `5b41095` was the
+  only branch after deleting the three merged feature branches; main CI is
+  green (run 47828421310, success). Tree clean.
+- **Owner returned 2026-12-08** and directed the `sail8086` rollback test;
+  it was run and passed (below). **Next start:** any new work starts from
+  a fresh owner ruling. Nothing is queued.
+- **Rollback path verified 2026-12-08:** the backup image plus the
+  pre-rebuild DB booted a parallel test container (spare volume, port
+  8087, same env file and healthcheck as live) healthy in 15s; schema
+  stayed at alembic 0030 with no drift; `/health` and the frontend both
+  200; DB integrity ok; the snapshot is faithful (0 customers in both it
+  and the live DB); negative control confirms the two builds differ (the
+  deep-ingest route 404s on the backup image, answers on live). The test
+  rig was fully removed afterwards; the live instance was never touched
+  (healthy, alembic 0031).
+- **Rollback artifacts verified intact** — they live under the REPO-relative
+  `.hermes/scratch/e2e-eval-2026-12-06/live/` (NOT `~/.hermes/scratch/`,
+  which does not exist on this host): `sail8086-pre-rebuild-20261206.db`
+  (0600; alembic 0030; integrity ok), `sail8086-run.env` (0600; all 13
+  keys byte-identical to the live container's env),
+  `recreate-sail8086.sh` (every parameter matches the live container),
+  and image `sail:backup-20261130-pre-deep-ingest`. Keep until the owner
+  confirms stability through a normal usage cycle, or asks.
+- **Validation baseline re-confirmed 2026-12-08:** backend full suite 2802
+  passed / 2 skipped (`SAIL_SKIP_REAL_INFERENCE=1`); frontend 1016/1016
+  (125 files). The earlier 2026-12-07 verification additionally covered
+  PostgreSQL, eslint + tsc + build + ruff + design-token gate (933 entries
+  / 72 files) + repo hygiene, all green.
 - **Environment state:** the `sail8086` container runs the merged build on
   127.0.0.1:8086 (alembic 0031, deep-ingest route live, qwen4 inference
   settings intact; the docs-only commits after the rebuild do not change
   image content). No scratch servers are running; the disposable PG test
   container was removed. Local Qwen endpoint: 192.168.11.135:8004
   (`qwen4-35B-a3b`).
-- **Validation baseline at this point:** backend full suite 2802 passed /
-  2 skipped on BOTH SQLite and PostgreSQL (`SAIL_SKIP_REAL_INFERENCE=1`;
-  PG via `scripts/test_postgres.py` against a disposable postgres:17
-  container with a `sail_test` database and `TEST_DATABASE_URL`); frontend
-  1016/1016 (125 files); eslint + tsc + build + ruff + design-token gate
-  (933 entries / 72 files) + repo hygiene green.
-- **Rollback artifacts (keep until the owner confirms stability or asks):**
-  image `sail:backup-20261130-pre-deep-ingest`; pre-rebuild DB backup +
-  recreate script + runtime env (0600) in
-  `.hermes/scratch/e2e-eval-2026-12-06/live/`.
 - **Gotchas for the next session:**
   1. The installed SQLAlchemy 2.1.9 inserts same-flush child rows BEFORE
      the parent (reproduced outside the repo). SQLite does not enforce FKs,
