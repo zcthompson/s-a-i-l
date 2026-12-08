@@ -389,9 +389,12 @@ interface PageHeaderProps {
 
 /** Sets document.title while mounted and restores the previous title
  *  on unmount. Sibling of PageHeader's pageTitle effect for pages that
- *  render their own header markup instead of the kit PageHeader. */
-export function usePageTitle(title: string): void {
+ *  render their own header markup instead of the kit PageHeader.
+ *  `undefined` is a no-op (UX-52: opt-in surfaces — the effect must stay
+ *  unconditional, so the guard lives here). */
+export function usePageTitle(title: string | undefined): void {
   useEffect(() => {
+    if (title === undefined) return;
     const previous = document.title;
     document.title = title;
     return () => { document.title = previous; };

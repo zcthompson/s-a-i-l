@@ -22,7 +22,13 @@ type SettingsTab = 'appearance' | 'account' | 'about';
 
 function useRoutedSettingsTab(): [SettingsTab, (tab: SettingsTab) => void] {
   const [params, setParams] = useSearchParams();
-  const raw = params.get('settings_tab');
+  // UX-54: ?settings_tab= is the explicit in-page choice and wins; the
+  // settings-account / settings-about view ids (sidebar nav items) alias
+  // the tab when no explicit choice is present.
+  const view = params.get('view');
+  const alias: SettingsTab | null = view === 'settings-account' ? 'account'
+    : view === 'settings-about' ? 'about' : null;
+  const raw = params.get('settings_tab') ?? alias;
   const tab: SettingsTab = raw === 'account' || raw === 'about' ? raw : 'appearance';
   const select = (next: SettingsTab) => {
     if (raw === next) return;

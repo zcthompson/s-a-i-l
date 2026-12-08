@@ -160,6 +160,11 @@ export function Home() {
   const [customerRows, setCustomerRows] = useState<CustomerRow[] | null>(null);
   const customerRowsRef = useRef<CustomerRow[] | null>(null);
   customerRowsRef.current = customerRows;
+  // UX-55: a ?customer_id= deep link that resolves to no loaded row (member-
+  // unowned or nonexistent) is surfaced explicitly by the customers view
+  // instead of silently falling back to the generic "Select a Customer"
+  // empty state.
+  const [unavailableCustomerId, setUnavailableCustomerId] = useState<string | null>(null);
   const [customerAction, setCustomerAction] = useState<string | null>(null);
   // Customer to return to after save/cancel when an edit was started from a customer dashboard
   const [customerReturn, setCustomerReturn] = useState<string | null>(null);
@@ -180,9 +185,17 @@ export function Home() {
     if (view !== 'assessment-create') setWizardDirty(false);
   }, [view]);
   // Comments view (sidebar entry, no use case selected): state of the
-  // first-accessible-use-case auto-select — 'loading' | 'empty' | 'error'.
+  // cross-account thread inbox load — 'loading' | 'empty' | 'error'.
   const [commentsStatus, setCommentsStatus] = useState<'loading' | 'empty' | 'error' | null>(null);
   const [commentsError, setCommentsError] = useState<string | null>(null);
+  // UX-51: the cross-account thread inbox (the picker shown by the Comments
+  // view with no selection — replaces the old auto-open of the first
+  // accessible use case). null = not loaded yet.
+  const [commentsThreads, setCommentsThreads] = useState<UseCase[] | null>(null);
+  // UX-51: where the open thread was launched from — 'inbox' (Back returns
+  // to the picker) or 'detail' (the workspace handoff keeps its detail
+  // target). null = nothing opened from this view yet.
+  const [commentsOrigin, setCommentsOrigin] = useState<'inbox' | 'detail' | null>(null);
 
   // F4: the overlay names the operation in flight + elapsed time, and
   // a 300s cap aborts the client wait (see LONG_OP_TIMEOUT_MS).
@@ -267,7 +280,8 @@ export function Home() {
     const customerParams = canonicalCustomerParams(customerValue, customerRows);
     const customerSame = customerParamsMatch(next, customerParams);
     const areaSame = customersView || (!next.has('area') && !next.has('customer_uc'));
-    const settingsView = view === 'settings' || view === 'settings-appearance';
+    const settingsView = view === 'settings' || view === 'settings-appearance'
+      || view === 'settings-account' || view === 'settings-about';
     const settingsSame = (settingsView || !next.has('settings_tab'))
       && (view === 'admin-integrations' || !next.has('settings_section'));
     // FE-11: ?uc= is scoped to selection-required views — carry the selected
@@ -298,7 +312,11 @@ export function Home() {
       next.delete('uc');
     }
     if (!customersView) { next.delete('area'); next.delete('customer_uc'); }
-    if (!settingsView) next.delete('settings_tab');
+    // UX-54: navigating between settings views resets the in-page tab choice
+    // so the view alias (settings-account / settings-about) decides the tab;
+    // the in-page switcher re-writes ?settings_tab= and this effect does not
+    // re-run for in-page switches, so the choice survives until the next nav.
+    next.delete('settings_tab');
     if (view !== 'admin-integrations') next.delete('settings_section');
     // Portfolio filters from another surface must not narrow a new dashboard.
     const sourceView = next.get('view');
@@ -339,7 +357,14 @@ export function Home() {
     if (!customerRows || !onCustomersView || selectedCustomerName) return;
     if (searchParams.get('customer_id') === null) return;
     const name = resolveCustomerName(searchParams, customerRows);
-    if (name) setSelectedCustomerName(name);
+    if (name) {
+      setSelectedCustomerName(name);
+      setUnavailableCustomerId(null);
+    } else {
+      // UX-55: the requested id matched no loaded row — the members' list is
+      // scoped, so this is "unowned or nonexistent"; say so explicitly.
+      setUnavailableCustomerId(searchParams.get('customer_id'));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customerRows]);
 
@@ -495,7 +520,28 @@ export function Home() {
         });
       }
     }
+    // UX-54: the same reset for the Account/About nav items — same guard
+    // shape as the Appearance case above. The guard is load-bearing: the
+    // direct param write must never leave a stale ?view= for the URL→view
+    // safety net to re-apply (the F1 oscillation class — it only consumes
+    // the sync effect's own writes). Firing from another view needs no
+    // write at all: the URL sync effect drops settings_tab on the view
+    // change, and the view alias decides the tab.
+    if ((view === 'settings-account' || view === 'settings-about')
+        && (searchParams.get('view') === view || searchParams.get('view') === 'settings')) {
+      const wanted = view === 'settings-account' ? 'account' : 'about';
+      if (searchParams.get('settings_tab') !== wanted) {
+        setSearchParams((previous) => {
+          const next = new URLSearchParams(previous);
+          next.set('settings_tab', wanted);
+          return next;
+        });
+      }
+    }
     setCustomerAction(null);
+    // UX-55: the deep-link unavailable state is transient feedback for the
+    // requested link — any navigation clears it.
+    setUnavailableCustomerId(null);
     // Tear the workspace down for BOTH customers views: going to the list
     // clears the selection so the My Customers side list renders, and going
     // to the create form must clear it too — otherwise clicking "New
@@ -533,9 +579,11 @@ export function Home() {
     doNav(view);
   };
 
-  // Comments view with no selection: auto-select the first accessible use
-  // case so the sidebar Comments entry reaches a real thread. The honest
-  // empty-state wording in the render covers the loading/empty/error windows.
+  // UX-51: the Comments view with no selection loads the cross-account
+  // thread inbox (a picker with customer context) instead of auto-opening
+  // the first accessible use case (UX-25). The handleOpenComments handoff
+  // from a customer workspace still opens THAT thread directly (selection
+  // set → this effect stays out of the way).
   useEffect(() => {
     if (view !== 'collab-comments' || selectedUseCase) return;
     let cancelled = false;
@@ -546,7 +594,7 @@ export function Home() {
         const useCases = await api.list({ status: '' });
         if (cancelled) return;
         if (useCases.length > 0) {
-          setSelectedUseCase(useCases[0]);
+          setCommentsThreads(useCases);
           setCommentsStatus(null);
         } else {
           setCommentsStatus('empty');
@@ -732,6 +780,9 @@ export function Home() {
   };
   const handleOpenComments = (uc: UseCase) => {
     setSelectedUseCase(uc);
+    // UX-51: the workspace handoff keeps the use-case detail as its Back
+    // target; only threads opened from the inbox return to the picker.
+    setCommentsOrigin('detail');
     setView('collab-comments');
   };
 
@@ -783,6 +834,10 @@ export function Home() {
       // variant: labels + navigation targets).
       <UseCaseDetail
         useCase={selectedUseCase}
+        // UX-52: the standalone surface (reached via ?view=detail&uc=N, e.g.
+        // from Comments "Back to Detail") owns the document title; the
+        // workspace surface keeps its customer-name title.
+        pageTitle={`${selectedUseCase.title} · S-A-I-L`}
         // AI scoring entry points are hidden on
         // generic-round use cases (the backend 422s them) — no dead controls.
         scoringUnavailableReason={selectedUseCase.assessment_type === 'generic' ? AI_SCORING_REQUIRES_AI_ASSESSMENT : null}
@@ -822,8 +877,7 @@ export function Home() {
     if (view === 'export-pdf') return <ExportPage initialFormat="pdf" />;
     // Fallback: redirect parent section routes to their first child
     if (view === 'assessment') return <AssessmentList onSelect={handleSelect} onScore={(uc: UseCase) => handleScore(uc.id, uc.title)} onEdit={(uc: UseCase) => { setSelectedUseCase(uc); setEditMode(true); setCustomerReturn(null); setView('assessment-create'); }} />;
-    if (view === 'settings') return <Settings onBack={() => setView('dashboard')} />;
-    if (view === 'settings-appearance') return <Settings onBack={() => setView('dashboard')} />;
+    if (view === 'settings' || view === 'settings-appearance' || view === 'settings-account' || view === 'settings-about') return <Settings onBack={() => setView('dashboard')} />;
     // UX-27: hold the dashboard until a ?customer_id= deep link resolves, so it
     // mounts with the selection already set (as the legacy name link does).
     // L-4: the create view consumes the deep link too — without this a reload
@@ -832,7 +886,7 @@ export function Home() {
       && (isCustomerIdPending(searchParams, customerRows) || resolveCustomerName(searchParams, customerRows) !== null)) {
       return withHeader(<div role="status" aria-label="Loading account" style={{ display: 'grid', gap: 'var(--space-3)', padding: 'var(--space-5) 0' }}><Skeleton height={32} width="40%" /><Skeleton height={240} /></div>);
     }
-    if (view === 'customers') return <CustomerDashboard onNavigate={handleNav} onEditUseCase={handleEditFromCustomer} onOpenScoring={handleOpenScoring} onOpenDrilldown={handleOpenDrilldown} onOpenComments={handleOpenComments} onCustomerSelect={setSelectedCustomerName} selectedCustomerName={selectedCustomerName} initialAction={customerAction} />;
+    if (view === 'customers') return <CustomerDashboard onNavigate={handleNav} onEditUseCase={handleEditFromCustomer} onOpenScoring={handleOpenScoring} onOpenDrilldown={handleOpenDrilldown} onOpenComments={handleOpenComments} onCustomerSelect={(name) => { setSelectedCustomerName(name); setUnavailableCustomerId(null); }} selectedCustomerName={selectedCustomerName} initialAction={customerAction} unavailableCustomerId={unavailableCustomerId} onDismissUnavailable={() => setUnavailableCustomerId(null)} />;
     if (view === 'admin-global') return <GlobalAdminDashboard userIsAdmin={userIsAdmin} userRole={userRole} />;
     if (view === 'admin-ownership') return <CustomerOwnership onOpenCustomer={(name: string) => { setSelectedCustomerName(name); setView('customers'); }} />;
     if (view === 'customer-create') return canCreateAccounts ? (
@@ -840,18 +894,53 @@ export function Home() {
     ) : denied(() => setView('customers'));
     if (view === 'admin' || view.startsWith('admin-')) return userIsAdmin ? <AdminPage onNavigate={(v: string) => setView(v)} activeView={view === 'admin-users' ? 'all-users' : 'pending'} /> : denied(() => setView('dashboard'));
     if (view === 'collab-comments') {
-      if (selectedUseCase) return <CommentThread useCaseId={selectedUseCase.id} useCaseTitle={selectedUseCase.title} onBack={() => setView('detail')} />;
+      if (selectedUseCase) return withHeader(
+        // UX-51: the thread view gets the page H1 (the thread heading was an
+        // orphan H3); the Back control names its real target per origin.
+        <CommentThread useCaseId={selectedUseCase.id} useCaseTitle={selectedUseCase.title}
+          backLabel={commentsOrigin === 'inbox' ? '← Back to Comments inbox' : undefined}
+          backAriaLabel={commentsOrigin === 'inbox' ? 'Back to comment inbox' : undefined}
+          onBack={() => {
+            // UX-51: Back returns to the inbox when the thread was opened
+            // from it; the workspace handoff keeps the detail target.
+            if (commentsOrigin === 'inbox') { setSelectedUseCase(null); setCommentsOrigin(null); }
+            else setView('detail');
+          }} />
+      );
+      // UX-51: cross-account thread inbox — a picker with customer context
+      // replaces the old auto-open of the first accessible use case (UX-25).
       return withHeader(
-        <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>
-          <div style={{ fontSize: '1rem' }}>Select a use case to view its comment thread</div>
+        <div style={{ padding: 'var(--space-5)', maxWidth: '760px', margin: '0 auto', width: '100%' }}>
+          <p style={{ color: 'var(--neutral-500)', marginBottom: 'var(--space-4)' }}>
+            Pick a use case to open its comment thread. Threads span every customer you have access to.
+          </p>
           {commentsStatus === 'loading' && (
-            <div role="status" aria-live="polite">Opening the first available use case…</div>
+            <div role="status" aria-live="polite" aria-label="Loading comment threads" style={{ display: 'grid', gap: 'var(--space-3)' }}>
+              <Skeleton height={64} /><Skeleton height={64} /><Skeleton height={64} />
+            </div>
           )}
           {commentsStatus === 'empty' && (
             <EmptyState title="No use cases are available to display a comment thread." explanation="Open a customer workspace to create a use case and start a conversation." />
           )}
           {commentsStatus === 'error' && (
             <div role="alert" aria-live="assertive">{commentsError}</div>
+          )}
+          {commentsStatus === null && commentsThreads && (
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--space-2)' }}>
+              {commentsThreads.map(uc => (
+                <li key={uc.id}>
+                  <button type="button"
+                    aria-label={`Open comments for ${uc.title}${uc.customer_name ? `, ${uc.customer_name}` : ''}`}
+                    onClick={() => { setSelectedUseCase(uc); setCommentsOrigin('inbox'); }}
+                    style={{ width: '100%', textAlign: 'left', padding: '12px 16px', background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer' }}>
+                    <span style={{ display: 'block', fontWeight: 600, color: 'var(--ink)' }}>{uc.title}</span>
+                    <span style={{ display: 'block', fontSize: 'var(--text-12)', color: 'var(--neutral-500)', marginTop: '2px' }}>
+                      {uc.customer_name ?? 'Unknown customer'}{uc.assessment_name ? ` · ${uc.assessment_name}` : ''}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       );

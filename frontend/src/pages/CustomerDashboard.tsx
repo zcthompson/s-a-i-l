@@ -119,9 +119,15 @@ interface CustomerDashboardProps {
   isNewCustomer?: boolean;
   selectedCustomerName?: string | null;
   initialAction?: string | null;
+  /** UX-55: the raw ?customer_id= value that resolved to no loaded row
+   *  (member-unowned or nonexistent) — renders the explicit unavailable
+   *  state instead of the generic "Select a Customer" empty state. */
+  unavailableCustomerId?: string | null;
+  /** UX-55: dismiss the unavailable state (Back to customer list). */
+  onDismissUnavailable?: () => void;
 }
 
-export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, onOpenDrilldown, onOpenComments, onCustomerSelect, isNewCustomer, selectedCustomerName, initialAction }: CustomerDashboardProps) {
+export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, onOpenDrilldown, onOpenComments, onCustomerSelect, isNewCustomer, selectedCustomerName, initialAction, unavailableCustomerId, onDismissUnavailable }: CustomerDashboardProps) {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [customerUseCases, setCustomerUseCases] = useState<UseCase[]>([]);
@@ -989,11 +995,30 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
           </div>
         )}
         {!selectedCustomer ? (
-          <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>
-            <h1 style={{ margin: '0 0 12px 0', fontSize: 'var(--text-24)', fontWeight: 700, color: 'var(--neutral-700)' }}>Customers</h1>
-            <h2 style={{ margin: '0 0 12px 0', color: 'var(--neutral-700)' }}>Select a Customer</h2>
-            <p>Choose a customer from the left panel to view their assessments and analytics.</p>
-          </div>
+          unavailableCustomerId ? (
+            // UX-55: the requested deep link resolved to no loaded row —
+            // say so explicitly instead of the silent generic fallback.
+            <div role="alert" style={{ padding: '40px', textAlign: 'center' }}>
+              <h1 style={{ margin: '0 0 12px 0', fontSize: 'var(--text-24)', fontWeight: 700, color: 'var(--neutral-700)' }}>Customers</h1>
+              <h2 style={{ margin: '0 0 12px 0', color: 'var(--status-negative)' }}>Customer Not Available</h2>
+              <p style={{ color: 'var(--neutral-500)' }}>
+                This customer is not in your list — it may no longer exist, or you may not have access to it.
+              </p>
+              {onDismissUnavailable && (
+                <button type="button" onClick={onDismissUnavailable}
+                  aria-label="Back to customer list"
+                  style={{ marginTop: '8px', padding: '8px 16px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontWeight: 600 }}>
+                  Back to customer list
+                </button>
+              )}
+            </div>
+          ) : (
+            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>
+              <h1 style={{ margin: '0 0 12px 0', fontSize: 'var(--text-24)', fontWeight: 700, color: 'var(--neutral-700)' }}>Customers</h1>
+              <h2 style={{ margin: '0 0 12px 0', color: 'var(--neutral-700)' }}>Select a Customer</h2>
+              <p>Choose a customer from the left panel to view their assessments and analytics.</p>
+            </div>
+          )
         ) : userLoading || accessCustomer !== selectedCustomer.name ? (
           <div style={{ padding: '40px', textAlign: 'center' }} role="status" aria-label="Checking access"><Skeleton height={80} /></div>
         ) : userAccessError ? (

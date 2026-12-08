@@ -181,7 +181,12 @@ def test_llm_failure_writes_nothing(post, db_session, reply, status):
 def test_unconfigured_inference_is_503(post, monkeypatch, llm, change):
     settings = {"ai_endpoint": "http://mock.invalid", "api_key": "k", "enabled": True, **change}
     monkeypatch.setattr(service, "effective_inference_settings", lambda db: settings)
-    assert post().status_code == 503
+    response = post()
+    assert response.status_code == 503
+    # UX-53: the error must name the fix location (the Deep Ingest banner
+    # renders it; a fresh install otherwise has no path out).
+    assert "Application Settings" in response.text
+    assert "AI service" in response.text
     assert llm["calls"] == []
 
 

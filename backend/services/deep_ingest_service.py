@@ -149,7 +149,13 @@ async def _complete(settings: dict, prompt: str) -> str:
 def _ask_model(settings: dict, evidence_text: str) -> DeepIngestResponse:
     if (settings.get("enabled") is False or not (settings.get("ai_endpoint") or "").strip()
             or not (settings.get("api_key") or "").strip()):
-        raise EnrichmentError("llm_unavailable", "The application LLM is not configured")
+        # UX-53: name the fix location — the error renders in the Deep Ingest
+        # banner, and a fresh install otherwise looks broken with no path out.
+        raise EnrichmentError(
+            "llm_unavailable",
+            "The application LLM is not configured. An administrator can set it "
+            "in Admin → Application Settings → AI service.",
+        )
     prompt = build_prompt(evidence_text)
     last_error: ValidationError | None = None
     # Bounded repair loop: small models return slightly off-spec JSON; one
