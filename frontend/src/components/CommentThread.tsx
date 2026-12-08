@@ -10,6 +10,10 @@ interface CommentThreadProps {
   useCaseId: number;
   useCaseTitle?: string;
   onBack?: () => void;
+  /** UX-51: the Back control names its real target — the workspace handoff
+   *  keeps the detail label; a thread opened from the inbox says inbox. */
+  backLabel?: string;
+  backAriaLabel?: string;
 }
 
 const editBtnStyle = {
@@ -32,7 +36,7 @@ const deleteBtnStyle = {
   fontSize: '0.75rem',
 };
 
-export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThreadProps) {
+export function CommentThread({ useCaseId, useCaseTitle, onBack, backLabel = '← Back to Detail', backAriaLabel = 'Back to use case detail' }: CommentThreadProps) {
   usePageTitle('Comments · S-A-I-L');
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState('');
@@ -132,7 +136,7 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
           <MessageCircle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Comments &amp; Collaboration{useCaseTitle ? <> — {useCaseTitle}</> : null}
         </h3>
         {onBack && (
-          <button aria-label="Back to use case detail"
+          <button aria-label={backAriaLabel}
             onClick={onBack}
             style={{
               padding: '8px 16px',
@@ -144,7 +148,7 @@ export function CommentThread({ useCaseId, useCaseTitle, onBack }: CommentThread
               fontWeight: 'bold'
             }}
           >
-            ← Back to Detail
+            {backLabel}
           </button>
         )}
       </div>

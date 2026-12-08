@@ -45,6 +45,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `SAIL_DATABASE_URL` to a bare filesystem path instead of a `sqlite:///`
   URL (broken since the original import). It now builds and seeds the test
   database; the `scripts/` tree is ruff-clean.
+- Navigation and wayfinding fixes from the 2026-12-08 UX review
+  (UX_PLAN.md §10). The global Comments view shows a cross-account thread
+  inbox — a picker with customer context and a page heading — instead of
+  auto-opening the first accessible use case's thread; Back from an
+  inbox-opened thread returns to the inbox, while threads opened from a
+  customer workspace still return to the use-case detail. The standalone
+  use-case detail view (`?view=detail&uc=N`) sets its own document title.
+  The Settings sidebar group lists the page's real tabs (Appearance /
+  Account / About) and the Account / About items route to those tabs
+  (an explicit `?settings_tab=` still wins). A customer deep link to a
+  customer not in the list (unowned or nonexistent) renders an explicit
+  "Customer Not Available" state with a way back instead of silently
+  falling back to the generic empty state. The Deep Ingest
+  "LLM not configured" error names the fix location (Admin → Application
+  Settings → AI service).
 
 ### Removed
 - Consumed restart-point history: `docs/MIGRATION_STATUS.md` is

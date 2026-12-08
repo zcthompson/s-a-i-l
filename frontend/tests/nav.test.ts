@@ -58,6 +58,19 @@ describe('nav model', () => {
     expect(firstChildOf('unknown-section')).toBe('unknown-section');
   });
 
+  it('lists the Settings page real tabs in the sidebar group (UX-54)', () => {
+    const settings = findNavItem('settings');
+    expect(settings?.children?.map(c => c.id)).toEqual(['settings-appearance', 'settings-account', 'settings-about']);
+    expect(settings?.children?.map(c => c.label)).toEqual(['Appearance', 'Account', 'About']);
+    expect(getSectionRoot('settings-account')).toBe('settings');
+    expect(getSectionRoot('settings-about')).toBe('settings');
+    expect(getViewLabel('settings-account')).toBe('Account');
+    expect(getViewLabel('settings-about')).toBe('About');
+    // The first child — where the section root and collapsed-rail clicks
+    // land — is still the Appearance view.
+    expect(firstChildOf('settings')).toBe('settings-appearance');
+  });
+
   it('normalizes section-root views to a renderable view', () => {
     // 'collab' is not a renderable view — it must land on its first child.
     expect(normalizeView('collab')).toBe('collab-comments'); // legacy deep link

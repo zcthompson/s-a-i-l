@@ -20,6 +20,7 @@
 import { UseCase } from '../types/use_case';
 import { getAuthIsAdmin } from '../lib/auth';
 import { ScoreReviewPanel } from './ScoreReviewPanel';
+import { usePageTitle } from './kit';
 import { BarChart3, MessageCircle, Pencil, Search, Trash2, Zap } from 'lucide-react';
 
 interface UseCaseDetailProps {
@@ -44,6 +45,10 @@ interface UseCaseDetailProps {
   /** The two surfaces label the comments CTA differently until
    * the copy is unified. */
   commentsLabel?: string;
+  /** UX-52: sets document.title while mounted. The standalone Home surface
+   *  passes "<use case title> · S-A-I-L"; the workspace surface leaves it
+   *  undefined (no-op) and keeps the customer-name title. */
+  pageTitle?: string;
   /** UX-47: called after a score is approved/rejected so the surface can
    *  refetch the use case (approve applies the score). Optional. */
   onScoresChanged?: () => void;
@@ -64,7 +69,9 @@ export function UseCaseDetail({
   onBack,
   commentsLabel = 'Open Comments & Collaboration',
   onScoresChanged,
+  pageTitle,
 }: UseCaseDetailProps) {
+  usePageTitle(pageTitle);
   const editDisabled = allowWrite === false || userRole === 'auditor' || userRole === 'none';
   const scoreColor =
     useCase.overall_score != null

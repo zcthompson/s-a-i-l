@@ -512,3 +512,55 @@ Also recorded (not defects): the "OpenSource Sales and Intelligence
 Launchpad" tagline is INTENTIONAL (§8 item 1, brand = mission name) — the
 stale-looking brand text is a resolved item, not a bug; a leftover
 `w0_acceptance_user` in the demo DB Pending Approvals is a seed artifact.
+
+## 10. Open items — 2026-12-08 user-perspective navigation pass
+
+Full report: `.hermes/scratch/ux-review-2026-12-08/report.md` (scratch
+server :8099 from 9ca4060; admin + member + new-user journeys; text-first
+browser). The pass verified healthy: the full 17-route sweep and all 26
+workspace areas render with per-page titles and zero console errors;
+deep links/history canonicalize and survive reload; the registration →
+pending → approve → login journey works end to end; member RBAC hides the
+Admin group and scopes the portfolio; mobile 390px has no overflow and the
+customer drawer works; bell, Settings tabs, customer create, account
+search, sidebar collapse, breadcrumbs, quick actions, and the assessment
+journey (round → use cases → detail with Edit/Re-Score/Breakdown) all
+behave. Knowledge Browser import-type labels (PR #2/#3) and the generic
+Intelligence Import source labels are confirmed live.
+
+Findings, prioritized (effort: S < 1 day, M 1–3 days, L > 3 days):
+
+| ID | Priority | Finding | Fix | Effort |
+|---|---|---|---|---|
+| UX-51 | **P1** | Global "Comments" (`?view=collab-comments`) still auto-opens one arbitrary use-case thread ("Retail Waste Reduction") with no picker, no customer context, and no H1 — UX-25 from this plan, re-confirmed 2026-11-30 (§6), never picked up by a wave; third confirmation now | Make it a cross-account comment inbox (thread picker + customer context + H1), or remove from global nav (owner ruling either way, per the original UX-20/25 pattern) | M |
+| UX-52 | P2 | Standalone use-case detail (`?view=detail&uc=N`, reached via Comments "← Back to Detail") falls back to the SPA default `document.title`; the in-workspace detail is titled, only the standalone view is not | `usePageTitle()` on the detail view (kit.tsx pattern from the 2026-11-30 fix) | S |
+| UX-53 | P2 | Deep Ingest out-of-box error reads "The application LLM is not configured" with no pointer to the fix location (Admin → Application Settings → AI service); the flagship feature looks broken to a fresh install with no path forward | Append the location to the banner, or add an admin-visible "Configure AI service" action linking to `?view=admin-integrations` | S |
+| UX-54 | P2 | Settings sidebar group lists only "Appearance"; the page's real tabs are Appearance/Account/About — "change password" is invisible from the nav (UX-24 half-done: W3 moved the tabs to SegmentedNav but the sidebar child list was never updated) | Add Account and About to the Settings nav group | S |
+| UX-55 | P2 | A member deep link to an unowned customer (`customer_id=2`) or a nonexistent id (`customer_id=999`) silently normalizes to the list with the generic "Select a Customer" state; the "No Access" state (CustomerDashboard.tsx:1008, the UX-38 fix) is unreachable via this path | When the requested id resolves to unauthorized/nonexistent, render the No Access state (or a "customer not found" banner) instead of the silent fallback | S–M |
+| UX-56 | P3 | Members cannot create customers — "New Customer" is admin-only; a rep who meets a prospect has no in-app path (may be intentional) | Owner ruling: surface to members (pending-approval semantics) or document the admin-only policy in the user manual | S (ruling) |
+| UX-57 | P3 | Intelligence Import still clears unsubmitted files/entries on refresh/leave — the 2026-11-26 P2 item "import warning instead of draft retention", still a warning | Draft retention (sessionStorage or server-side draft) replacing the warning | M |
+| UX-58 | P3 | Assessment round rows are informational (Archive-only overflow); the way into round work is the quick links above the table — fine today, less so with multiple rounds | "Review round →" row action when rounds accumulate | S |
+
+Suggested order: UX-51 first (it is the only P1 and the oldest carry-over);
+UX-52/53/54/55 batch as one S-effort wave (all small, disjoint files);
+UX-56 awaits an owner ruling; UX-57/58 when capacity allows.
+
+**Status — P1 + P2 FIXED 2026-12-08** on branch `ux-nav-fixes-2026-12-08`
+(owner directive: complete P1 and P2, commit and push). UX-51 delivered
+as the cross-account thread inbox (picker + customer context + H1;
+origin-aware Back); UX-52/53/54/55 as specified in the table above. One
+implementation correction en route: the first UX-54 doNav variant wrote
+`?settings_tab=` from any view and left a stale `?view=` for the URL→view
+safety net to re-apply (the F1 oscillation class — reproduced live: the
+Account click bounced back to the dashboard); the write is now guarded to
+fire only when the URL view already matches, with a regression test that
+is RED on the unguarded variant. Validation: backend 2802 passed /
+2 skipped (`SAIL_SKIP_REAL_INFERENCE=1`); frontend 1026/1026 (126 files,
++10: `UxNavFixes.test.tsx` ×9 + the nav.test.ts settings-group case);
+eslint + tsc + build clean; design-token gate PASS (933 entries / 72
+files, multiset-verified re-key ×2 for the line shifts); repo hygiene
+PASS; all five fixes re-verified live in the browser on a scratch server
+(inbox → thread → back-to-inbox, handoff preserved, standalone detail
+title, Settings tab routing incl. the oscillation path, LLM-not-
+configured banner text, Customer Not Available + dismiss). UX-56/57/58
+remain open (owner ruling / P3).

@@ -8,7 +8,7 @@
 // Keeping this here (rather than duplicated in each component) means adding
 // or renaming a nav entry requires touching exactly one file.
 
-import { BarChart3, Bell, Building2, ClipboardList, Compass, Download, Home, KeyRound, Lightbulb, LineChart, Link, MessageCircle, NotebookPen, Palette, Plus, Scale, Settings2, Shield, Square, Telescope, Upload, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bell, Building2, ClipboardList, Compass, Download, Home, Info, KeyRound, Lightbulb, LineChart, Link, MessageCircle, NotebookPen, Palette, Plus, Scale, Settings2, Shield, Square, Telescope, Upload, User, Users, type LucideIcon } from 'lucide-react';
 
 // Recursive: a child may itself be a group with children (Global Intelligence
 // ▸ Collaboration ▸ Comments).
@@ -44,6 +44,10 @@ export const NAV_ITEMS: NavItem[] = [
   ]},
   { id: 'settings', label: 'Settings', icon: Settings2, children: [
     { id: 'settings-appearance', label: 'Appearance', icon: Palette },
+    // UX-54: the Settings page's real tabs (Appearance / Account / About)
+    // are listed here; the view ids alias the routed settings_tab.
+    { id: 'settings-account', label: 'Account', icon: User },
+    { id: 'settings-about', label: 'About', icon: Info },
   ]},
   { id: 'admin', label: 'Admin', icon: Shield, children: [
     { id: 'admin-pending', label: 'Pending Approvals', icon: ClipboardList },
@@ -168,6 +172,8 @@ const VIEW_LABELS: Record<string, string> = {
   'collab-notifications': 'Notifications',
   'settings': 'Settings',
   'settings-appearance': 'Appearance',
+  'settings-account': 'Account',
+  'settings-about': 'About',
   'admin': 'Admin',
   'admin-pending': 'Pending Approvals',
   'admin-users': 'All Users',
