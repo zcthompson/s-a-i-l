@@ -1,27 +1,41 @@
 # Migration status — restart point
 
-## Resume here (2026-12-08, later) — UX P1/P2 fixes merged; rollback path verified
+## Resume here (2026-12-08, latest) — UX P1/P2/P3 fixes merged; rollback path verified
 
 - **State:** NO work in progress; nothing dispatched, running, or pending on
   the agent side. Session outcome: the owner-directed UX review of
-  2026-12-08 (docs/UX_PLAN.md §10) surfaced eight items; per the owner
-  directive ("Complete P1, P2, commit and push"), UX-51 (P1 — the global
-  Comments view now shows a cross-account thread inbox instead of
-  auto-opening one arbitrary thread) and UX-52/53/54/55 (P2 — standalone
-  use-case detail title, Deep Ingest "LLM not configured" error names the
-  fix location, Settings sidebar lists the page's real tabs, unresolvable
-  customer deep links say so explicitly) are FIXED and merged via PR #4
-  (rebase, linear history): `main` @ `5ccce14`. Main CI is green
-  (run 48100074004, success). The feature branch was deleted local+origin
-  after merge verification (`git cherry`: 0 unmerged; trees identical).
-  The earlier deep-ingest and knowledge-browser work remains merged as
-  before (PRs #1–#3). Tree clean.
+  2026-12-08 (docs/UX_PLAN.md §10) surfaced eight items; two owner
+  directives cleared them. "Complete P1, P2, commit and push" → UX-51
+  (P1 — the global Comments view shows a cross-account thread inbox
+  instead of auto-opening one arbitrary thread) and UX-52/53/54/55 (P2 —
+  standalone use-case detail title, Deep Ingest "LLM not configured"
+  error names the fix location, Settings sidebar lists the page's real
+  tabs, unresolvable customer deep links say so explicitly) FIXED and
+  merged via PR #4 (`5ccce14`). "Push and keep working" → UX-57 (P3 —
+  Intelligence Import drafts retained in sessionStorage per source; the
+  Discard confirmation is a true discard) and UX-58 (P3 — every
+  assessment round row carries a "Review round" action opening the Use
+  Cases area filtered to that round) FIXED and merged via PR #5
+  (`4fac7f0`). Both rebase merges kept the linear history; main CI is
+  green (run 48116471140, success). Both feature branches were deleted
+  local+origin after merge verification (`git cherry`: 0 unmerged;
+  trees identical). The earlier deep-ingest and knowledge-browser work
+  remains merged as before (PRs #1–#3). Tree clean.
 - **Open items:** UX-56 (member customer creation — awaits an owner
-  ruling), UX-57 (import draft retention), UX-58 (assessment round-row
-  action) — all P3, recorded in UX_PLAN.md §10. The `sail8086` rollback
-  test the owner directed earlier on 2026-12-08 was run and passed
-  (below). **Next start:** any new work starts from a fresh owner
-  ruling. Nothing is queued.
+  ruling) is the only open §10 item. The `sail8086` rollback test the
+  owner directed earlier on 2026-12-08 was run and passed (below).
+  **Next start:** any new work starts from a fresh owner ruling. Nothing
+  is queued.
+- **Instance inference config (owner-managed):** the `sail8086` AI
+  settings live in the container DB's `system_config` (category
+  `inference`), not the env file — check there. As of 2026-12-08 the
+  owner set endpoint `http://192.168.11.135:8003/v1` with model
+  `inlking2-mini` (an earlier 8004 port was wrong; the corrected config
+  was verified read-only against the app's deep-ingest protocol —
+  schema-valid output, verbatim quotes, vendor-cue rule — with no DB
+  writes). Note: `inlking2-mini` is a reasoning model; a tight
+  `max_tokens` can exhaust on the reasoning field and return null
+  content.
 - **Rollback path verified 2026-12-08:** the backup image plus the
   pre-rebuild DB booted a parallel test container (spare volume, port
   8087, same env file and healthcheck as live) healthy in 15s; schema
@@ -41,16 +55,19 @@
   confirms stability through a normal usage cycle, or asks.
 - **Validation baseline at this point:** backend full suite 2802 passed /
   2 skipped (`SAIL_SKIP_REAL_INFERENCE=1`) on local SQLite; the CI
-  Backend-on-PostgreSQL job is green on the same tree (run 48100074004);
-  frontend 1026/1026 (126 files, +10 from the UX-fix batch); eslint +
-  tsc + build + ruff + design-token gate (933 entries / 72 files,
-  multiset-verified re-key) + repo hygiene green.
+  Backend-on-PostgreSQL job is green on the same tree; frontend
+  1040/1040 (128 files — 1026 after the P1/P2 batch, +14 from the P3
+  batch); eslint + tsc + build + ruff + design-token gate (933 entries /
+  72 files, multiset-verified re-keys) + repo hygiene green.
 - **Environment state:** the `sail8086` container runs the merged build on
-  127.0.0.1:8086 (alembic 0031, deep-ingest route live, qwen4 inference
-  settings intact; the docs-only commits after the rebuild do not change
-  image content). No scratch servers are running; the disposable PG test
-  container was removed. Local Qwen endpoint: 192.168.11.135:8004
-  (`qwen4-35B-a3b`).
+  127.0.0.1:8086 (alembic 0031, deep-ingest route live; the inference
+  settings were updated in-place by the owner — see the instance
+  inference config bullet above; the docs-only and frontend-only commits
+  after the rebuild do not change image content). No scratch servers are
+  running; the disposable PG test container was removed. (The historical
+  local endpoint for the 2026-12-06 E2E was 192.168.11.135:8004 /
+  `qwen4-35B-a3b`; the instance now runs the owner-configured
+  8003/`inlking2-mini` — see above.)
 - **Gotchas for the next session:**
   1. The installed SQLAlchemy 2.1.9 inserts same-flush child rows BEFORE
      the parent (reproduced outside the repo). SQLite does not enforce FKs,
