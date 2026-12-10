@@ -178,6 +178,16 @@ Customer Ownership shows per-customer ownership (owner, role, linked users):
 - This is the only ownership-listing surface (no editing from this tab —
   ownership is managed via user/role changes).
 
+**Prospects (UX-56).** Any active account except auditor/ps_admin may
+create a customer. An admin's creation is a customer directly; every other
+identity creates a prospect, which enters the review queue shown here
+(`ownership_status = needs_review`) with its creator as the temporary
+owner. Resolving a prospect — confirming the temporary owner or reassigning
+— goes through the ownership-review API
+(`POST /api/admin/ownership-review/{customer_id}/`); like the other
+ownership-transfer actions, it was ruled out of the UI in the W4 wave, so
+this tab stays read-only.
+
 ## 7. Global Admin Dashboard
 
 The global dashboard aggregates:

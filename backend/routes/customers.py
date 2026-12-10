@@ -272,23 +272,31 @@ def create_customer(
     request: Request,
     db: Session = Depends(get_db),
 ):
-    """Create a customer (system admin) or a prospect account (sales manager).
+    """Create a customer (system admin) or a prospect account (any other active account).
 
-    An active sales manager may create a prospect. It enters the
-    existing ownership-review queue (``ownership_status = needs_review``) with
-    the manager as its provisional owner; an admin confirms or reassigns the
-    owner there. Name/alias duplicates are refused. Other roles get 403.
+    An admin creates a customer directly. Every other active account —
+    member, rep, or any sales role — creates a prospect (UX-56): it enters
+    the existing ownership-review queue (``ownership_status = needs_review``)
+    with the creator as its provisional owner; an admin confirms or
+    reassigns the owner there. Auditors and ps_admin get 403 (read-only /
+    third-party surfaces). Name/alias duplicates are refused.
     """
     user = _require_user(request)
     is_admin = user.get("is_admin") == 1
     prospect = False
     if not is_admin:
-        # Re-read the role: a stale token must not grant creation.
+        # Re-read the user: a stale token must not grant creation. The
+        # effective role is checked here, not trusted from the token —
+        # auditor and ps_admin stay out; every other active identity
+        # creates a prospect the admin review queue approves.
         creator = db.query(User).filter(User.id == user.get("user_id"), User.is_active == 1).first()
-        if creator is None or sales_access.effective_role({
+        if creator is None:
+            raise HTTPException(status_code=403, detail="An active account is required to create customers")
+        effective = sales_access.effective_role({
             "is_admin": creator.is_admin, "role": creator.role, "sales_role": creator.sales_role,
-        }) != "sales_manager":
-            raise HTTPException(status_code=403, detail="Admin or sales manager privileges required")
+        })
+        if effective in ("auditor", "ps_admin"):
+            raise HTTPException(status_code=403, detail="This role cannot create customers")
         prospect = True
     existing = get_customer_by_name(db, data.name)
     if existing:

@@ -169,8 +169,34 @@ def test_admin_create_grants_creator_owner(client, db_session):
     assert junction.granted_by == admin.id
 
 
-def test_non_admin_create_remains_forbidden(client, customer_seed):
-    assert client.post("/api/customers/", headers=_token("mut_owner"), json={"name": "forbidden"}).status_code == 403
+def test_non_admin_create_enters_review_queue(client, customer_seed, db_session):
+    """UX-56: a non-admin creator is no longer refused — the customer is
+    created as a prospect (needs_review) with the creator as provisional
+    owner; the admin ownership-review queue is the approval step."""
+    response = client.post("/api/customers/", headers=_token("mut_owner"), json={"name": "mut-prospect"})
+    assert response.status_code == 201, response.text
+    db_session.expire_all()
+    customer = db_session.query(Customer).filter(Customer.name == "mut-prospect").one()
+    assert customer.ownership_status == "needs_review"
+    owner = db_session.query(User).filter(User.username == "mut_owner").one()
+    assert db_session.query(CustomerUser).filter_by(
+        customer_id=customer.id, user_id=owner.id, role="owner").count() == 1
+
+
+def test_auditor_create_remains_forbidden(client, customer_seed, db_session):
+    """UX-56 kept the read-only surfaces closed: a USER-LEVEL auditor
+    (legacy role column) still gets 403. (The seed's `mut_auditor` is a
+    customer-scoped CustomerUser role, not a user-level identity — the
+    creation gate keys on the user's effective role.)"""
+    auditor = User(username="mut_user_auditor", email="mut_user_auditor@test.local",
+                   hashed_password=_HASH, display_name="mut_user_auditor",
+                   department="IT", is_admin=0, approved=1, is_active=1, role="auditor")
+    db_session.add(auditor)
+    db_session.commit()
+    response = client.post("/api/customers/", headers=_token("mut_user_auditor"), json={"name": "forbidden"})
+    assert response.status_code == 403, response.text
+    db_session.expire_all()
+    assert db_session.query(Customer).filter(Customer.name == "forbidden").count() == 0
 
 
 def test_create_rejects_whitespace_only_name(client):

@@ -590,3 +590,30 @@ fixes re-verified live in the browser (draft restore across reload,
 Stay/Discard semantics, round-row Review → filtered Use Cases,
 empty-round state with Show-all, quick-link clearing). UX-56 remains
 open (owner ruling).
+
+**Status — UX-56 RESOLVED 2026-12-08** (owner: "proceed with UX-56" —
+the ruling to surface creation with pending-approval semantics rather
+than document the limitation). Policy: any active account except
+auditor/ps_admin may create a customer. An admin's creation is direct;
+every other identity — member, rep, or any sales role — creates a
+prospect (`ownership_status = needs_review`, creator as provisional
+owner) entering the existing admin ownership-review queue: the
+sales-manager flow, generalized. Resolution stays API-only per the W4
+ruling that kept the ownership-transfer actions out of the UI. The
+frontend gate mirrors the backend (Home `canCreateAccounts`; the create
+view auto-opens for every creator identity; auditor/ps_admin keep the
+denied state) and the backend re-checks the effective role at submit —
+the creator re-read keys on is_active, so a stale or inactive identity
+is refused. Validation: backend 2809 passed / 2 skipped (restructured
+prospect tests: every creating role enters the queue with provisional
+ownership + audit; auditor/ps_admin/inactive refused; the mutation
+suite's non-admin create now asserts the review-queue entry); frontend
+1041/1041 (the gate tests drive the effective role through the real App
+path: member → prospect form with the review note, auditor → denied);
+eslint + tsc + build clean; design-token gate PASS (multiset-verified
+line-shift re-key, 933 entries / 72 files); repo hygiene PASS; the full
+member journey live-verified in the browser (member sees "New
+Prospect", creates a prospect as provisional owner, and it appears in
+the admin Customer Ownership queue). Docs: USER_MANUAL (§1.2 roles
+table, §4.2), ADMIN_MANUAL (§6 prospects), CHANGELOG. UX-56 was the
+last open §10 item — the 2026-12-08 review is fully cleared.

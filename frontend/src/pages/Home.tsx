@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Sidebar } from '../components/Sidebar';
 import { HomeDashboard } from './HomeDashboard';
 import { UseCaseDetail } from '../components/UseCaseDetail';
-import { api, getAuthUsername, getAuthIsAdmin, getAuthSalesRole } from '../lib/api';
+import { api, getAuthUsername, getAuthIsAdmin } from '../lib/api';
 import { logout } from '../lib/auth';
 import { clearSessionReturn } from '../lib/sessionRedirect';
 import { getAuthRole } from '../lib/auth';
@@ -90,8 +90,12 @@ export function Home() {
   const username = getAuthUsername();
   const userIsAdmin = getAuthIsAdmin();
   const userRole = getAuthRole();
-  // Sales managers may create prospect accounts (admin-reviewed).
-  const canCreateAccounts = userIsAdmin || getAuthSalesRole() === 'sales_manager';
+  // UX-56: any active account may add a customer — a non-admin creator's
+  // customer enters the ownership-review queue as a prospect (admin
+  // confirms or reassigns the owner there). Auditors and ps_admin stay
+  // out; the backend re-checks the effective role at submit.
+  const canCreateAccounts = userIsAdmin
+    || (userRole !== 'auditor' && userRole !== 'ps_admin');
   // UX audit #7: seed + persist the sidebar collapse preference through the
   // preferences module — it was the only appearance setting lost on reload.
   const [mobileNavOpen, setMobileNavOpen] = useState(false);

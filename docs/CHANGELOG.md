@@ -60,6 +60,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   falling back to the generic empty state. The Deep Ingest
   "LLM not configured" error names the fix location (Admin → Application
   Settings → AI service).
+- Member prospect creation (UX_PLAN.md §10 UX-56, owner-directed
+  2026-12-08): any active account except auditor/ps_admin may create a
+  customer. An admin's creation is unchanged (direct); every other
+  identity creates a prospect — `ownership_status = needs_review`, the
+  creator as provisional owner — entering the existing admin
+  ownership-review queue: the sales-manager flow, generalized. The sidebar
+  entry is labelled "New Prospect" for non-admins and the create view
+  opens for every creator identity; auditors and ps_admin keep the denied
+  state, and the backend re-checks the effective role at submit.
+  Resolving a prospect stays API-only, per the W4 ruling that kept the
+  ownership-transfer actions out of the UI.
 - Assessment round rows and Intelligence Import drafts (UX_PLAN.md §10
   P3 batch, owner-directed 2026-12-08). Every assessment round row now
   carries a "Review round" action that opens the customer's Use Cases
