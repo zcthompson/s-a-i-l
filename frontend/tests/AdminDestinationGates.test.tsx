@@ -5,9 +5,12 @@
  *  - `?view=admin*` (AdminPage) and `?view=admin-integrations`
  *    (IntegrationSettings) render "Administrator access required" for
  *    non-admins; admins see the real pages.
- *  - `?view=customer-create` renders the denied state for non-admins
- *    (POST /api/customers/ is admin-only on the server).
- *  - The sidebar hides the 'New Customer' entry from non-admins.
+ *  - `?view=customer-create` renders the denied state for auditor/ps_admin
+ *    only (UX-56): every other non-admin identity gets the prospect form
+ *    (POST /api/customers/ accepts any active account; a non-admin's
+ *    creation enters the ownership-review queue).
+ *  - The sidebar hides the create entry for auditor/ps_admin and labels
+ *    it "New Prospect" for the identities that may create.
  *
  * Conventions: repo test pattern (vi.hoisted + vi.mock factory), jsdom.
  */
@@ -15,7 +18,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, within } from '@testing-library/react';
 
 const { authState, apiStub } = vi.hoisted(() => {
-  const authState = { isAdmin: false, salesRole: null as string | null };
+  const authState = { isAdmin: false, salesRole: null as string | null, role: 'user' as string };
   const apiMethods: Record<string, (...a: any[]) => Promise<unknown>> = {
     getCustomersStats: () => Promise.resolve({
       total_customers: 0, total_use_cases: 0, total_scored: 0, average_score: 0,
@@ -47,12 +50,14 @@ vi.mock('../src/lib/api', () => ({
   getAuthUsername: () => 'tester',
   getAuthIsAdmin: () => authState.isAdmin,
   getAuthSalesRole: () => authState.salesRole,
-  getAuthRole: () => 'user',
+  getAuthRole: () => authState.role,
 }));
 vi.mock('../src/lib/auth', async (orig) => ({
   ...(await orig<object>()),
   fetchCurrentUser: () => Promise.resolve(true),
   isAuthenticated: () => true,
+  // Home reads the effective role from lib/auth — the gate tests drive it.
+  getAuthRole: () => authState.role,
 }));
 vi.mock('../src/lib/websocket', () => ({
   ws: { subscribe: () => null, connect: () => undefined, disconnect: () => undefined },
@@ -107,11 +112,27 @@ describe('admin deep links fail closed for non-admins', () => {
     expect(screen.queryByText('Administration')).toBeNull();
   });
 
-  it('non-admin ?view=customer-create -> denied state, no create form', async () => {
+  it('auditor ?view=customer-create -> denied state, no create form (UX-56)', async () => {
     authState.isAdmin = false;
+    authState.role = 'auditor';
+    try {
+      renderAt('customer-create');
+      expect(await screen.findByText('Administrator access required')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Create customer' })).toBeNull();
+    } finally {
+      authState.role = 'user';
+    }
+  });
+
+  it('member ?view=customer-create -> prospect form with the review note (UX-56)', async () => {
+    authState.isAdmin = false; // role stays 'user' — the default
     renderAt('customer-create');
-    expect(await screen.findByText('Administrator access required')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Create customer' })).toBeNull();
+    // Full <App /> path: the first customer-view mount in this file pays
+    // the lazy CustomerDashboard chunk + boot screen on slow hosts.
+    expect(await screen.findByRole('heading', { name: 'New Prospect' }, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByTestId('prospect-review-note').textContent).toContain('administrator reviews new prospects');
+    expect(screen.getByRole('button', { name: 'Create customer' })).toBeTruthy();
+    expect(screen.queryByText('Administrator access required')).toBeNull();
   });
 
   it('sales manager ?view=customer-create -> prospect form with the review note', async () => {

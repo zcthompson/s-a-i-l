@@ -64,9 +64,10 @@ export function Sidebar({ activeView, onNavigate, username, onLogout, isCollapse
       return [];
     }
     if (item.id === 'customers' && !is_admin) {
-      // F19: account creation is admin-only on the server (POST /api/customers/)
-      // Except prospects for sales managers — no other role sees an entry
-      // that would 403 on submit.
+      // UX-56 (was F19): account creation is open to every active account
+      // on the server (POST /api/customers/) — a non-admin's creation
+      // enters the ownership-review queue as a prospect. Auditors and
+      // ps_admin see no entry that would 403 on submit.
       if (canCreateProspects) {
         return [{ ...item, children: item.children?.map((child) => (
           child.id === 'customer-create' ? { ...child, label: 'New Prospect' } : child)) }];

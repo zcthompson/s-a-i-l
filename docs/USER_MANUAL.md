@@ -41,12 +41,14 @@ in the login body (`Authorization: Bearer <token>`).
 
 | Role | What you can do |
 |---|---|
-| Regular user | Dashboard, your customers, assessments, analytics (your scope), notifications, settings, exports |
+| Regular user | Dashboard, your customers, assessments, analytics (your scope), notifications, settings, exports, and adding customer prospects (an admin reviews them) |
 | Admin | Everything above, plus Pending Approvals, All Users (add/edit/reset), Application Settings, Global Admin Dashboard, Customer Ownership |
 
 Non-admins see exactly the customers they are assigned to (plus any they
 scoped). Admins keep the "My View"/"All View" toggle on the dashboard to
-control what they see.
+control what they see. Any active account except auditor and ps_admin
+identities may add a customer — a non-admin's creation is a prospect an
+admin reviews (4.2).
 
 ---
 
@@ -132,6 +134,14 @@ New Customer opens an inline create form:
   client-side.
 - After creation the URL canonicalizes to the customer's deep link, and the
   customer is re-selected automatically.
+
+Any active account may create (UX-56). An admin's creation is a customer
+directly; every other identity — member, rep, or any sales role — creates
+a **prospect**: you own it provisionally, and an administrator reviews new
+prospects in Customer Ownership (Admin) and confirms or reassigns the
+owner. Non-admins see the entry labelled "New Prospect", and the form
+carries the same review note. Auditors and ps_admin identities do not see
+the entry, and the server refuses their creation as well.
 
 ### 4.3 Customer workspace
 

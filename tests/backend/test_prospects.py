@@ -1,5 +1,9 @@
-"""Sales managers may create prospect accounts that enter the existing
-admin ownership-review queue; other non-admin roles may not create accounts."""
+"""Prospect creation (UX-56): any active account except auditor/ps_admin
+may create customers — a non-admin creator's customer enters the existing
+admin ownership-review queue (``ownership_status = needs_review``) with
+the creator as its provisional owner; an admin confirms or reassigns it
+there. Admins create directly; auditors, ps_admin, and inactive accounts
+are refused."""
 
 import json
 
@@ -15,8 +19,8 @@ def headers(username="admin"):
     return {"Authorization": f"Bearer {create_access_token({'sub': username})}"}
 
 
-def _user(db, username, sales_role, active=1):
-    user = User(username=username, role="user", sales_role=sales_role, is_admin=0,
+def _user(db, username, sales_role, active=1, role="user"):
+    user = User(username=username, role=role, sales_role=sales_role, is_admin=0,
                 approved=1, is_active=active, auth_provider="local")
     db.add(user)
     db.commit()
@@ -29,6 +33,11 @@ def people(db_session):
         "manager": _user(db_session, "synthetic_manager", "sales_manager"),
         "rep": _user(db_session, "synthetic_rep", "rep"),
         "isr": _user(db_session, "synthetic_isr", "inside_sales"),
+        "ops": _user(db_session, "synthetic_ops", "sales_ops"),
+        "sales_admin": _user(db_session, "synthetic_sales_admin", "sales_admin"),
+        "member": _user(db_session, "synthetic_member", None),
+        "auditor": _user(db_session, "synthetic_auditor", "auditor"),
+        "ps_admin": _user(db_session, "synthetic_ps_admin", None, role="ps_admin"),
         "former": _user(db_session, "synthetic_former_manager", "sales_manager", active=0),
     }
 
@@ -66,11 +75,55 @@ def test_manager_prospect_enters_review_queue_with_manager_as_owner(client, db_s
     assert db_session.query(AccountMembership).filter_by(customer_id=cid, role="primary_owner").one().user_id == people["rep"].id
 
 
-@pytest.mark.parametrize("who", ["rep", "isr", "former"])
-def test_other_roles_cannot_create_accounts(client, db_session, people, who):
-    r = client.post("/api/customers/", json={"name": f"Synthetic {who} attempt"}, headers=headers(people[who].username))
+@pytest.mark.parametrize("username", [
+    "synthetic_member", "synthetic_rep", "synthetic_isr",
+    "synthetic_ops", "synthetic_sales_admin", "synthetic_manager",
+])
+def test_every_active_creating_role_enters_the_review_queue(client, db_session, people, username):
+    """UX-56: members, reps, and the sales roles all create reviewable
+    prospects — the sales-manager flow generalizes to every active
+    account (except auditor/ps_admin, tested separately)."""
+    creator = db_session.query(User).filter(User.username == username).one()
+    name = f"Prospect by {username}"
+    r = client.post("/api/customers/", json={"name": name}, headers=headers(username))
+    assert r.status_code == 201, r.text
+    cid = r.json()["id"]
+    db_session.expire_all()
+    customer = db_session.get(Customer, cid)
+    assert customer.ownership_status == "needs_review"
+    assert db_session.query(CustomerUser).filter_by(
+        customer_id=cid, user_id=creator.id, role="owner").count() == 1
+    assert db_session.query(AccountMembership).filter_by(
+        customer_id=cid, user_id=creator.id, role="primary_owner").count() == 1
+    audit, = _audits(db_session, "account.prospect_create")
+    assert audit.customer_id == cid
+    assert json.loads(audit.details)["provisional_owner"] == username
+    # The creator can open the new account, and it sits in the admin queue.
+    quoted = name.replace(" ", "%20")
+    assert client.get(f"/api/customers/{quoted}/", headers=headers(username)).status_code == 200
+    queue = client.get("/api/admin/ownership-review/", headers=headers()).json()["items"]
+    assert [i for i in queue if i["customer_id"] == cid] == [{
+        "customer_id": cid, "name": name, "current_owner": username,
+        "current_owner_user_id": creator.id, "placeholder": True,
+    }]
+
+
+@pytest.mark.parametrize("username", ["synthetic_auditor", "synthetic_ps_admin"])
+def test_auditor_and_ps_admin_cannot_create(client, db_session, people, username):
+    name = f"Synthetic {username} attempt"
+    r = client.post("/api/customers/", json={"name": name}, headers=headers(username))
+    assert r.status_code == 403, r.text
+    assert db_session.query(Customer).filter(Customer.name == name).count() == 0
+    assert _audits(db_session, "account.prospect_create") == []
+
+
+def test_former_manager_cannot_create(client, db_session, people):
+    """An inactive account is refused even though its last effective role
+    could create — the creator re-read keys on is_active."""
+    name = "Synthetic former attempt"
+    r = client.post("/api/customers/", json={"name": name}, headers=headers(people["former"].username))
     assert r.status_code in (401, 403), r.text
-    assert db_session.query(Customer).filter(Customer.name == f"Synthetic {who} attempt").count() == 0
+    assert db_session.query(Customer).filter(Customer.name == name).count() == 0
     assert _audits(db_session, "account.prospect_create") == []
 
 

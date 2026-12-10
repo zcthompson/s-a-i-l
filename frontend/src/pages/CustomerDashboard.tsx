@@ -218,8 +218,11 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
   // mirrors the backend gate exactly). Separate from canManageCustomer —
   // the sales admin must NOT gain use-case delete etc. from this.
   const canManageAliases = canManageCustomer || getAuthSalesRole() === 'sales_admin';
-  // a non-admin sales manager creates an admin-reviewed prospect.
-  const creatingProspect = !getAuthIsAdmin() && getAuthSalesRole() === 'sales_manager';
+  // UX-56: every non-admin creator produces an admin-reviewed prospect —
+  // the same flow sales managers had; members and reps join it. (The
+  // creation gate itself lives in Home; auditor/ps_admin never mount the
+  // create view, and the backend re-checks at submit.)
+  const creatingProspect = !getAuthIsAdmin();
   // role gates mirror the backend authorization exactly:
   // create → owner or member (auditor/none get 403), delete → owner or admin
   // (members get 403 — do not surface a delete they cannot execute).
@@ -409,9 +412,10 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
   };
 
   useEffect(() => {
-    if (isNewCustomer && (getAuthIsAdmin() || getAuthSalesRole() === 'sales_manager')) {
-      // F19: only admins (customers) and sales managers (admin-reviewed
-      // prospects) may create accounts; no other identity sees the form.
+    if (isNewCustomer) {
+      // UX-56 (was F19): every creator identity reaching this view opens
+      // the form — the gate lives in Home (auditor/ps_admin never mount
+      // it) and the backend re-checks the effective role at submit.
       setShowNewCustomerForm(true);
     }
   }, [isNewCustomer]);
