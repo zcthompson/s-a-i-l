@@ -1,11 +1,11 @@
 # Migration status — restart point
 
-## Resume here (2026-12-08, latest) — UX P1/P2/P3 fixes merged; rollback path verified
+## Resume here (2026-12-10) — UX review fully cleared (PRs #4–#6); rollback path verified
 
 - **State:** NO work in progress; nothing dispatched, running, or pending on
   the agent side. Session outcome: the owner-directed UX review of
-  2026-12-08 (docs/UX_PLAN.md §10) surfaced eight items; two owner
-  directives cleared them. "Complete P1, P2, commit and push" → UX-51
+  2026-12-08 (docs/UX_PLAN.md §10) surfaced eight items; three owner
+  directives cleared them all. "Complete P1, P2, commit and push" → UX-51
   (P1 — the global Comments view shows a cross-account thread inbox
   instead of auto-opening one arbitrary thread) and UX-52/53/54/55 (P2 —
   standalone use-case detail title, Deep Ingest "LLM not configured"
@@ -16,16 +16,19 @@
   Discard confirmation is a true discard) and UX-58 (P3 — every
   assessment round row carries a "Review round" action opening the Use
   Cases area filtered to that round) FIXED and merged via PR #5
-  (`4fac7f0`). Both rebase merges kept the linear history; main CI is
-  green (run 48116471140, success). Both feature branches were deleted
-  local+origin after merge verification (`git cherry`: 0 unmerged;
-  trees identical). The earlier deep-ingest and knowledge-browser work
-  remains merged as before (PRs #1–#3). Tree clean.
-- **Open items:** UX-56 (member customer creation — awaits an owner
-  ruling) is the only open §10 item. The `sail8086` rollback test the
-  owner directed earlier on 2026-12-08 was run and passed (below).
-  **Next start:** any new work starts from a fresh owner ruling. Nothing
-  is queued.
+  (`4fac7f0`). "Proceed with UX-56" → UX-56 (member customer creation —
+  any active account except auditor/ps_admin creates a prospect through
+  the existing ownership-review queue; resolution stays API-only per the
+  W4 ruling) FIXED and merged via PR #6 (`da37f40`). The rebase merges
+  kept the linear history; main CI is green (run 48559365360, success).
+  All three feature branches were deleted local+origin after merge
+  verification (`git cherry`: 0 unmerged; trees identical). The earlier
+  deep-ingest and knowledge-browser work remains merged as before (PRs
+  #1–#3). Tree clean.
+- **Open items:** NONE — the §10 review is fully cleared (UX-51…UX-58
+  across PRs #4–#6). The `sail8086` rollback test the owner directed
+  earlier on 2026-12-08 was run and passed (below). **Next start:** any
+  new work starts from a fresh owner ruling. Nothing is queued.
 - **Instance inference config (owner-managed):** the `sail8086` AI
   settings live in the container DB's `system_config` (category
   `inference`), not the env file — check there. As of 2026-12-08 the
@@ -53,12 +56,13 @@
   `recreate-sail8086.sh` (every parameter matches the live container),
   and image `sail:backup-20261130-pre-deep-ingest`. Keep until the owner
   confirms stability through a normal usage cycle, or asks.
-- **Validation baseline at this point:** backend full suite 2802 passed /
+- **Validation baseline at this point:** backend full suite 2809 passed /
   2 skipped (`SAIL_SKIP_REAL_INFERENCE=1`) on local SQLite; the CI
   Backend-on-PostgreSQL job is green on the same tree; frontend
-  1040/1040 (128 files — 1026 after the P1/P2 batch, +14 from the P3
-  batch); eslint + tsc + build + ruff + design-token gate (933 entries /
-  72 files, multiset-verified re-keys) + repo hygiene green.
+  1041/1041 (1026 after the P1/P2 batch, +14 from the P3 batch, +1 from
+  the UX-56 gate tests); eslint + tsc + build + ruff + design-token gate
+  (933 entries / 72 files, multiset-verified re-keys) + repo hygiene
+  green.
 - **Environment state:** the `sail8086` container runs the merged build on
   127.0.0.1:8086 (alembic 0031, deep-ingest route live; the inference
   settings were updated in-place by the owner — see the instance
