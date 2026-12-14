@@ -26,7 +26,12 @@
   deep-ingest and knowledge-browser work remains merged as before (PRs
   #1–#3). Tree clean.
 - **Open items:** NONE — the §10 review is fully cleared (UX-51…UX-58
-  across PRs #4–#6). The `sail8086` rollback test the owner directed
+  across PRs #4–#6). **Update 2026-12-14:** a full end-to-end validation
+  (orchestrator live battery + independent Claude/Codex read-only review,
+  findings verified claim-by-claim) is recorded in docs/UX_PLAN.md §11 —
+  fixes NOT started, owner scope ruling pending; report at
+  .hermes/scratch/e2e-validation-2026-12-14/REPORT.md (gitignored).
+  The `sail8086` rollback test the owner directed
   earlier on 2026-12-08 was run and passed (below). **Next start:** any
   new work starts from a fresh owner ruling. Nothing is queued.
 - **Instance inference config (owner-managed):** the `sail8086` AI

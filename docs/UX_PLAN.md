@@ -617,3 +617,149 @@ Prospect", creates a prospect as provisional owner, and it appears in
 the admin Customer Ownership queue). Docs: USER_MANUAL (§1.2 roles
 table, §4.2), ADMIN_MANUAL (§6 prospects), CHANGELOG. UX-56 was the
 last open §10 item — the 2026-12-08 review is fully cleared.
+
+## 11. Open items — 2026-12-14 full end-to-end validation
+
+**Scope:** full application validation at 9436d76 — structure, bugs, UX,
+and enhancement opportunities (owner-directed). **Method:** orchestrator
+primary validation (backend 2809/2 + frontend 1041/1041 re-confirmed;
+disposable live instance with fresh alembic-0031 DB: 68/68 HTTP probe
+checks incl. a 115-route GET sweep with zero 5xx; browser journeys —
+all 18 nav views + all 28 workspace areas, comment post, UX-56 member
+prospect journey into the admin ownership queue, auditor read-only,
+deep-ingest review→confirm→503 UX-53 banner, edge deep links, 390px
+responsive — zero console errors) plus two independent read-only reviewers
+(Claude: backend/data/structure; Codex: frontend/delivery/docs) whose
+findings were verified claim-by-claim (CONFIRMED / PARTIAL / CITED /
+REFUTED labels in the report).
+
+**Status: fixes NOT started — scope ruling pending.** Full evidence:
+.hermes/scratch/e2e-validation-2026-12-14/REPORT.md + reviewer logs +
+http-probe.json (gitignored). Items numbered for ruling ("skip V1, do
+V2-V7").
+
+### Findings (V1-V43)
+
+CRITICAL:
+- V1 Import drafts survive auth changes / cross user accounts (sessionStorage
+  keys lack identity; clearAuth never clears them). CONFIRMED.
+
+HIGH:
+- V2 Sales-evaluations item routes: frontend trailing-slash URLs 404 against
+  no-slash backend routes (redirect_slashes=False). CONFIRMED LIVE.
+- V3 Sales-evaluation Delete confirmation unreachable (deletingId never set).
+  CONFIRMED. (Compounds V2.)
+- V4 Admin "Add User" calls the public self-registration route — 403s when
+  self-registration is disabled; proper admin route exists. CONFIRMED.
+- V5 UX-56 gate discrepancy: frontend uses global role only, backend uses
+  effective_role (sales_role precedence) — hybrid combos diverge both ways.
+  CONFIRMED. Backend authoritative; UI defect.
+- V6 Discarded import drafts can be resurrected by an in-flight FileReader
+  (generation guard misses clearImportDraft) — breaks UX-57 true-discard.
+  CONFIRMED.
+- V7 Rate-limit client IP = leftmost XFF entry behind a trusted proxy
+  (client-controllable). CONFIRMED (deployment-conditional).
+- V8 Failed-login lockout tracker evicts oldest entries at cap — victim
+  lockout resettable with ~500 random-username failures; with V7 in proxied
+  deployments: effectively unlimited guessing. CONFIRMED.
+- V9 Business Impact scoped totals computed from the first 100 use cases
+  only (no pagination). CONFIRMED.
+- V10 Comments inbox + readiness analytics silently truncate at first 100
+  use cases (3 unpaginated call sites). CONFIRMED.
+- V11 Notification bulk actions report success after failed/incomplete
+  writes. CONFIRMED.
+- V12 Hygiene gate --staged mode validates working-tree content under staged
+  filenames. CONFIRMED.
+
+MEDIUM:
+- V13 RBAC write-block middleware Bearer-only — cookie/API-key writes skip
+  it; per-route can() mitigates; exhaustive sweep not run (exploitability
+  unproven, defence-in-depth broken). CONFIRMED mechanism.
+- V14 Deactivated users pass auth via JWT-payload fallback; can change own
+  password (no is_active checks on self-service routes). CONFIRMED.
+- V15 No token revocation (logout/deactivation/password-change leave tokens
+  valid). CONFIRMED.
+- V16 Rate buckets keyed by exact path — bulk/scoring sub-routes never
+  match their stricter limits. CONFIRMED.
+- V17 Notification counts/Read filtering capped at 100-row windows. CONFIRMED.
+- V18 Business Impact retry stuck behind previous error (error never reset).
+  CONFIRMED.
+- V19 Business Impact customer-switch race (no sequencing; AssessmentList
+  has the correct pattern). CONFIRMED mechanism.
+- V20 Notification bell retrieval failures look like empty success. CONFIRMED.
+- V21 api.ts: failed body read of a 200 response becomes apparent successful
+  empty response (undefined as T). CONFIRMED.
+- V22 Admin dashboard silently loses user directory/stats on failure.
+  CONFIRMED.
+- V23 Hygiene fixtures/synthetic exception exempts ALL forbidden file types
+  incl. .env/.pem/.key/.db. CONFIRMED.
+- V24 Regression coverage stops short of V1/V3/V6 transitions. CONFIRMED.
+- V25 Admin/eval inputs lack persistent labels; no native form submission.
+  PARTIAL.
+- V26 Admin Add User permits duplicate submissions while pending. CONFIRMED.
+- V27 Sales-evaluation selections read stale list after async refresh.
+  CONFIRMED (pattern).
+- V28 Evaluation response types conceal backend nullability (any-typed).
+  CONFIRMED.
+- V29 Pipeline stage admin can overwrite edits during pending save. CITED.
+- V30 Pipeline stage validation/retry inconsistencies. CITED.
+- V31 Login 403 oracle (password-correct vs wrong distinguishable on
+  disabled accounts); lockout tracker ignores these 403s. CONFIRMED (narrow).
+- V32 Wrong current password on /me/password/ unrecorded (stolen-session
+  guessing at general rate). CONFIRMED.
+- V33 Middleware-order side effects: CORS headers missing on RBAC 403 /
+  rate-limit 429; OPTIONS consumes budget; RBAC blocks untracked. CONFIRMED
+  (cross-origin conditional).
+- V34 Private-denylist coverage conditional (absent denylist → pass; >2MB/
+  binary skipped). CONFIRMED.
+- V35 Frontend class gate narrower than stated policy. CITED.
+- V36 Design-token gate misses 4-digit hex + excludes graph files. CONFIRMED.
+- V37 Commit-message gate narrower than policy. CITED.
+- V38 CI container job never exercises runtime. CONFIRMED.
+- V39 Skip link has no destination on Login/NotFound. CONFIRMED.
+- V40 SQLite FK enforcement only on network filesystems (manual-cleanup
+  trade-off). CONFIRMED.
+- V41 Migration revision-ID hygiene (prefix collision; non-hex ids).
+  CONFIRMED.
+- V42 [orchestrator] CustomerResponse omits ownership_status — create
+  response can't convey review-queue state. LOW.
+- V43 [orchestrator] Sales-evaluation create returns 200, not 201. LOW.
+
+REFUTED: reviewer claim that the rate-limit dispatch env re-read can diverge
+from the import-time install — not realizable in this wiring (dotenv loads
+before both read paths). Dropped.
+
+### Enhancement opportunities (owner-requested)
+
+Functional: EN1 token revocation design; EN2 cookie-aware RBAC middleware;
+EN3 route-template rate buckets; EN4 customer-list pagination; EN5 Comments
+inbox server-side search/filter/pagination; EN6 notification action
+feedback/partial-completion reporting; EN7 expose the unused
+/api/analytics/correlations/ capability; EN8 prediction candidate selection
+beyond first-15; EN9 saved-views discovery guidance; EN10 pipeline stage
+admin safeguards; EN11 customer-selector error recovery; EN12 evaluate
+per-customer account-impact reuse; EN13 import retention visibility;
+EN14 evaluation lifecycle controls (after V2/V3); EN15 structured logging
+of failed logins/lockouts/RBAC blocks.
+
+Visual: EN16 Business Impact state standardization; EN17 pipeline stage
+admin into shared components; EN18 off-scale typography migration;
+EN19 notification empty-state consistency; EN20 [orchestrator] Comments
+inbox row composition (customer name duplication).
+
+Delivery: EN21 CI container runtime smoke gate.
+
+### Documentation gaps
+
+G1 CHANGELOG admin-screenshot count stale (5 vs 6). G2 USER_MANUAL describes
+superseded auto-open Comments behavior. G3 import source list inaccurate
+(vs the five-source registry; Azure DI misplaced). G4 universal
+preview-then-confirm claim overstated. G5 UX-57 retention undocumented in
+manual (and V6 qualifies the discard guarantee). G6 UX-58 round review
+undocumented. G7 workspace group descriptions disagree with the rail.
+G8 manual coverage thinner than the 26-area registry. G9 pipeline stage
+administration missing from ADMIN_MANUAL. G10 Docling alternative provider
+undocumented. G11 glossary missing operational terms. G12 API-only
+exclusions consistent (no action). G13 restart-point claims accurate for
+main paths; edge cases = V1/V5/V6. G14 CHANGELOG /me//. notation misleading.
+(Verification labels in the report; G1-G4, G7, G9, G12 orchestrator-verified.)
