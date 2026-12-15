@@ -37,6 +37,19 @@ The workspace has six groups, in this order:
 
 ## Terms
 
+- **Saved View** — a named set of filters and sort options you can reapply
+  from **Views** on the same list.
+- **Worklist** — the dashboard's **My Work** list of open tasks, renewals,
+  closing deals and upcoming or overdue reviews.
+- **QBR** — quarterly business review. Record one in **Activities** and
+  check **Timeline** for the next due date.
+- **Pipeline stage class** — the outcome category of a deal stage
+  (`open`, `won` or `lost`). When deactivating a stage still in use, choose
+  an active **Replacement** in the same class for its deals.
+- **Assessment round** — one assessment cycle for a customer. **Review round**
+  filters **Use Cases** to that cycle. **Show all rounds** clears the filter.
+- **Ownership review** — the administrator's review of the prospect queue
+  to confirm the provisional owner or reassign the customer.
 - **Assessment** — a discovery round that scores or tracks a set of use cases
   for a customer. The Value group's first section is labeled **Assessments**
   (was "Summary").
@@ -58,7 +71,7 @@ The workspace has six groups, in this order:
 - **Partner Pipeline** — deals registered or co-sold with partners, read from
   the partner pipeline source.
 - **Vendor Intelligence** — the customer's installed vendor footprint, read from
-  imported virtualization inventories (the panel is headed "VMware Footprint"), used to spot displacement and renewal openings.
+  imported virtualization inventories (the panel is headed "Infrastructure footprint"), used to spot displacement and renewal openings.
 
   *Drift resolved:* Partner Pipeline vs Vendor Intelligence. These are two
   different things, not synonyms: Partner Pipeline is *deals* (who we sell
