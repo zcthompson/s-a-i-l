@@ -55,3 +55,37 @@ def test_staged_denylist_reads_index(tmp_path):
     result = check()
     assert result.returncode == 1
     assert "config.ini:1: matches private denylist" in result.stderr
+
+
+def test_synthetic_fixture_types(monkeypatch, capsys):
+    from scripts.ci import check_repo_hygiene as gate
+
+    monkeypatch.setattr(gate, "load_denylist", lambda: [])
+    for name in (".env", ".env.local", ".denylist", "a.pem", "a.key", "old_id_rsa", "a.tar.gz", "a.zip", "a.tgz"):
+        path = f"tests/fixtures/synthetic/{name}"
+        monkeypatch.setattr(gate, "git_files", lambda staged: [path])
+        assert gate.main() == 1
+        assert f"{path}: forbidden file type" in capsys.readouterr().err
+
+
+def test_synthetic_csv(monkeypatch):
+    from scripts.ci import check_repo_hygiene as gate
+
+    monkeypatch.setattr(gate, "load_denylist", lambda: [])
+    monkeypatch.setattr(gate, "git_files", lambda staged: ["fixtures/synthetic/data.csv"])
+    assert gate.main() == 0
+
+
+def test_content_skips(monkeypatch, tmp_path, capsys):
+    import re
+
+    from scripts.ci import check_repo_hygiene as gate
+
+    monkeypatch.setattr(gate, "ROOT", tmp_path)
+    (tmp_path / "VERSION").write_text("1")
+    (tmp_path / "binary").write_bytes(b"\0")
+    (tmp_path / "large").write_bytes(b"x" * (gate.TEXT_LIMIT + 1))
+    monkeypatch.setattr(gate, "load_denylist", lambda: [re.compile("forbidden")])
+    monkeypatch.setattr(gate, "git_files", lambda staged: ["VERSION", "binary", "large", "missing"])
+    assert gate.main() == 0
+    assert "3 skipped" in capsys.readouterr().out

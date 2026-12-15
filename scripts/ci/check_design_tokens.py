@@ -24,7 +24,7 @@ PALETTE_EXCEPTIONS = frozenset({
 })
 CLEAN_KIT = "frontend/src/components/kit.tsx"
 COLOR = re.compile(
-    r"(?<![\w#])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})(?![\w])"
+    r"(?<![\w#])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{3})(?![\w])"
     r"|\b(?:rgba?|hsla?)\([^)]*\)",
     re.IGNORECASE,
 )
