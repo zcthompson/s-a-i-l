@@ -323,3 +323,26 @@ describe('SalesEvaluation component', () => {
     expect(screen.getByText(/derived — deterministic aggregation/)).toBeTruthy();
   });
 });
+
+describe('V3 SalesEvaluation delete flow', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    apiMock.listSalesPersonas.mockResolvedValue([]);
+    apiMock.getAccountWorkspace.mockResolvedValue({});
+    apiMock.deleteSalesEvaluation.mockResolvedValue(undefined);
+    apiMock.listSalesEvaluations.mockResolvedValueOnce([mockEvaluations[0]]).mockResolvedValueOnce([]);
+  });
+
+  it('opens the confirm panel and deletes the selected evaluation, then reloads', async () => {
+    render(<SalesEvaluation customerId={5} />);
+    fireEvent.change(await screen.findByLabelText('Select evaluation'), { target: { value: '0' } });
+    await screen.findByText('72.0');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.getByText(/This action cannot be undone/).parentElement!.textContent).toContain('"Q3 Technical Review"');
+    const confirmButtons = screen.getAllByRole('button', { name: 'Delete' });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]!);
+    await vi.waitFor(() => expect(apiMock.deleteSalesEvaluation).toHaveBeenCalledWith(1));
+    await vi.waitFor(() => expect(apiMock.listSalesEvaluations).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(screen.queryByText(/This action cannot be undone/)).toBeNull());
+  });
+});

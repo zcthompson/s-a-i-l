@@ -243,18 +243,18 @@ export function SalesEvaluation({ customerId, customerName }: SalesEvaluationPro
     if (deletingId === null) return;
     setLoading(true);
     try {
-      await api.deleteSalesEvaluation(deletingId);
+      const removedId = deletingId;
+      await api.deleteSalesEvaluation(removedId);
       setShowDeleteConfirm(false);
       setDeletingId(null);
-      // Reload evaluations
-      await api.listSalesEvaluations(customerId).then((data) => {
-        setEvaluations(Array.isArray(data) ? data : []);
-        if (selectedEvaluation === null && evaluations.length > 0) {
-          setSelectedEvaluation(evaluations[0]!);
-        } else if (selectedEvaluation?.id === deletingId) {
-          setSelectedEvaluation(evaluations[0] ?? null);
-        }
-      });
+      // Reload and derive the new selection from the RETURNED list (V3) —
+      // the `evaluations` state captured by this closure is stale.
+      const data = await api.listSalesEvaluations(customerId);
+      const fresh = Array.isArray(data) ? data : [];
+      setEvaluations(fresh);
+      if (selectedEvaluation === null || selectedEvaluation.id === removedId) {
+        setSelectedEvaluation(fresh[0] ?? null);
+      }
     } catch (err: any) {
       setError(err.message || 'Failed to delete evaluation');
     } finally {
@@ -675,7 +675,7 @@ export function SalesEvaluation({ customerId, customerName }: SalesEvaluationPro
               {loading ? 'Generating...' : 'Regenerate'}
             </button>
             <button
-              onClick={() => setShowDeleteConfirm(true)}
+              onClick={() => { setDeletingId(selectedEvaluation?.id ?? null); setShowDeleteConfirm(true); }}
               disabled={loading}
               style={{
                 padding: '8px 16px', background: 'var(--status-negative)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: loading ? 'not-allowed' : 'pointer', fontSize: '0.85rem'

@@ -18,6 +18,8 @@ export const warningStyle: CSSProperties = {
   borderLeft: '4px solid var(--status-warning)',
 };
 
+import { getAuthUsername } from '../../lib/auth';
+
 /** The operator-specified warning for rows no customer name or alias matched. */
 export function unmatchedRowsWarning(rows: number): string {
   return `${rows} row${rows === 1 ? '' : 's'} could not be imported — no matching customer name or alias. The rest of the file was imported; no customers were created.`;
@@ -65,7 +67,13 @@ interface DraftFilePayload {
   type: string;
   size: number;
   data: string; // base64 of the file bytes
+  owner?: string; // V1: username that wrote the draft
 }
+
+/** V6: per-source discard epoch — clearImportDraft bumps it so an
+ *  in-flight FileReader write started before the discard is dropped. */
+const draftEpochs = new Map<string, number>();
+const draftEpoch = (sourceId: string) => draftEpochs.get(sourceId) ?? 0;
 
 function readDraftFile(sourceId: string): File | null {
   const storage = tabStorage();
@@ -75,6 +83,11 @@ function readDraftFile(sourceId: string): File | null {
     if (!raw) return null;
     const payload = JSON.parse(raw) as DraftFilePayload;
     if (!payload || typeof payload.data !== 'string' || typeof payload.name !== 'string') return null;
+    if (payload.owner !== getAuthUsername()) {
+      // V1: another identity's (or an unstamped) draft is never restored.
+      storage.removeItem(DRAFT_FILE_KEY(sourceId));
+      return null;
+    }
     const binary = atob(payload.data);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
@@ -109,10 +122,13 @@ function writeDraftFile(sourceId: string, file: File | null, generation: number,
     try { storage.removeItem(key); } catch { /* volatile */ }
     return;
   }
+  const epoch = draftEpoch(sourceId);
+  const owner = getAuthUsername();
   void readFileAsBase64(file).then((data) => {
     if (guard.current !== generation) return; // superseded by a newer write
+    if (draftEpoch(sourceId) !== epoch) return; // V6: discarded meanwhile
     try {
-      storage.setItem(key, JSON.stringify({ name: file.name, type: file.type, size: file.size, data }));
+      storage.setItem(key, JSON.stringify({ name: file.name, type: file.type, size: file.size, data, owner }));
     } catch { /* quota: stays volatile */ }
   }).catch(() => { /* unreadable file: stays volatile */ });
 }
@@ -181,6 +197,7 @@ export function useDraftString(sourceId: string): [string, (value: string) => vo
 
 /** Clears a source's retained drafts (the page's Discard path). */
 export function clearImportDraft(sourceId: string): void {
+  draftEpochs.set(sourceId, draftEpoch(sourceId) + 1);
   const storage = tabStorage();
   if (!storage) return;
   try {
