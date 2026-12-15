@@ -115,7 +115,7 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
     }
     // UX audit #13: the form previously validated only non-empty. Check
     // email format + password length client-side so bad input never reaches
-    // api.register (mirrors the backend schema: email, password >= 12).
+    // api.createUser (mirrors the backend schema: email, password >= 12).
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userForm.email)) {
       setUserError('Enter a valid email address');
       return;
@@ -125,10 +125,10 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
       return;
     }
     try {
-      await api.register({
-        username: userForm.username,
-        email: userForm.email,
-        password: userForm.password,
+      // V4: admin route POST /api/auth/users/ (route default: pending + inactive).
+      await api.createUser({
+        username: userForm.username, email: userForm.email, password: userForm.password,
+        role: 'user', approved: false, is_active: false,
       });
       setUserSuccess(`User ${userForm.username} created (pending approval)`);
       setUserForm({ username: '', email: '', password: '' });

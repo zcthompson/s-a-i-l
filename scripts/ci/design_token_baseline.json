@@ -973,14 +973,14 @@
     "51:off-scale fontSize 0.95rem"
   ],
   "frontend/src/pages/Home.tsx": [
-    "1030:off-scale fontSize 1.2rem",
-    "1054:off-scale fontSize 1.1rem",
-    "1056:off-scale fontSize 0.85rem",
-    "1060:off-scale fontSize 0.9rem",
-    "56:off-scale fontSize 1.2rem",
-    "73:off-scale fontSize 0.9rem",
-    "78:off-scale fontSize 0.85rem",
-    "828:off-scale fontSize 0.85rem"
+    "57:off-scale fontSize 1.2rem",
+    "74:off-scale fontSize 0.9rem",
+    "793:off-scale fontSize 0.85rem",
+    "79:off-scale fontSize 0.85rem",
+    "963:off-scale fontSize 1.2rem",
+    "987:off-scale fontSize 1.1rem",
+    "989:off-scale fontSize 0.85rem",
+    "993:off-scale fontSize 0.9rem"
   ],
   "frontend/src/pages/HomeDashboard.tsx": [
     "164:off-scale fontSize 1.1rem",

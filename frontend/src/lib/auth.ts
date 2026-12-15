@@ -93,6 +93,39 @@ export function clearAuth(): void {
   try { localStorage.removeItem('user_email'); } catch { /* */ }
   try { localStorage.removeItem('user_display_name'); } catch { /* */ }
   try { localStorage.removeItem('user_department'); } catch { /* */ }
+  // V1: unsubmitted import drafts are per-identity — never let them outlive
+  // the session that wrote them (prefix scan; collect first, then remove).
+  try {
+    const storage = window.sessionStorage;
+    const keys: string[] = [];
+    for (let i = 0; i < storage.length; i += 1) {
+      const key = storage.key(i);
+      if (key && key.startsWith(IMPORT_DRAFT_PREFIX)) keys.push(key);
+    }
+    keys.forEach((key) => storage.removeItem(key));
+  } catch { /* */ }
+}
+
+/** sessionStorage prefix of the Intelligence Import drafts (UX-57). */
+export const IMPORT_DRAFT_PREFIX = 'sail.import-draft.v1.';
+
+const SALES_ROLES = ['rep', 'inside_sales', 'sales_manager', 'sales_ops', 'auditor', 'sales_admin'];
+
+/** V5: mirrors backend services/sales_access.effective_role precedence
+ *  exactly — is_admin → ps_admin → sales_role → legacy auditor → user. */
+export function computeEffectiveRole({ isAdmin, role, salesRole }: { isAdmin: boolean; role: string | null; salesRole: string | null }): string {
+  if (isAdmin) return 'system_admin';
+  if (role === 'ps_admin') return 'ps_admin';
+  const sr = (salesRole || '').trim();
+  if (SALES_ROLES.includes(sr)) return sr;
+  if ((role || '').trim() === 'auditor') return 'auditor';
+  return 'user';
+}
+
+/** UX-56 create gate (backend customers.py re-checks the effective role). */
+export function canCreateCustomers(identity: { isAdmin: boolean; role: string | null; salesRole: string | null }): boolean {
+  const effective = computeEffectiveRole(identity);
+  return identity.isAdmin || (effective !== 'auditor' && effective !== 'ps_admin');
 }
 
 /**

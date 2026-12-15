@@ -8,7 +8,7 @@ import { UseCaseDetail } from '../components/UseCaseDetail';
 import { api, getAuthUsername, getAuthIsAdmin } from '../lib/api';
 import { logout } from '../lib/auth';
 import { clearSessionReturn } from '../lib/sessionRedirect';
-import { getAuthRole } from '../lib/auth';
+import { getAuthRole, getAuthSalesRole, canCreateCustomers } from '../lib/auth';
 import { ws } from '../lib/websocket';
 import { normalizeView, isSelectionRequiredView, getViewLabel } from '../lib/nav';
 import { getPreferences, setPreference } from '../lib/preferences';
@@ -18,6 +18,7 @@ import { useWorkspaceScroll } from '../lib/useWorkspaceScroll';
 import { useReducedMotion } from '../lib/theme';
 import { ConfirmDialog, PageHeader, Skeleton } from '../components/kit';
 import { EmptyState } from '../components/workspacePrimitives';
+import { CommentsInbox } from '../components/CommentsInbox';
 import { PORTFOLIO_FILTER_PARAMS } from '../lib/useDashboardScope';
 import { resolveCustomerName, canonicalCustomerParams, customerParamsMatch, applyCustomerParams, isCustomerIdPending, isOwnCustomerWrite, type CustomerRow } from '../lib/customerDeepLink';
 import { AlertTriangle, Menu, X } from 'lucide-react';
@@ -94,8 +95,9 @@ export function Home() {
   // customer enters the ownership-review queue as a prospect (admin
   // confirms or reassigns the owner there). Auditors and ps_admin stay
   // out; the backend re-checks the effective role at submit.
-  const canCreateAccounts = userIsAdmin
-    || (userRole !== 'auditor' && userRole !== 'ps_admin');
+  // V5: gate on the backend's effective role (sales_role outranks the
+  // legacy auditor role), not the global role alone.
+  const canCreateAccounts = canCreateCustomers({ isAdmin: userIsAdmin, role: userRole, salesRole: getAuthSalesRole() });
   // UX audit #7: seed + persist the sidebar collapse preference through the
   // preferences module — it was the only appearance setting lost on reload.
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -188,14 +190,6 @@ export function Home() {
   useEffect(() => {
     if (view !== 'assessment-create') setWizardDirty(false);
   }, [view]);
-  // Comments view (sidebar entry, no use case selected): state of the
-  // cross-account thread inbox load — 'loading' | 'empty' | 'error'.
-  const [commentsStatus, setCommentsStatus] = useState<'loading' | 'empty' | 'error' | null>(null);
-  const [commentsError, setCommentsError] = useState<string | null>(null);
-  // UX-51: the cross-account thread inbox (the picker shown by the Comments
-  // view with no selection — replaces the old auto-open of the first
-  // accessible use case). null = not loaded yet.
-  const [commentsThreads, setCommentsThreads] = useState<UseCase[] | null>(null);
   // UX-51: where the open thread was launched from — 'inbox' (Back returns
   // to the picker) or 'detail' (the workspace handoff keeps its detail
   // target). null = nothing opened from this view yet.
@@ -583,35 +577,6 @@ export function Home() {
     doNav(view);
   };
 
-  // UX-51: the Comments view with no selection loads the cross-account
-  // thread inbox (a picker with customer context) instead of auto-opening
-  // the first accessible use case (UX-25). The handleOpenComments handoff
-  // from a customer workspace still opens THAT thread directly (selection
-  // set → this effect stays out of the way).
-  useEffect(() => {
-    if (view !== 'collab-comments' || selectedUseCase) return;
-    let cancelled = false;
-    setCommentsStatus('loading');
-    setCommentsError(null);
-    (async () => {
-      try {
-        const useCases = await api.list({ status: '' });
-        if (cancelled) return;
-        if (useCases.length > 0) {
-          setCommentsThreads(useCases);
-          setCommentsStatus(null);
-        } else {
-          setCommentsStatus('empty');
-        }
-      } catch (err) {
-        if (cancelled) return;
-        setCommentsStatus('error');
-        setCommentsError(err instanceof Error ? err.message : 'Failed to load use cases');
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [view, selectedUseCase]);
-
   // WebSocket for real-time notification updates
   useEffect(() => {
     if (!username) return;
@@ -911,42 +876,10 @@ export function Home() {
             else setView('detail');
           }} />
       );
-      // UX-51: cross-account thread inbox — a picker with customer context
-      // replaces the old auto-open of the first accessible use case (UX-25).
+      // UX-51 / EN5: cross-account thread inbox (server-side search,
+      // customer filter, paged Load more).
       return withHeader(
-        <div style={{ padding: 'var(--space-5)', maxWidth: '760px', margin: '0 auto', width: '100%' }}>
-          <p style={{ color: 'var(--neutral-500)', marginBottom: 'var(--space-4)' }}>
-            Pick a use case to open its comment thread. Threads span every customer you have access to.
-          </p>
-          {commentsStatus === 'loading' && (
-            <div role="status" aria-live="polite" aria-label="Loading comment threads" style={{ display: 'grid', gap: 'var(--space-3)' }}>
-              <Skeleton height={64} /><Skeleton height={64} /><Skeleton height={64} />
-            </div>
-          )}
-          {commentsStatus === 'empty' && (
-            <EmptyState title="No use cases are available to display a comment thread." explanation="Open a customer workspace to create a use case and start a conversation." />
-          )}
-          {commentsStatus === 'error' && (
-            <div role="alert" aria-live="assertive">{commentsError}</div>
-          )}
-          {commentsStatus === null && commentsThreads && (
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--space-2)' }}>
-              {commentsThreads.map(uc => (
-                <li key={uc.id}>
-                  <button type="button"
-                    aria-label={`Open comments for ${uc.title}${uc.customer_name ? `, ${uc.customer_name}` : ''}`}
-                    onClick={() => { setSelectedUseCase(uc); setCommentsOrigin('inbox'); }}
-                    style={{ width: '100%', textAlign: 'left', padding: '12px 16px', background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer' }}>
-                    <span style={{ display: 'block', fontWeight: 600, color: 'var(--ink)' }}>{uc.title}</span>
-                    <span style={{ display: 'block', fontSize: 'var(--text-12)', color: 'var(--neutral-500)', marginTop: '2px' }}>
-                      {uc.customer_name ?? 'Unknown customer'}{uc.assessment_name ? ` · ${uc.assessment_name}` : ''}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <CommentsInbox onOpen={(uc) => { setSelectedUseCase(uc); setCommentsOrigin('inbox'); }} />
       );
     }
     if (view === 'collab-notifications') return <NotificationsPage onBack={() => setView('dashboard')} username={username} />;

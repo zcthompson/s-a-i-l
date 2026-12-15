@@ -2,6 +2,7 @@ import { PageHeader, Skeleton } from '../components/kit';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
+import { fetchAllUseCases } from '../lib/useCasesFetch';
 import { UseCase, StatsResponse, Customer } from '../types/use_case';
 import { ImpactMatrix } from '../components/ImpactMatrix';
 import { AnalyticsDashboard } from '../components/AnalyticsDashboard';
@@ -43,9 +44,8 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
       if (scopeId !== null) {
         listParams.customer_id = String(scopeId);
       }
-      
       const [useCasesData, statsData] = await Promise.all([
-        api.list(listParams),
+        fetchAllUseCases(listParams),
         api.aggregateStats(),
       ]);
       setUseCases(useCasesData);

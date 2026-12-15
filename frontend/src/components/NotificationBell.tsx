@@ -31,6 +31,7 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [markError, setMarkError] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const portalPanelRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
@@ -79,12 +80,14 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
   };
 
-  const handleMarkAllRead = () => {
-    const promises = notifications.filter(n => !n.read).map(n =>
-      api.markNotificationRead(n.id).catch(() => {})
-    );
-    Promise.all(promises).catch(() => {});
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+  const handleMarkAllRead = async () => {
+    // V11: only server-confirmed rows flip to read; failures stay unread.
+    const targets = notifications.filter(n => !n.read).map(n => n.id);
+    const results = await Promise.allSettled(targets.map(id => api.markNotificationRead(id)));
+    const done = new Set(targets.filter((_, i) => results[i]!.status === 'fulfilled'));
+    const failed = targets.length - done.size;
+    setNotifications(prev => prev.map(n => (done.has(n.id) ? { ...n, read: true } : n)));
+    setMarkError(failed > 0 ? `Could not mark ${failed} of ${targets.length} — they remain unread` : null);
   };
 
   const handleDismiss = (id: number) => {
@@ -224,6 +227,12 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                 Mark all read
               </button>
             </div>
+
+            {markError && (
+              <div role="alert" style={{ padding: '8px 16px', background: 'var(--status-negative-soft)', color: 'var(--status-negative)', fontSize: 'var(--text-14)' }}>
+                {markError}
+              </div>
+            )}
 
             {/* List */}
             <div style={{

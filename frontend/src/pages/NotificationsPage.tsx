@@ -141,12 +141,12 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
   };
 
   const handleMarkAllRead = async () => {
-    const promises = notifications
-      .filter(n => !n.read)
-      .map(n => api.markNotificationRead(n.id).catch(() => null));
-    await Promise.all(promises);
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-    setCount(prev => ({ ...prev, unread: 0, all: prev.all }));
+    const targets = notifications.filter(n => !n.read).map(n => n.id); // V11: failed rows stay unread
+    const results = await Promise.allSettled(targets.map(id => api.markNotificationRead(id)));
+    const done = new Set(targets.filter((_, i) => results[i]!.status === 'fulfilled')), failed = targets.length - done.size;
+    setNotifications(prev => prev.map(n => (done.has(n.id) ? { ...n, read: true } : n)));
+    setCount(prev => ({ ...prev, unread: Math.max(0, prev.unread - done.size), all: prev.all }));
+    setError(failed > 0 ? `Could not mark ${failed} of ${targets.length} — they remain unread` : null);
   };
 
   const timeAgo = (iso: string) => {

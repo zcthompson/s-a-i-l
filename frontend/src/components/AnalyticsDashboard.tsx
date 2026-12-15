@@ -1,7 +1,8 @@
 import { Banner, ConfirmDialog, PageHeader, Skeleton, TableSkeleton } from './kit';
 import { ActionButton } from './ActionButton';
 import { useEffect, useState } from 'react';
-import { api } from '../lib/api';
+import { ScoreImpactCorrelation } from './ScoreImpactCorrelation';
+import { api } from '../lib/api'; import { fetchAllUseCases } from '../lib/useCasesFetch';
 import { getAuthIsAdmin } from '../lib/auth';
 import { DepartmentTrend, AIPrediction, ReadinessInsightResponse } from '../types/use_case';
 import { getDimensionAverages } from '../lib/dimensions';
@@ -134,7 +135,7 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
       if (selectedCustomerIdState !== null) {
         listParams.customer_id = String(selectedCustomerIdState);
       }
-      const allUseCases = await api.list(listParams);
+      const allUseCases = await fetchAllUseCases(listParams);
       const scored = allUseCases
         .filter((uc: any) => uc.overall_score != null)
         .slice(0, 15);
@@ -257,13 +258,12 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
         setDeptTrends(deptData);
       }
       if (wantsReadiness) {
-        // Readiness Insights is computed client-side from the use case list
-        // (bands + dimension profile) — no dedicated backend endpoint.
+        // Readiness bands/profile are computed client-side over ALL pages (V10).
         const listParams: any = { status: '' };
         if (selectedCustomerIdState !== null) {
           listParams.customer_id = String(selectedCustomerIdState);
         }
-        const readinessData = await api.list(listParams);
+        const readinessData = await fetchAllUseCases(listParams);
         setReadinessUseCases(readinessData);
 
         await loadInsight();
@@ -492,7 +492,7 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
     </div>
   );
 
-  const readinessContent = readinessInScopeCount === 0 ? (
+  const readinessBody = readinessInScopeCount === 0 ? (
     <EmptyState title="No use cases in scope." explanation="Readiness insights require scored use cases." />
   ) : (
     <div>
@@ -572,7 +572,7 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
         })}
       </div>
     </div>
-  );
+  ); const readinessContent = <>{readinessBody}<ScoreImpactCorrelation customerId={selectedCustomerIdState} /></>;
 
   const predictionsContent = (
     <>

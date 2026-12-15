@@ -338,6 +338,17 @@ function mapAbortError<T>(p: Promise<T>): Promise<T> {
   });
 }
 
+/** GET /api/analytics/correlations/ — either the stats or an {error} empty marker (still 200). */
+export interface ScoreImpactCorrelation {
+  correlation?: number;
+  r_squared?: number;
+  sample_size?: number;
+  mean_score?: number;
+  mean_impact?: number;
+  interpretation?: string;
+  error?: string;
+}
+
 export const api = {
   // Use cases
   list: (params?: { skip?: number; limit?: number; department?: string; status?: string; search?: string; customer_id?: string; sort?: string }) => {
@@ -441,6 +452,7 @@ export const api = {
   // Analytics
   departmentTrends: (customer_id?: number | null) => request<DepartmentTrend[]>(`/analytics/department-trends/`, customer_id != null ? { customer_id: String(customer_id) } : undefined),
   // Persisted, LLM-generated per-customer readiness insight.
+  getCorrelations: (customer_id?: number | null) => request<ScoreImpactCorrelation>(`/analytics/correlations/`, customer_id != null ? { customer_id: String(customer_id) } : undefined),
   readinessInsight: (customer_id: number) => request<ReadinessInsightResponse>(`/analytics/readiness-insight/`, { customer_id: String(customer_id) }),
   generateReadinessInsight: (customer_id: number, signal?: AbortSignal) => request<ReadinessInsight>(`/analytics/readiness-insight/generate/`, { customer_id: String(customer_id) }, { method: "POST", signal }),
 
@@ -894,12 +906,12 @@ export const api = {
     method: "POST",
     body: JSON.stringify({ evaluation_name: evaluationName }),
   }),
-  getSalesEvaluation: (id: number) => request<any>(`/sales-evaluations/${id}/`),
-  updateSalesEvaluation: (id: number, data: { evaluation_name?: string; status?: string }) => request<any>(`/sales-evaluations/${id}/`, undefined, {
+  getSalesEvaluation: (id: number) => request<any>(`/sales-evaluations/${id}`),
+  updateSalesEvaluation: (id: number, data: { evaluation_name?: string; status?: string }) => request<any>(`/sales-evaluations/${id}`, undefined, {
     method: "PUT",
     body: JSON.stringify(data),
   }),
-  deleteSalesEvaluation: (id: number) => request<void>(`/sales-evaluations/${id}/`, undefined, { method: "DELETE" }),
+  deleteSalesEvaluation: (id: number) => request<void>(`/sales-evaluations/${id}`, undefined, { method: "DELETE" }),
 
   // ── Sales Readiness (Phase 3) ─────────────────────────────────
   getSalesUseCases: (customerId: number) =>
