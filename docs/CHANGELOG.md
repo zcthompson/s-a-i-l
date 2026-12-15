@@ -95,7 +95,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Documentation
 - Added `docs/USER_MANUAL.md` (full user manual, with 11 embedded screenshots
   from a live demo instance — `docs/screenshots/`), `docs/ADMIN_MANUAL.md`
-  (application-management admin manual, with 5 screenshots), and this
+  (application-management admin manual, with 6 screenshots), and this
   `docs/CHANGELOG.md`.
 - Screenshots: demo-data values are masked where they were config or junk
   (pending-user identity, AI model name).
@@ -120,7 +120,7 @@ First release. The working tree as of 2026-11-30.
 - httpOnly, SameSite=Strict session cookie (memory-only SPA token; advisory UI
   hints in localStorage; `SAIL_COOKIE_SECURE` for TLS deployments); body token
   retained for API clients; WebSocket accepts the upgrade cookie.
-- Cookie-session boot gate from `/me//`, logout route clears the cookie,
+- Cookie-session boot gate from `/api/auth/me/`, logout route clears the cookie,
   client password floor aligned to the server's 12-character policy.
 - Real-browser-driven UX redesign (W0–W4): design tokens in light + dark,
   semantic surfaces, navy sidebar, shared component kit (PageHeader/TableSkeleton/

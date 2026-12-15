@@ -152,15 +152,15 @@ the entry, and the server refuses their creation as well.
 Opening a customer gives you a single-screen workspace with a breadcrumb and
 job-grouped areas:
 
-- **Overview** — account health, summary, strategy.
-- **Relationships / Contacts** — contacts for the account; a contact gap/
-  persona guard keeps the panel from crashing when coverage data is partial.
-- **Pipeline** — opportunities / deal flow; detail opens a deal.
-- **Intelligence** — knowledge sources, documents, notes, knowledge browser,
-  and deep ingest (4.4).
-- **Value** — the multi-KPI account impact view (pipeline, renewals, savings,
-  impact per scenario).
-- **Team** — account team / sales team; renewals and tasks.
+- **Overview** — the summary landing page.
+- **Relationships** — Contacts, Activities, Tasks, Timeline.
+- **Pipeline** — Deals, Opportunities, Partner Pipeline, Vendor Intelligence,
+  Account Strategy.
+- **Intelligence** — Summary, Technology, Knowledge, Deep Ingest, Sales Notes,
+  Brief, Third-Party Services.
+- **Value** — Assessments, Use Cases, Analytics, Business Impact, Forecasting,
+  Export, Bulk Score, Evaluations.
+- **Team** — Team, Departments.
 
 The active area persists in the URL. Use the back button to return to the
 Customers list.
@@ -293,21 +293,29 @@ section-aware PageHeader. Exporting happens via the Export view, not here.
 
 ### 7.1 Intelligence Import
 
-- Generic CSV import with a preview-then-confirm mapping (unknown columns are
-  preserved, gaps are distinguished from zeros).
-- Import panes (config-gated, generic — not customer-specific):
-  - NetSuite
-  - RVTools (Red Hat)
-  - Azure Document Intelligence
-  - Generic CSV
+Choose a source and select a file. Each pane submits the import directly
+when you click the import button. There is no separate mapping preview or
+confirmation step.
 
-The import page never silently drops data; the preview shows the mapping
-before anything is imported.
+- **Vendor/Distributor Provided**
+  - **Pipeline report** (`.csv`) — upload the report and review customer
+    matches in the import details.
+  - **Opportunity report** (`.xlsx`) — import the workbook, then select
+    **Review unmatched rows** to check gaps.
+- **Customer Provided Accepted Imports**
+  - **Infrastructure inventory** (`.xlsx`, `.xlsm`) — select the target
+    customer before submitting the workbook.
+- **Rep Provided**
+  - **Rep intelligence** (`.csv`) — download the template if needed, then
+    upload the completed file.
+- **ERP exports**
+  - **ERP ledger** (`.csv`, `.xlsx`) — upload the ledger. You can rerun
+    customer matching from the import details.
 
 ### 7.2 Collaboration (Comments)
 
-- Per use-case comment threads; the sidebar Comments view auto-opens the first
-  accessible thread.
+- Open **Comments** in the sidebar to see a cross-account inbox of use-case
+  threads across all customers you can access. Select a thread to open it.
 - Add a comment, reply, and see the thread's messages in reverse order.
 - Comments are per customer — non-admins only see threads they have
   access to.
