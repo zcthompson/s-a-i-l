@@ -25,13 +25,21 @@ def _engine(url: str, network_fs: bool, pool_size: int, overflow: int, factory):
         options.update(pool_recycle=1800, pool_size=pool_size, max_overflow=overflow,
                        pool_timeout=10, connect_args={"connect_timeout": 10})
     engine = factory(url, **options)
-    if dialect == "sqlite" and network_fs:
+    if dialect == "sqlite":
+        # V40 (end-to-end validation): FK enforcement is UNCONDITIONAL on
+        # SQLite — parity with PostgreSQL, where CI runs the full suite and
+        # proves the delete paths FK-clean. The performance pragmas stay
+        # network-fs-only (local disk keeps its default journaling).
+        statements = ("PRAGMA journal_mode=DELETE", "PRAGMA busy_timeout=10000",
+                      "PRAGMA foreign_keys=ON", "PRAGMA synchronous=FULL")
+        if not network_fs:
+            statements = ("PRAGMA foreign_keys=ON",)
+
         @sa.event.listens_for(engine, "connect")
         def configure_sqlite(connection, _record):
             cursor = connection.cursor()
             try:
-                for statement in ("PRAGMA journal_mode=DELETE", "PRAGMA busy_timeout=10000",
-                                  "PRAGMA foreign_keys=ON", "PRAGMA synchronous=FULL"):
+                for statement in statements:
                     cursor.execute(statement)
             finally:
                 cursor.close()
