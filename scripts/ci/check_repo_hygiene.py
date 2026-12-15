@@ -68,11 +68,17 @@ def load_denylist() -> list[re.Pattern[str]]:
     return pats
 
 
-def read_text(path: Path) -> str | None:
-    try:
-        data = path.read_bytes()
-    except OSError:
-        return None
+def read_text(rel: str, staged: bool) -> str | None:
+    if staged:
+        # git_files excludes deletions. Fail closed on unexpected Git errors.
+        data = subprocess.run(
+            ["git", "show", f":{rel}"], cwd=ROOT, capture_output=True, check=True
+        ).stdout
+    else:
+        try:
+            data = (ROOT / rel).read_bytes()
+        except OSError:
+            return None
     if len(data) > TEXT_LIMIT or b"\0" in data[:8192]:
         return None
     return data.decode("utf-8", errors="replace")
@@ -117,7 +123,7 @@ def main() -> int:
             continue
         if any(p.search(rel) for p in denylist):
             problems.append(f"{rel}: path matches private denylist")
-        text = read_text(ROOT / rel)
+        text = read_text(rel, staged)
         if text is None:
             continue
         for n, line in enumerate(text.splitlines(), 1):
