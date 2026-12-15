@@ -138,3 +138,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t "sail:ci-${GITHUB_SHA}" .
+      - name: Container runtime smoke
+        run: bash scripts/ci/container_smoke.sh "sail:ci-${GITHUB_SHA}"
