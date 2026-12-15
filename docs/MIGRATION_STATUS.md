@@ -51,10 +51,11 @@
   migration 0032 adds token_version — one-time re-login at deploy. Status
   detail: UX_PLAN §11.
   The `sail8086` rollback test the owner directed
-  earlier on 2026-12-08 was run and passed (below). **Next start:** owner
-  rulings on the flagged items (V40, V41, EN4, EN12) + the operator-gated
-  container rebuild (one-time re-login after 0032); deferred remainders
-  recorded in UX_PLAN §11.
+  earlier on 2026-12-08 was run and passed (below). **Next start:** the
+  operator-gated container rebuild (one-time re-login after 0032) + fresh
+  owner rulings. Flagged-item rulings (2026-12-15): V40 implemented on
+  branch `e2e-wave-2b`; V41/EN4/EN12 record-only/closed — detail in
+  UX_PLAN §11.
 - **Instance inference config (owner-managed):** the `sail8086` AI
   settings live in the container DB's `system_config` (category
   `inference`), not the env file — check there. As of 2026-12-08 the
