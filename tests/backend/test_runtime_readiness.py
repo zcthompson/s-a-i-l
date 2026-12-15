@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+import sqlalchemy as sa
 from backend.config import Settings
 from backend.test_database import guarded_test_url
 
@@ -39,6 +40,10 @@ def test_postgres_alias_tls_and_pool_policy():
     assert factory.call_args.kwargs == dict(pool_pre_ping=True, pool_recycle=1800,
         pool_size=3, max_overflow=2, pool_timeout=10, connect_args={'connect_timeout': 10})
     factory.reset_mock()
+    # V40: the local sqlite engine registers a connect listener (unconditional
+    # FK enforcement), so the mock must hand back a real engine. The contract
+    # under test is unchanged: the sqlite path passes pool_pre_ping only.
+    factory.return_value = sa.create_engine('sqlite://')
     database._engine('sqlite://', False, 3, 2, factory)
     assert factory.call_args.kwargs == {'pool_pre_ping': True}
 
