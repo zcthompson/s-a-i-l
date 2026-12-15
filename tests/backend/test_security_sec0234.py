@@ -205,7 +205,7 @@ def test_client_ip_honors_headers_only_for_trusted_peer(monkeypatch):
     untrusted = _request(
         "198.51.100.11", {"X-Forwarded-For": "203.0.113.7"}
     )
-    assert middleware.get_client_ip(trusted) == "203.0.113.5"
+    assert middleware.get_client_ip(trusted) == "203.0.113.6"
     assert middleware.get_client_ip(untrusted) == "198.51.100.11"
 
 
@@ -308,3 +308,53 @@ def test_successful_local_login_rehashes_legacy_password(
     )
     assert stored.startswith("$2b$12$")
     assert auth_under_test.verify_password(password, stored)
+
+
+@pytest.mark.parametrize(("headers", "expected"), [
+    ({"X-Forwarded-For": "203.0.113.99, 203.0.113.8, 192.0.2.2, "}, "203.0.113.8"),
+    ({}, "192.0.2.1"),
+    ({"X-Forwarded-For": "192.0.2.2", "X-Real-IP": "203.0.113.8"}, "203.0.113.8"),
+    ({"X-Forwarded-For": "192.0.2.2"}, "192.0.2.1"),
+])
+def test_client_ip_skips_trusted_hops_and_ignores_spoofed_prefix(monkeypatch, headers, expected):
+    monkeypatch.setenv("SAIL_TRUSTED_PROXIES", "192.0.2.1, 192.0.2.2")
+    middleware = RateLimitMiddleware(lambda scope, receive, send: None)
+    assert middleware.get_client_ip(_request("192.0.2.1", headers)) == expected
+
+
+def _lock_account(auth, username):
+    for count in range(1, auth.LOGIN_MAX_ATTEMPTS + 1):
+        assert auth.record_failed_login(username) == count
+    assert auth.is_login_locked(username)[0]
+
+
+def test_active_lock_survives_distinct_username_flood():
+    auth = _load_real_auth_module()
+    _lock_account(auth, "victim")
+    for index in range(auth._max_tracked + 1):
+        auth.record_failed_login(f"other-{index}")
+        assert len(auth._login_attempts) <= auth._max_tracked
+    assert auth.is_login_locked("victim")[0]
+
+
+def test_expired_lock_evicted_before_fresh_lock():
+    auth = _load_real_auth_module()
+    auth._max_tracked = 2
+    _lock_account(auth, "expired")
+    auth._login_attempts["expired"] = [0.0] * auth.LOGIN_MAX_ATTEMPTS
+    _lock_account(auth, "fresh")
+    for index in range(3):
+        auth.record_failed_login(f"other-{index}")
+    assert "expired" not in auth._login_attempts
+    assert auth.is_login_locked("fresh")[0]
+
+
+def test_eviction_uses_last_failure_and_handles_pruned_histories():
+    auth = _load_real_auth_module()
+    auth._max_tracked = 2
+    auth._login_attempts.update({"later": [1, 3], "earlier": [2]})
+    auth.record_failed_login("new")
+    assert "earlier" not in auth._login_attempts
+    assert not auth.is_login_locked("later")[0]
+    auth.record_failed_login("another")
+    assert "later" not in auth._login_attempts

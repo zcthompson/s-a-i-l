@@ -209,9 +209,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return direct_peer
 
         forwarded_for = request.headers.get("X-Forwarded-For", "")
-        for forwarded_ip in forwarded_for.split(","):
-            if forwarded_ip.strip():
-                return forwarded_ip.strip()
+        for hop in reversed(forwarded_for.split(",")):
+            forwarded_ip = hop.strip()
+            if forwarded_ip and forwarded_ip not in trusted_proxies:
+                return forwarded_ip
 
         real_ip = request.headers.get("X-Real-IP", "").strip()
         return real_ip or direct_peer

@@ -222,12 +222,19 @@ def record_failed_login(username: str) -> int:
 
     _login_attempts[username].append(now.timestamp())
 
-    # Keep bounded
-    while len(_login_attempts) > _max_tracked:
-        oldest = min(_login_attempts.items(), key=lambda x: x[1][0])
-        del _login_attempts[oldest[0]]
+    count = len(_login_attempts[username])
+    cutoff = now.timestamp() - LOGIN_LOCKOUT_MINUTES * 60
 
-    return len(_login_attempts[username])
+    def eviction_priority(name: str) -> tuple[bool, float]:
+        failures = _login_attempts[name]
+        # Recent single attempts must not displace an active lockout.
+        locked = sum(t > cutoff for t in failures) >= LOGIN_MAX_ATTEMPTS
+        return locked, max(failures, default=float("-inf"))
+
+    while len(_login_attempts) > _max_tracked:
+        del _login_attempts[min(_login_attempts, key=eviction_priority)]
+
+    return count
 
 
 def is_login_locked(username: str) -> tuple[bool, float]:
