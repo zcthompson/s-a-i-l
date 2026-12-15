@@ -31,6 +31,11 @@
   findings verified claim-by-claim) is recorded in docs/UX_PLAN.md §11 —
   fixes NOT started, owner scope ruling pending; report at
   .hermes/scratch/e2e-validation-2026-12-14/REPORT.md (gitignored).
+  **Update 2026-12-14 (later):** owner ruled wave 1 (V1-V12 + V24 tests +
+  G1-G4/G7/G9/G14 + EN5/EN7/EN21); implemented on branch `e2e-wave-1`,
+  verified (backend 2817/2, frontend 1064/1064 + gates, live probes 16/16
+  + 70/70, browser journeys), committed in slices there — merge ruling
+  pending. Status detail: UX_PLAN §11 wave-1 status.
   The `sail8086` rollback test the owner directed
   earlier on 2026-12-08 was run and passed (below). **Next start:** any
   new work starts from a fresh owner ruling. Nothing is queued.
