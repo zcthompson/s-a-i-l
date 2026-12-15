@@ -120,9 +120,20 @@ documentation; the endpoint shown is the public default.*
 
 ### 4.2 Document processing
 
-Document intelligence provider (Azure Document Intelligence) and downstream
-processing. Provider, timeouts, and TLS verification (same modes as AI). The
-capability matrix lists supported document formats.
+Choose **Docling** or **Azure Document Intelligence** and select
+**Save Document Processing Settings**. The selection applies to future
+uploads. Existing documents are not reprocessed. Check the capability
+matrix for supported formats. Markdown is processed locally with either
+provider.
+
+Each provider has its own endpoint, timeout and TLS verification settings.
+Save Azure settings with the provider selection. For Docling, configure
+**Docling connection** separately and select **Save Docling Settings**.
+
+Set credentials in the server environment. Docling uses
+`SAIL_DOCLING_API_KEY` and Azure uses `SAIL_AZURE_DI_API_KEY`. Neither
+key is editable here. The Azure status indicates whether a key is configured
+without displaying its value.
 
 ### 4.3 Notifications
 

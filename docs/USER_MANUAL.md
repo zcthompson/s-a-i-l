@@ -126,6 +126,13 @@ vertical / branch; sort by name, recency, impact; page size selectable.
 - Select a row to open the customer workspace.
 - A deep link can select the customer directly (`?customer_id=`).
 
+#### Saved views
+
+Set the filters and sort order, then open **Views** on the filter bar.
+Choose **Save current**, enter a name and select **Save**. To reapply the
+settings, open **Views** and select the name. To remove a view, select
+**×** beside its name and confirm **Delete view**.
+
 ### 4.2 New Customer
 
 New Customer opens an inline create form:
@@ -168,6 +175,82 @@ Customers list.
 > The workspace deliberately does not show generic "potential" scoring in
 > the account header — the score governance surfaces live on the assessment
 > and admin pages.
+
+#### Activities
+
+Review past interactions or choose **Add Activity** to record a call,
+meeting, email, demo or quarterly business review. Enter the date or the
+date and time of the interaction.
+
+#### Tasks
+
+Use **Add Task** to record a follow-up, choose an assignee and optionally
+set a due date. Check the list for overdue work and update assignments.
+
+#### Timeline
+
+Check when the next quarterly business review is due and browse the
+read-only history of notes, activities, tasks and imports. Select
+**Show older items** to go further back.
+
+#### Partner Pipeline
+
+Compare imported snapshots to see which opportunities changed. Use
+**Renewal window** to find overdue or upcoming contract renewals.
+
+#### Vendor Intelligence
+
+Open **Infrastructure footprint** to inspect the latest RVTools inventory.
+Review host capacity, cluster details and ESXi versions, then check the
+source file and import date to judge how current the figures are.
+
+#### Account Strategy
+
+Review suggestions, edit the plan and select **Save plan**. Link next
+actions, contacts or notes to the saved plan. Use **Publish snapshot** to
+keep a fixed copy for later comparison.
+
+#### Technology inventory
+
+Open **Technology** to search the inventory. Filter by category or
+verification state and sort by criticality or lifecycle to prioritize review.
+
+#### Sales Notes
+
+Add a note to capture discovery findings, meeting details or risks.
+Search the text or filter by category to find and edit a previous note.
+
+#### Account Brief
+
+Open **Brief** to preview the customer summary. Choose **Download Markdown**
+or **Download PDF** to export a copy if you have export access.
+
+#### Third-Party Services
+
+Record engagements with consultants, integrators and managed service
+providers. Search the list or filter by status and category to see which
+services are active.
+
+#### Forecasting
+
+Choose a timeline and select **Generate Projection**. Compare the projected
+speed and value with current levels and review the factors behind the forecast.
+
+#### Bulk Score
+
+Select eligible use cases individually or use **Select All** to score them
+together. Cases that cannot be scored by AI are unavailable for selection.
+
+#### Evaluations
+
+Choose an audience persona, review the preview for gaps in customer
+knowledge and select **Generate Evaluation**. Select a previous evaluation
+to read it again.
+
+#### Departments
+
+Review the customer's departments. Add a department, rename an existing
+one or confirm deletion of a department you no longer need.
 
 ### 4.4 Deep ingest
 
@@ -235,6 +318,10 @@ contribute.
 - Filter, sort, paginate.
 - Selecting an item opens the use-case detail.
 
+In **Value → Assessments**, each round row has a **Review round** action.
+It opens **Use Cases** filtered to that round. Select **Show all rounds**
+to clear the filter.
+
 ### 5.2 Create / edit a use case
 
 - Fill the title, description, customer, department, timeline and goal.
@@ -298,6 +385,13 @@ section-aware PageHeader. Exporting happens via the Export view, not here.
 Choose a source and select a file. Each pane submits the import directly
 when you click the import button. There is no separate mapping preview or
 confirmation step.
+
+Each source keeps an unsubmitted draft in this tab's session storage
+(`sessionStorage`). When you refresh or navigate away and return, the
+selected file and, for VMware imports, the target customer are restored.
+Files over 3 MB stay in memory only and must be reselected after a refresh.
+**Discard** clears the saved draft as well as the current selection.
+Drafts are private to your account and cleared when you sign out.
 
 - **Vendor/Distributor Provided**
   - **Pipeline report** (`.csv`) — upload the report and review customer
