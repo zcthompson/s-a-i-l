@@ -817,9 +817,11 @@ ran its runtime-smoke step); rebase merge → main tip af01203 with linear
 history preserved; main CI run 49609555644 green; branch deleted
 local+origin.
 
-**Flagged-item rulings (owner, 2026-12-15):** V40 IMPLEMENTED — SQLite FK
-enforcement unconditional (PG parity), on branch `e2e-wave-2b` with
-RED→GREEN regression tests + full-suite proof. V41 RECORD-ONLY, closed —
+**Flagged-item rulings (owner, 2026-12-15):** V40 IMPLEMENTED AND MERGED
+(PR #9, rebase → main tip 19ec60a; PR CI green on all six jobs incl.
+Backend-on-PostgreSQL; main CI run 49629465683 green) — SQLite FK
+enforcement unconditional (PG parity), RED→GREEN regression tests +
+full-suite proof. V41 RECORD-ONLY, closed —
 renaming deployed revision ids is high risk, zero benefit. EN4 RECORD-ONLY
 — not scheduled; a well-defined slice when scale pressure arrives. EN12
 CLOSED record-only — wave-2 pagination fixed the defect; unifying the two

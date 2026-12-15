@@ -53,9 +53,10 @@
   The `sail8086` rollback test the owner directed
   earlier on 2026-12-08 was run and passed (below). **Next start:** the
   operator-gated container rebuild (one-time re-login after 0032) + fresh
-  owner rulings. Flagged-item rulings (2026-12-15): V40 implemented on
-  branch `e2e-wave-2b`; V41/EN4/EN12 record-only/closed — detail in
-  UX_PLAN §11.
+  owner rulings. Flagged-item rulings (2026-12-15): V40 MERGED via PR #9
+  (rebase → main tip 19ec60a; PR CI green on all six jobs incl.
+  Backend-on-PostgreSQL; main CI run 49629465683 green; branch deleted);
+  V41/EN4/EN12 record-only/closed — detail in UX_PLAN §11.
 - **Instance inference config (owner-managed):** the `sail8086` AI
   settings live in the container DB's `system_config` (category
   `inference`), not the env file — check there. As of 2026-12-08 the
