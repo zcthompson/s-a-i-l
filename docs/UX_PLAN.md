@@ -764,8 +764,8 @@ exclusions consistent (no action). G13 restart-point claims accurate for
 main paths; edge cases = V1/V5/V6. G14 CHANGELOG /me//. notation misleading.
 (Verification labels in the report; G1-G4, G7, G9, G12 orchestrator-verified.)
 
-**Wave-1 status — implemented and verified on branch `e2e-wave-1` (2026-12-14),
-merge ruling pending.** Owner ruling: push the docs commit; wave 1 = V1-V12 +
+**Wave-1 status — MERGED 2026-12-15 (PR #7, rebase; main tip 0923b46).**
+Owner ruling (2026-12-14): wave 1 = V1-V12 +
 V24 tests + G1-G4/G7/G9/G14 + EN5/EN7/EN21; the rest deferred/recorded.
 Implementation: three low-effort workers with non-overlapping file ownership
 (Claude: frontend; Codex: backend auth hardening; Codex: delivery/docs),
@@ -783,3 +783,11 @@ oldest-last-failure (strictly better than before; a full fix needs
 persistent/per-IP accounting — recorded, not scheduled). Evidence:
 .hermes/scratch/e2e-wave-1-2026-12-14/ (worker logs, battery logs,
 smoke log, probes).
+
+**Merged 2026-12-15:** PR #7 (owner: "push for pre-merge, merge after
+clean"), PR CI run 49544938393 green on all six jobs including the first
+live container-runtime-smoke run; rebase merge → main tip 0923b46 with
+linear history preserved; main CI run 49588692716 green; branch deleted
+local+origin after tree-identity verification (diff = 0). Deferred
+remainder (V13-V43 outside wave 1, EN1-EN4/EN6/EN8-EN20, G5/G6/G8/G10/G11)
+awaits a future owner wave ruling.
