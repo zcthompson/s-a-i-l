@@ -32,6 +32,24 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - CI: a container runtime smoke step — the image boots on a fresh volume and
   health, SPA + asset delivery, and migration completion are verified before
   the job passes (`scripts/ci/container_smoke.sh` reproduces it locally).
+- Wave-2 enhancements (end-to-end validation, 2026-12-15): prediction
+  candidate picker with search and paging; saved-view guidance beside the
+  control; import retention visibility (files that will not persist across
+  refreshes are labeled); sales-evaluation rename/status controls;
+  pipeline-stage administration rebuilt on the shared component system with
+  active/retired status; notification busy feedback and failed-item retry;
+  consistent notification empty states; Business Impact loading/failure/
+  empty states standardized on the shared banner and EmptyState; Comments
+  inbox row composition de-duplicated; customer-dashboard and Business
+  Impact typography migrated to design tokens.
+- Session security: accounts carry a `token_version` — password changes,
+  admin resets, and deactivation invalidate previously issued tokens
+  (migration `0032_token_version`; deployment note: tokens issued before
+  the upgrade lack the version claim, so every user re-authenticates once
+  after deploying). The RBAC write-block middleware also covers cookie and
+  API-key sessions, rate-limit buckets are keyed by route template (bulk
+  and scoring sub-routes share their stricter budgets), and failed-login,
+  lockout, and RBAC-block events are logged structurally.
 
 ### Fixed
 - Global Admin Dashboard renders a single visible `<h1>Global Admin Dashboard</h1>`
@@ -117,6 +135,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   lets a flood of random usernames evict an active lockout.
 - The repository hygiene gate's `--staged` mode inspects staged (index)
   content instead of the working tree.
+- Wave-2 fixes (end-to-end validation): a failed body read of a successful
+  response no longer masquerades as an empty success; Business Impact no
+  longer races customer switches and its retry clears stale errors;
+  notification counts and the Read filter represent the loaded window
+  honestly and bell fetch failures offer a retry instead of an empty list;
+  the admin console surfaces directory/stat retrieval failures with retry
+  instead of silently dropping the table, and its user-creation form has
+  real labels, native submission, and a busy guard; sales-evaluation
+  selection survives refreshes and customer switches; pipeline-stage
+  validation rejects empty positions and keeps drafts on failed saves; the
+  skip link has a destination on the login and not-found screens; customer
+  responses carry `ownership_status` and sales-evaluation creation returns
+  201.
+- Gate hardening: the repository hygiene gate's synthetic-fixture exception
+  no longer exempts secret/archive file types (data fixtures only) and its
+  summary reports content-matching coverage; the frontend class gate scans
+  the full source tree; the design-token gate recognizes 4-digit hex
+  colors; the commit-message gate scans full messages (no comment
+  stripping) with broader attribution patterns.
 
 ### Removed
 - Consumed restart-point history: `docs/MIGRATION_STATUS.md` is
@@ -138,6 +175,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Comments inbox behavior, Intelligence Import source list and per-pane
   workflows, workspace group descriptions, pipeline stage administration
   (`docs/ADMIN_MANUAL.md` §4.6), and the session boot-gate endpoint notation.
+- Wave-2 documentation: import draft retention (UX-57, incl. account
+  isolation) and round review (UX-58) workflows in the user manual;
+  workspace-area coverage expanded to the shipped registry; saved-view
+  workflow documented; document-processing provider choice (Docling vs
+  Azure) in the admin manual; glossary terms for saved views, worklists,
+  QBRs, pipeline stage classes, round filtering, and ownership review.
 
 ## [0.0.1] - 2026-11-30
 

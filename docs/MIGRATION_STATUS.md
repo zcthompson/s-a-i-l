@@ -40,9 +40,15 @@
   2026-12-15 (tip 0923b46, linear history preserved), main CI run
   49588692716 green; branch deleted local+origin after tree-identity
   verification (diff = 0). Status detail: UX_PLAN §11 wave-1 status.
+  **Update 2026-12-15 — wave 2 implemented:** owner ruling "start wave-2"
+  (the deferred remainder); implemented on branch `e2e-wave-2` by three
+  low-effort workers, orchestrator-verified (backend 2846/2, frontend
+  1094/1094 + gates re-keyed 916/72, live probes 18/18 + 70/70, browser
+  spot-checks; migration 0032 adds token_version — one-time re-login at
+  deploy) — merge ruling pending. Status detail: UX_PLAN §11.
   The `sail8086` rollback test the owner directed
-  earlier on 2026-12-08 was run and passed (below). **Next start:** any
-  new work starts from a fresh owner ruling. Nothing is queued.
+  earlier on 2026-12-08 was run and passed (below). **Next start:** the
+  wave-2 merge ruling; remaining deferred items are recorded in UX_PLAN §11.
 - **Instance inference config (owner-managed):** the `sail8086` AI
   settings live in the container DB's `system_config` (category
   `inference`), not the env file — check there. As of 2026-12-08 the
