@@ -266,6 +266,7 @@ class CustomerResponse(ORMBaseModel):
     """Schema for customer API responses."""
     id: int
     name: str
+    ownership_status: str | None = None
     description: str | None = None
     vertical: str | None = None
     branch: str | None = None

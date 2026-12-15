@@ -139,7 +139,7 @@ class TestSalesEvaluationRoutes:
         assert r.status_code == 401
 
     def test_admin_can_post_evaluation(self, client, db_session, customer_1):
-        """Admin POSTs /api/sales-evaluations/?customer_id=N — 200 plus an id."""
+        """Admin POSTs /api/sales-evaluations/?customer_id=N — 201 plus an id."""
         _seed_environment(db_session, customer_1.id)
 
         r = client.post(
@@ -147,7 +147,7 @@ class TestSalesEvaluationRoutes:
             json={"evaluation_name": "Route Test Evaluation"},
             headers=_admin_headers(db_session),
         )
-        assert r.status_code == 200
+        assert r.status_code == 201
         data = r.json()
         assert "id" in data
         assert data["evaluation_name"] == "Route Test Evaluation"
@@ -161,7 +161,7 @@ class TestSalesEvaluationRoutes:
             json={"evaluation_name": "List Test Evaluation"},
             headers=_admin_headers(db_session),
         )
-        assert r.status_code == 200
+        assert r.status_code == 201
 
         r = client.get(
             f"/api/sales-evaluations/?customer_id={customer_1.id}",
@@ -181,7 +181,7 @@ class TestSalesEvaluationRoutes:
             json={"evaluation_name": "Get Test Evaluation"},
             headers=_admin_headers(db_session),
         )
-        assert r.status_code == 200
+        assert r.status_code == 201
         eval_id = r.json()["id"]
 
         r = client.get(f"/api/sales-evaluations/{eval_id}", headers=_admin_headers(db_session))
@@ -197,7 +197,7 @@ class TestSalesEvaluationRoutes:
             json={"evaluation_name": "Put Test Evaluation"},
             headers=_admin_headers(db_session),
         )
-        assert r.status_code == 200
+        assert r.status_code == 201
         eval_id = r.json()["id"]
 
         r = client.put(
@@ -218,7 +218,7 @@ class TestSalesEvaluationRoutes:
             json={"evaluation_name": "Delete Test Evaluation"},
             headers=_admin_headers(db_session),
         )
-        assert r.status_code == 200
+        assert r.status_code == 201
         eval_id = r.json()["id"]
 
         r = client.delete(f"/api/sales-evaluations/{eval_id}", headers=_admin_headers(db_session))
@@ -262,7 +262,7 @@ class TestSalesEvaluationRoutes:
             json={"evaluation_name": "ShouldNotSee"},
             headers=_admin_headers(db_session),
         )
-        assert admin_r.status_code == 200
+        assert admin_r.status_code == 201
         eval_id = admin_r.json()["id"]
 
         r = client.get(f"/api/sales-evaluations/{eval_id}", headers=headers)
@@ -314,7 +314,7 @@ class TestAuditorWriteGap:
             json={"evaluation_name": "AuditorReadOnly"},
             headers=_admin_headers(db_session),
         )
-        assert admin_r.status_code == 200
+        assert admin_r.status_code == 201
         eval_id = admin_r.json()["id"]
 
         # Read gate: auditor may GET the single evaluation.
@@ -344,7 +344,7 @@ class TestAuditorWriteGap:
             json={"evaluation_name": "LegacyOwnerWrites"},
             headers=headers,
         )
-        assert r.status_code == 200, f"legacy owner create should pass, got {r.status_code} {r.text[:200]}"
+        assert r.status_code == 201, f"legacy owner create should pass, got {r.status_code} {r.text[:200]}"
         eval_id = r.json()["id"]
 
         r = client.put(f"/api/sales-evaluations/{eval_id}", json={"status": "completed"}, headers=headers)

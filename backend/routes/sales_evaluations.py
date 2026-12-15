@@ -148,7 +148,7 @@ def list_evaluations(
     return evaluations
 
 
-@router.post("/", response_model=SalesEvaluationResponse)
+@router.post("/", status_code=201, response_model=SalesEvaluationResponse)
 def create_evaluation(
     body: SalesEvaluationCreate,
     customer_id: int,

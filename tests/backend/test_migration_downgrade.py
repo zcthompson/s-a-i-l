@@ -222,3 +222,25 @@ def test_selected_backend_roundtrip_restores_head_schema(tmp_path, db_session):
     finally:
         if owns_engine:
             engine.dispose()
+
+
+def test_token_version_roundtrip(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "version.db"
+    url = f"sqlite:///{path}"
+    previous = "0031_customer_profile_facts"
+    _alembic(url, "upgrade", previous)
+    with sqlite3.connect(path) as db:
+        db.execute("INSERT INTO users (username, auth_provider, role) VALUES ('sample', 'local', 'user')")
+        before = db.execute("SELECT * FROM users").fetchall()
+    _alembic(url, "upgrade", "0032_token_version")
+    with sqlite3.connect(path) as db:
+        columns = {row[1]: row for row in db.execute("PRAGMA table_info(users)")}
+        assert columns["token_version"][3] == 1
+        assert db.execute("SELECT token_version FROM users").fetchall() == [(1,)]
+        db.execute("UPDATE users SET token_version = 2")
+    _alembic(url, "downgrade", previous)
+    with sqlite3.connect(path) as db:
+        assert "token_version" not in {row[1] for row in db.execute("PRAGMA table_info(users)")}
+        assert db.execute("SELECT * FROM users").fetchall() == before

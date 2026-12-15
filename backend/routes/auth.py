@@ -153,11 +153,14 @@ def login(login_data: LoginRequest, response: Response, db: Session = Depends(ge
         )
 
     if not user.is_active:
+        # Retain the state-specific 403 for UX, but count it toward lockout.
+        record_failed_login(login_data.username)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is inactive"
         )
     if user.approved == 0:
+        record_failed_login(login_data.username)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account pending approval by an administrator"
@@ -171,7 +174,7 @@ def login(login_data: LoginRequest, response: Response, db: Session = Depends(ge
         user.hashed_password = hash_password(login_data.password)
         db.commit()
 
-    token = create_access_token(data={"sub": user.username, "is_admin": bool(user.is_admin)})
+    token = create_access_token(data={"sub": user.username, "is_admin": bool(user.is_admin), "tv": user.token_version})
     set_auth_cookie(response, token)
     return LoginResponse(
         username=user.username,
@@ -191,8 +194,8 @@ def login(login_data: LoginRequest, response: Response, db: Session = Depends(ge
 def logout(response: Response):
     """Clear the session cookie. Any caller may log out (no auth required).
 
-    Stateless JWTs cannot be revoked server-side; the client must discard the
-    bearer token as well (it cannot be expired — it expires on its own).
+    Logout leaves other sessions intact. Discard the Bearer token too, as it
+    remains valid until expiry or an account-wide version bump.
     """
     clear_auth_cookie(response)
 
@@ -231,6 +234,7 @@ def change_my_password(
     # Verify the current password exactly as login does (local backend,
     # bcrypt or legacy SHA-512). A legacy hash is replaced below anyway.
     if LocalBackend().authenticate(db, user.username, payload.old_password) is None:
+        record_failed_login(user.username)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Current password is incorrect",
@@ -239,6 +243,7 @@ def change_my_password(
     if not is_valid:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error_msg)
     user.hashed_password = hash_password(payload.new_password)
+    user.token_version = User.token_version + 1
     db.commit()
     return {"detail": "Password updated"}
 

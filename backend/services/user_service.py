@@ -189,6 +189,7 @@ class UserService:
         if (user.auth_provider or "local") == "ldap":
             raise ValueError("Account is managed by the corporate directory")
         user.hashed_password = hash_password(new_password)
+        user.token_version = User.token_version + 1
         db.commit()
         db.refresh(user)
         return user.to_dict()
@@ -200,6 +201,8 @@ class UserService:
             raise ValueError("User not found")
         if not active and user_id == admin_id:
             raise ValueError("You cannot deactivate your own account")
+        if not active and user.is_active == 1:
+            user.token_version = User.token_version + 1
         user.is_active = 1 if active else 0
         db.commit()
         db.refresh(user)

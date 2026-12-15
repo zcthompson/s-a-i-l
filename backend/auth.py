@@ -8,6 +8,7 @@ SAIL_API_KEYS is non-empty).
 
 import hashlib
 import hmac
+import logging
 import os
 from datetime import UTC, datetime, timedelta
 
@@ -15,10 +16,13 @@ import bcrypt
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
 from backend.config import get_settings
 from backend.database import create_engine
+
+logger = logging.getLogger(__name__)
 
 # Import-time configuration (moved from raw
 # os.environ reads into Settings; .env is loaded before this import in
@@ -196,6 +200,7 @@ def is_legacy_password_hash(hashed_password: str) -> bool:
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     """Create a JWT access token."""
     to_encode = data.copy()
+    to_encode.setdefault("tv", 1)
     expire = datetime.now(UTC) + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
@@ -222,8 +227,12 @@ def record_failed_login(username: str) -> int:
 
     _login_attempts[username].append(now.timestamp())
 
-    count = len(_login_attempts[username])
     cutoff = now.timestamp() - LOGIN_LOCKOUT_MINUTES * 60
+
+    count = sum(t > cutoff for t in _login_attempts[username])
+    logger.warning("Login failed username=%r attempts=%d", username, count)
+    if count == LOGIN_MAX_ATTEMPTS:
+        logger.warning("Login lockout username=%r attempts=%d", username, count)
 
     def eviction_priority(name: str) -> tuple[bool, float]:
         failures = _login_attempts[name]
@@ -308,10 +317,9 @@ async def get_current_user(
     payload = decode_access_token(token)
     if payload is None:
         raise credentials_exception
-    username = payload.get("sub")
-    if username is None:
+    if _validated_token_user(payload) is None:
         raise credentials_exception
-    return {"username": username, "token": token}
+    return {"username": payload["sub"], "token": token}
 
 
 def _get_user_by_username(username: str) -> dict | None:
@@ -324,7 +332,7 @@ def _get_user_by_username(username: str) -> dict | None:
         session = Session()
         try:
             user = session.query(User).filter(User.username == username).first()
-            if user and user.is_active:
+            if user and user.is_active == 1:
                 return {
                     "username": user.username,
                     "email": user.email,
@@ -333,13 +341,33 @@ def _get_user_by_username(username: str) -> dict | None:
                     "is_admin": user.is_admin,
                     "role": user.role,
                     "sales_role": getattr(user, "sales_role", None),
+                    "token_version": user.token_version,
                     "user_id": user.id
                 }
         finally:
             session.close()
-    except Exception:
-        pass  # DB lookup failure is non-fatal — fall back to anonymous
+    except SQLAlchemyError:
+        logger.error("Database lookup failed username=%r", username)
+        raise
+    logger.warning("Authentication rejected username=%r reason=missing_or_inactive", username)
     return None
+
+
+def _validated_token_user(payload: dict) -> dict | None:
+    username = payload.get("sub")
+    if username is None:
+        return None
+    version = payload.get("tv")
+    if type(version) is not int:
+        logger.warning("Authentication rejected username=%r reason=invalid_version", username)
+        return None
+    user = _get_user_by_username(username)
+    if user is None:
+        return None
+    if version != user.get("token_version", 1):
+        logger.warning("Authentication rejected username=%r reason=revoked", username)
+        return None
+    return user
 
 
 def get_user_from_request(request: Request) -> dict | None:
@@ -385,46 +413,43 @@ def get_user_from_request(request: Request) -> dict | None:
     payload = decode_access_token(token)
     if payload is None:
         return None
-    username = payload.get("sub")
-    if username is None:
+    try:
+        user = _validated_token_user(payload)
+    except SQLAlchemyError:
+        # Preserve audit identity only for a genuine database failure.
+        return {"username": payload["sub"]}
+    if user is None:
         return None
-    # Look up full user record from DB so the service layer has department context
-    user = _get_user_by_username(username)
-    if user is not None:
-        # Add junction table customer access context
-        user["customer_ids"] = []
-        user["junction_roles"] = {}
+    # Add junction table customer access context
+    user["customer_ids"] = []
+    user["junction_roles"] = {}
+    try:
+        from backend.models.use_case import CustomerUser
+        settings = __import__("backend.config", fromlist=["get_settings"]).get_settings()
+        db_session = sessionmaker(bind=create_engine(settings.database_url))()
         try:
-            from backend.models.use_case import CustomerUser
-            settings = __import__("backend.config", fromlist=["get_settings"]).get_settings()
-            db_session = sessionmaker(bind=create_engine(settings.database_url))()
-            try:
-                cu_records = (
-                    db_session.query(CustomerUser)
-                    .filter(CustomerUser.user_id == user.get("user_id"))
-                    .all()
-                )
-                for cu in cu_records:
-                    user["customer_ids"].append(cu.customer_id)
-                    user["junction_roles"][cu.customer_id] = cu.role
-                # RBAC memberships (one query): membership_roles + section_grants
-                from backend.services.sales_access import load_membership_context
-                load_membership_context(user, db_session)
-            finally:
-                # Closing here (not at GC time) is load-bearing: the session
-                # holds a connection with an open transaction; an open
-                # transaction on a shared pooled connection (StaticPool in
-                # tests) can be rolled back later by this session's teardown,
-                # destroying another session's uncommitted work on the same
-                # connection.
-                db_session.close()
-        except Exception:
-            pass  # Junction lookup failure is non-fatal
-        return user
-    # DB lookup failed (user not active, DB unavailable, etc.) —
-    # fall back to JWT payload for audit trail so created_by/updated_by
-    # record the real username instead of "anonymous"
-    return {"username": username}
+            cu_records = (
+                db_session.query(CustomerUser)
+                .filter(CustomerUser.user_id == user.get("user_id"))
+                .all()
+            )
+            for cu in cu_records:
+                user["customer_ids"].append(cu.customer_id)
+                user["junction_roles"][cu.customer_id] = cu.role
+            # RBAC memberships (one query): membership_roles + section_grants
+            from backend.services.sales_access import load_membership_context
+            load_membership_context(user, db_session)
+        finally:
+            # Closing here (not at GC time) is load-bearing: the session
+            # holds a connection with an open transaction; an open
+            # transaction on a shared pooled connection (StaticPool in
+            # tests) can be rolled back later by this session's teardown,
+            # destroying another session's uncommitted work on the same
+            # connection.
+            db_session.close()
+    except Exception:
+        pass  # Junction lookup failure is non-fatal
+    return user
 
 
 # ---------------------------------------------------------------------------

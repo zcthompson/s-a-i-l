@@ -228,6 +228,7 @@ class User(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     is_active = Column(Integer, default=1)
+    token_version = Column(Integer, nullable=False, default=1, server_default="1")
     # ── Federated identity (LDAP/AD as an additional provider) ──
     # 'local' | 'ldap'. Drives provider resolution on /login/; local rows
     # default to 'local' (pre-existing accounts are untouched).

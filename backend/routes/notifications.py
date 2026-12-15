@@ -19,7 +19,7 @@ import json
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 
-from backend.auth import COOKIE_NAME, decode_access_token
+from backend.auth import COOKIE_NAME, _validated_token_user, decode_access_token
 from backend.dependencies import get_db
 from backend.models.use_case import CustomerUser, UseCase, User
 from backend.services import sales_access
@@ -58,7 +58,7 @@ async def websocket_notifications(
             # carries the session.
             cookie_token = websocket.cookies.get(COOKIE_NAME)
             jwt_payload = decode_access_token(cookie_token) if cookie_token else None
-        if jwt_payload is None:
+        if jwt_payload is None or _validated_token_user(jwt_payload) is None:
             await websocket.close(code=4401)
             return
     except Exception:

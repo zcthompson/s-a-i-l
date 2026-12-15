@@ -111,18 +111,20 @@ def test_migration_preserves_all_data_and_reserves_historical_ids(tmp_path):
     engine = create_engine(f"sqlite:///{path}")
     try:
         with Session(engine) as db:
-            user = User(username="Synthetic identity owner", approved=1, is_active=1)
-            db.add(user)
             # Seed the customer with a raw insert: the schema at 0021 lacks
             # columns added by migrations that run later (profile facts),
             # so the ORM Customer would insert values the old table lacks.
             from sqlalchemy import text as sa_text
             db.execute(sa_text(
+                "INSERT INTO users (id, username, approved, is_active, auth_provider, role) "
+                "VALUES (1, 'Synthetic identity owner', 1, 1, 'local', 'user')"
+            ))
+            db.execute(sa_text(
                 "INSERT INTO customers (id, name, branch) VALUES (3, 'Synthetic preserved customer', 'Synthetic branch')"
             ))
             db.flush()
             db.add_all([
-                CustomerUser(user_id=user.id, customer_id=3, role="owner"),
+                CustomerUser(user_id=1, customer_id=3, role="owner"),
                 CustomerContact(customer_id=3, display_name="Synthetic preserved contact"),
                 CustomerTechnology(customer_id=3, name="Synthetic preserved technology", category="software"),
             ])
