@@ -792,9 +792,10 @@ local+origin after tree-identity verification (diff = 0). Deferred
 remainder (V13-V43 outside wave 1, EN1-EN4/EN6/EN8-EN20, G5/G6/G8/G10/G11)
 awaits a future owner wave ruling.
 
-**Wave 2 — implemented and verified on branch `e2e-wave-2` (2026-12-15),
-merge ruling pending.** Owner ruling: "start wave-2" = the deferred
-remainder. Three low-effort workers with non-overlapping file ownership
+**Wave 2 — MERGED 2026-12-15 (PR #8, rebase; main tip af01203).** Owner
+ruling: "start wave-2" = the deferred remainder; "push for pre-merge" +
+merge-after-clean. Three low-effort workers with non-overlapping file
+ownership
 (Claude: frontend 22 items; Codex: backend 10 items incl. migration 0032;
 Codex: delivery/docs 11 items), orchestrator-reviewed. Verification:
 backend suite 2846/2 (exit 0, ruff clean); frontend lint/typecheck/build
@@ -809,3 +810,9 @@ implemented: V40 (FK-pragma trade-off — record-only recommended), V41
 (migration-id rename — record-only recommended: high risk, zero benefit),
 EN4 (server-side customer pagination — own cross-cutting slice), EN12
 (account-impact reuse — evaluate metric equivalence first).
+
+**Merged 2026-12-15:** PR #8 CI green on all six jobs (run 49605996376 —
+Backend-on-PostgreSQL proved migration 0032 on PG; the container build
+ran its runtime-smoke step); rebase merge → main tip af01203 with linear
+history preserved; main CI run 49609555644 green; branch deleted
+local+origin.

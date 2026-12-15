@@ -40,15 +40,21 @@
   2026-12-15 (tip 0923b46, linear history preserved), main CI run
   49588692716 green; branch deleted local+origin after tree-identity
   verification (diff = 0). Status detail: UX_PLAN §11 wave-1 status.
-  **Update 2026-12-15 — wave 2 implemented:** owner ruling "start wave-2"
-  (the deferred remainder); implemented on branch `e2e-wave-2` by three
-  low-effort workers, orchestrator-verified (backend 2846/2, frontend
-  1094/1094 + gates re-keyed 916/72, live probes 18/18 + 70/70, browser
-  spot-checks; migration 0032 adds token_version — one-time re-login at
-  deploy) — merge ruling pending. Status detail: UX_PLAN §11.
+  **Update 2026-12-15 — wave 2 MERGED:** owner ruling "start wave-2" (the
+  deferred remainder) → "push for pre-merge" + merge-after-clean; PR #8 CI
+  green on all six jobs (run 49605996376 — incl. Backend-on-PostgreSQL
+  proving migration 0032 on PG and the container build with its runtime
+  smoke); rebase-merged to main (tip af01203, linear history preserved),
+  main CI run 49609555644 green; branch deleted local+origin.
+  Orchestrator-verified pre-merge: backend 2846/2, frontend 1094/1094 +
+  gates re-keyed 916/72, live probes 18/18 + 70/70, browser spot-checks;
+  migration 0032 adds token_version — one-time re-login at deploy. Status
+  detail: UX_PLAN §11.
   The `sail8086` rollback test the owner directed
-  earlier on 2026-12-08 was run and passed (below). **Next start:** the
-  wave-2 merge ruling; remaining deferred items are recorded in UX_PLAN §11.
+  earlier on 2026-12-08 was run and passed (below). **Next start:** owner
+  rulings on the flagged items (V40, V41, EN4, EN12) + the operator-gated
+  container rebuild (one-time re-login after 0032); deferred remainders
+  recorded in UX_PLAN §11.
 - **Instance inference config (owner-managed):** the `sail8086` AI
   settings live in the container DB's `system_config` (category
   `inference`), not the env file — check there. As of 2026-12-08 the
