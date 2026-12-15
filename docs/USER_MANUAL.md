@@ -283,7 +283,9 @@ Four portfolio-grade views, grouped under **Portfolio Analytics** in the sidebar
 - **Department Comparison** — department-level rollups.
 - **Readiness Insights** — trends and correlation analysis, opened either as
   `analytics-correlation` or the `analytics-trends` alias (same dashboard,
-  section-aware headers and content).
+  section-aware headers and content). It includes a score–impact correlation
+  panel (Pearson r, R², mean score and mean estimated impact with the sample
+  size and an interpretation caveat; empty state until use cases are scored).
 - **Business Impact** — business-level impact story.
 
 Each view has one `<h1>`, a tab title of `<Label> · S-A-I-L`, and the
@@ -316,6 +318,9 @@ confirmation step.
 
 - Open **Comments** in the sidebar to see a cross-account inbox of use-case
   threads across all customers you can access. Select a thread to open it.
+- Search the inbox by use-case text or filter by customer; threads page 50
+  at a time with **Load more**, and the count above the list shows how many
+  are loaded.
 - Add a comment, reply, and see the thread's messages in reverse order.
 - Comments are per customer — non-admins only see threads they have
   access to.
