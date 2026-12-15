@@ -148,6 +148,25 @@ configuration.
   knowledge.
 - Changes take effect after saving; the About panel reports what is active.
 
+### 4.6 Pipeline stage settings
+
+In a customer workspace, open **Pipeline → Deals → Pipeline stage settings**.
+Admins (`admin`) and sales administrators (`sales_admin`) can manage stages
+here. Changes apply to **all accounts**.
+
+- **New stage** — enter a stable key and label. Start the key with a lowercase
+  letter and use only lowercase letters, digits, and underscores. Choose the
+  class (`open`, `won`, or `lost`) and select **Save stage**.
+- **Position** sets the stage order. Enter a whole number. **Suggested
+  probability** is optional. Enter a whole percentage from 0 to 100 or
+  leave it blank.
+- **Edit** a stage to rename its label, change its position or probability,
+  or check **Active stage** to reactivate it. The key and class are fixed
+  after creation. Select **Save stage** to apply changes.
+- To retire a stage, clear **Active stage**. If deals use the stage, choose
+  an active **Replacement** of the same class. Select **Save stage**, then
+  confirm **Retire stage** to move those deals to the replacement.
+
 ## 5. Scoring governance
 
 Admins control how scoring weights are applied:
