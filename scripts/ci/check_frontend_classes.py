@@ -40,16 +40,16 @@ def violations(source: str) -> list[tuple[int, str]]:
 
 
 def main() -> int:
-    roots = [Path("frontend/src/components"), Path("frontend/src/pages")]
+    source = Path("frontend/src")
     errors = []
-    for root in roots:
+    for root in (source / "components", source / "pages", source / "lib"):
         if not root.is_dir():
             print(f"ERROR: missing frontend source directory: {root}")
             return 1
-        for path in sorted(root.rglob("*")):
-            if path.suffix not in {".tsx", ".jsx"}:
-                continue
-            errors.extend(f"{path}:{line}: {reason}" for line, reason in violations(path.read_text()))
+    for path in sorted(source.rglob("*")):
+        if path.suffix not in {".tsx", ".jsx", ".ts", ".js"}:
+            continue
+        errors.extend(f"{path}:{line}: {reason}" for line, reason in violations(path.read_text()))
     if errors:
         print("\n".join(errors))
         return 1

@@ -33,12 +33,14 @@ FORBIDDEN_DIRS = re.compile(
     r"\.roo|\.cline|\.gemini|\.qwen|\.agents?|\.ai|\.private-migration|local-import|"
     r"uploads|logs|node_modules|\.venv|venv)/"
 )
-FORBIDDEN_FILES = re.compile(
-    r"(^|/)(\.env(\.[^/]*)?|[^/]*\.(pem|key|p12|pfx|db|db-[a-z]+|sqlite3?|dump|sql\.gz|"
-    r"log|tar|tgz|tar\.[a-z0-9]+|zip|xlsx|xls|csv|bak)|id_(rsa|ed25519|ecdsa)[^/]*|"
-    r"\.denylist)$"
+# Only the environment-file rule allows placeholder .env[.*].example files.
+SECRET_OR_ARCHIVE = re.compile(
+    r"(^|/)(\.env(?!(?:\.[^/]*)?\.example$)[^/]*|\.denylist|[^/]*id_(rsa|ed25519|ecdsa)[^/]*|"
+    r"[^/]*\.(pem|key|p12|pfx|tar|tgz|tar\.[a-z0-9]+|zip))$", re.IGNORECASE
 )
-ALLOWED_FILES = re.compile(r"(^|/)\.env(\.[^/]*)?\.example$")
+DATA_FILES = re.compile(
+    r"\.(db|db-[a-z]+|sqlite3?|dump|sql\.gz|xlsx|xls|csv|bak)$", re.IGNORECASE
+)
 # Synthetic test fixtures may opt in by living under a fixtures/synthetic dir.
 ALLOWED_DATA_DIR = re.compile(r"(^|/)fixtures/synthetic/")
 
@@ -111,20 +113,25 @@ def main() -> int:
     denylist = load_denylist()
     problems: list[str] = []
 
+    skipped = 0
     for rel in files:
         if FORBIDDEN_DIRS.search(rel):
             problems.append(f"{rel}: forbidden folder (agent/private/runtime)")
             continue
-        if FORBIDDEN_FILES.search(rel) and not ALLOWED_FILES.search(rel):
-            if not ALLOWED_DATA_DIR.search(rel):
-                problems.append(f"{rel}: forbidden file type (secret/data/archive)")
-                continue
+        if (
+            SECRET_OR_ARCHIVE.search(rel)
+            or (DATA_FILES.search(rel) and not ALLOWED_DATA_DIR.search(rel))
+            or rel.lower().endswith(".log")
+        ):
+            problems.append(f"{rel}: forbidden file type (secret/data/archive)")
+            continue
         if not denylist:
             continue
         if any(p.search(rel) for p in denylist):
             problems.append(f"{rel}: path matches private denylist")
         text = read_text(rel, staged)
         if text is None:
+            skipped += 1
             continue
         for n, line in enumerate(text.splitlines(), 1):
             if any(p.search(line) for p in denylist):
@@ -139,7 +146,8 @@ def main() -> int:
         for p in problems:
             print(f"  - {p}", file=sys.stderr)
         return 1
-    print(f"Repository hygiene check passed ({len(files)} files).")
+    coverage = f", {skipped} skipped for content matching (large/binary/unreadable)" if denylist else ""
+    print(f"Repository hygiene check passed ({len(files)} files{coverage}).")
     return 0
 
 

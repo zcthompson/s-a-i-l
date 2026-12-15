@@ -15,20 +15,27 @@ import re
 import subprocess
 import sys
 
+AGENT = (
+    r"\b(?:claude|codex|chatgpt|gpt|copilot|hermes|qwen|gemini|"
+    r"cursor(?![- ](?:based|pagination|position|keys)\b)|aider|windsurf|cline)\b"
+)
 BANNED = [
-    re.compile(r"^\s*co-?authored-?by\s*:", re.IGNORECASE | re.MULTILINE),
-    re.compile(r"^\s*(signed-off|assisted|generated)-by\s*:.*\b(claude|codex|gpt|copilot|"
-               r"hermes|qwen|gemini|cursor|aider|bot)\b", re.IGNORECASE | re.MULTILINE),
-    re.compile(r"generated (with|by) \[?(claude|codex|chatgpt|copilot|hermes|qwen|gemini|cursor|aider)",
-               re.IGNORECASE),
+    re.compile(r"^[ \t#]*co-?authored-?by\s*:", re.IGNORECASE | re.MULTILINE),
+    re.compile(
+        rf"^[ \t#]*(signed-off|assisted|generated)-by\s*:.*(?:{AGENT}|\bbot\b)",
+        re.IGNORECASE | re.MULTILINE,
+    ),
+    re.compile(
+        rf"\bgenerated\s+(?:with|by)\s+\[?(?:(?:github|openai|google|anthropic)\s+)?{AGENT}",
+        re.IGNORECASE,
+    ),
     re.compile(r"noreply@(anthropic|openai)\.com", re.IGNORECASE),
     re.compile(r"🤖"),
 ]
 
 
 def violations(message: str) -> list[str]:
-    body = "\n".join(line for line in message.splitlines() if not line.startswith("#"))
-    return [p.pattern for p in BANNED if p.search(body)]
+    return [p.pattern for p in BANNED if p.search(message)]
 
 
 def main(argv: list[str]) -> int:
