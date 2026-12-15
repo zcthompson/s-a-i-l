@@ -1,50 +1,9 @@
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { api } from '../lib/api';
 import { GapAnalysis } from './GapAnalysis';
-import { SalesPersona, SalesEvaluationPreview, AccountWorkspace } from '../types/sail';
+import { SalesPersona, SalesEvaluationPreview, SalesEvaluationResponse, AccountWorkspace } from '../types/sail';
+import { Field } from './kit';
 import { X } from 'lucide-react';
-
-interface SalesEvaluationResponse {
-  id: number;
-  customer_id: number;
-  evaluation_name: string;
-  status: string;
-  readiness_overall?: number;
-  readiness_dimensions?: Record<string, number>;
-  environment_score?: number;
-  environment_factors?: {
-    software_completeness?: number;
-    hardware_currency?: number;
-    process_documentation?: number;
-    vendor_diversity?: number;
-    details?: Record<string, any>;
-  };
-  growth_opportunities?: Array<{ category: string; description: string }>;
-  risk_factors?: Array<{ category: string; description: string; mitigation?: string }>;
-  sales_approach?: {
-    approach?: string;
-    urgency?: string;
-    focus?: string;
-    talking_points?: string[];
-    timing?: string;
-    next_steps?: string[];
-  };
-  gaps?: Array<{ category: string; severity: 'high' | 'medium' | 'low'; description: string; readiness_dimension?: string; environment_factor?: string }>;
-  // persona-driven evaluations (nullable: legacy rows are null).
-  persona?: string | null;
-  persona_sections?: {
-    persona: string | null;
-    persona_label?: string;
-    technical_depth?: string;
-    business_framing?: string;
-    risk_framing?: string;
-    sections: Record<string, { label: string; content: unknown; [k: string]: unknown }>;
-    discovery_gaps: Array<{ area: string; gap: string; action: string }>;
-  } | null;
-  source_context?: Record<string, unknown> | null;
-  created_at: string;
-  updated_at: string;
-}
 
 interface SalesEvaluationProps {
   customerId: number;
@@ -133,7 +92,16 @@ function renderSectionContent(content: unknown): ReactNode {
 
 export function SalesEvaluation({ customerId, customerName }: SalesEvaluationProps) {
   const [evaluations, setEvaluations] = useState<SalesEvaluationResponse[]>([]);
-  const [selectedEvaluation, setSelectedEvaluation] = useState<SalesEvaluationResponse | null>(null);
+  // V27/EN14: selection is a stable id; the record is derived from the
+  // current list so a refresh can never leave a stale object selected.
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const selectedEvaluation = evaluations.find((ev) => ev.id === selectedId) ?? null;
+  const listSeq = useRef(0);
+  // EN14: rename + status draft for the selected evaluation.
+  const [editName, setEditName] = useState('');
+  const [editStatus, setEditStatus] = useState('');
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
   const [evaluationName, setEvaluationName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -186,20 +154,48 @@ export function SalesEvaluation({ customerId, customerName }: SalesEvaluationPro
     return () => { alive = false; };
   }, [customerId, selectedPersona]);
 
-  // Load evaluations for this customer
+  // Load evaluations for this customer. V27: a customer change clears the
+  // selection and a superseded response is discarded.
+  const applyList = (data: SalesEvaluationResponse[] | undefined) => {
+    const fresh = Array.isArray(data) ? data : [];
+    setEvaluations(fresh);
+    setSelectedId((id) => (id !== null && fresh.some((ev) => ev.id === id) ? id : null));
+    return fresh;
+  };
   useEffect(() => {
+    const seq = ++listSeq.current;
+    setSelectedId(null);
     setLoading(true);
     api.listSalesEvaluations(customerId).then((data) => {
-      setEvaluations(Array.isArray(data) ? data : []);
-      if (selectedEvaluation === null && evaluations.length > 0) {
-        setSelectedEvaluation(evaluations[0]!);
-      }
+      if (seq === listSeq.current) applyList(data);
     }).catch((err) => {
+      if (seq !== listSeq.current) return;
       setError(err.message || 'Failed to load evaluations');
       setEvaluations([]);
-    }).finally(() => setLoading(false));
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- pre-existing dependency list; change only with UI verification
+    }).finally(() => { if (seq === listSeq.current) setLoading(false); });
   }, [customerId]);
+
+  useEffect(() => {
+    setEditName(selectedEvaluation?.evaluation_name ?? '');
+    setEditStatus(selectedEvaluation?.status ?? '');
+    setDetailsError(null);
+  }, [selectedEvaluation?.id, selectedEvaluation?.evaluation_name, selectedEvaluation?.status]);
+
+  const handleSaveDetails = async () => {
+    if (!selectedEvaluation || savingDetails || !editName.trim()) return;
+    setSavingDetails(true);
+    setDetailsError(null);
+    try {
+      const updated = await api.updateSalesEvaluation(selectedEvaluation.id, { evaluation_name: editName.trim(), status: editStatus });
+      if (updated && typeof updated === 'object') {
+        setEvaluations((prev) => prev.map((ev) => (ev.id === updated.id ? updated : ev)));
+      }
+    } catch (err: any) {
+      setDetailsError(err?.status === 403 ? 'You do not have edit rights for this evaluation.' : (err?.message || 'Failed to save evaluation'));
+    } finally {
+      setSavingDetails(false);
+    }
+  };
 
   // Generate a new evaluation (pass the selected persona context)
   const handleGenerate = async () => {
@@ -210,12 +206,7 @@ export function SalesEvaluation({ customerId, customerName }: SalesEvaluationPro
       await api.createSalesEvaluationWithPersona(customerId, evaluationName.trim(), selectedPersona || null);
       setEvaluationName('');
       // Reload evaluations
-      await api.listSalesEvaluations(customerId).then((data) => {
-        setEvaluations(Array.isArray(data) ? data : []);
-        if (selectedEvaluation === null && evaluations.length > 0) {
-          setSelectedEvaluation(evaluations[0]!);
-        }
-      });
+      applyList(await api.listSalesEvaluations(customerId));
     } catch (err: any) {
       setError(err.message || 'Failed to generate evaluation');
     } finally {
@@ -249,11 +240,9 @@ export function SalesEvaluation({ customerId, customerName }: SalesEvaluationPro
       setDeletingId(null);
       // Reload and derive the new selection from the RETURNED list (V3) —
       // the `evaluations` state captured by this closure is stale.
-      const data = await api.listSalesEvaluations(customerId);
-      const fresh = Array.isArray(data) ? data : [];
-      setEvaluations(fresh);
-      if (selectedEvaluation === null || selectedEvaluation.id === removedId) {
-        setSelectedEvaluation(fresh[0] ?? null);
+      const fresh = applyList(await api.listSalesEvaluations(customerId));
+      if (selectedId === null || selectedId === removedId) {
+        setSelectedId(fresh[0]?.id ?? null);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to delete evaluation');
@@ -354,14 +343,16 @@ export function SalesEvaluation({ customerId, customerName }: SalesEvaluationPro
 
         {/* Name + actions (the preview auto-refreshes on persona change;
             the button remains as an explicit re-run). */}
-        <input
-          value={evaluationName}
-          onChange={(e) => setEvaluationName(e.target.value)}
-          placeholder="Evaluation name"
-          style={{
-            width: '100%', padding: '8px 12px', background: 'var(--neutral-100)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', color: 'var(--ink)', fontSize: '0.9rem'
-          }}
-        />
+        <Field label="Evaluation name">
+          <input
+            value={evaluationName}
+            onChange={(e) => setEvaluationName(e.target.value)}
+            placeholder="Evaluation name"
+            style={{
+              width: '100%', padding: '8px 12px', background: 'var(--neutral-100)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', color: 'var(--ink)', fontSize: 'var(--text-14)'
+            }}
+          />
+        </Field>
         <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
           <button
             onClick={handleGenerate}
@@ -407,18 +398,17 @@ export function SalesEvaluation({ customerId, customerName }: SalesEvaluationPro
           style={{
             padding: '6px 12px', background: 'var(--neutral-100)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', color: 'var(--ink)', fontSize: '0.9rem'
           }}
+          value={selectedId === null ? '' : String(selectedId)}
           onChange={(e) => {
-            const idx = parseInt(e.target.value, 10);
-            const chosen = evaluations[idx];
-            if (chosen) {
-              setSelectedEvaluation(chosen);
-              setEvaluationName(chosen.evaluation_name);
-            }
+            const id = e.target.value === '' ? null : Number(e.target.value);
+            const chosen = evaluations.find((ev) => ev.id === id);
+            setSelectedId(chosen ? chosen.id : null);
+            if (chosen) setEvaluationName(chosen.evaluation_name);
           }}
         >
-          <option value="-1">— Select an evaluation —</option>
-          {evaluations.map((ev, idx) => (
-            <option key={ev.id} value={idx}>
+          <option value="">— Select an evaluation —</option>
+          {evaluations.map((ev) => (
+            <option key={ev.id} value={ev.id}>
               {ev.evaluation_name}
             </option>
           ))}
@@ -464,6 +454,37 @@ export function SalesEvaluation({ customerId, customerName }: SalesEvaluationPro
       {selectedEvaluation && selectedEvaluation.id > 0 && (
         <div style={{ marginTop: '32px', borderTop: '1px solid var(--divider)', paddingTop: '24px' }}>
           <h3 style={{ margin: '0 0 20px', color: 'var(--ink)' }}>Evaluation: {selectedEvaluation.evaluation_name}</h3>
+
+          {/* EN14: compact rename + status management (backend enforces edit rights). */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', alignItems: 'center', marginBottom: '20px' }}>
+            <input
+              aria-label="Rename evaluation"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              style={{ flex: '1 1 220px', padding: '6px 10px', border: '1px solid var(--divider)', borderRadius: 'var(--radius-sm)', fontSize: 'var(--text-14)' }}
+            />
+            <select
+              aria-label="Evaluation status"
+              value={editStatus}
+              onChange={(e) => setEditStatus(e.target.value)}
+              style={{ padding: '6px 10px', border: '1px solid var(--divider)', borderRadius: 'var(--radius-sm)', fontSize: 'var(--text-14)' }}
+            >
+              {Array.from(new Set(['draft', 'in_progress', 'completed', 'archived', selectedEvaluation.status])).map((st) => (
+                <option key={st} value={st}>{st.replace(/_/g, ' ')}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              aria-label="Save evaluation details"
+              onClick={handleSaveDetails}
+              disabled={savingDetails || !editName.trim() || (editName.trim() === selectedEvaluation.evaluation_name && editStatus === selectedEvaluation.status)}
+              aria-busy={savingDetails || undefined}
+              style={{ padding: '6px 14px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: 'var(--text-14)' }}
+            >
+              {savingDetails ? 'Saving…' : 'Save'}
+            </button>
+            {detailsError && <span role="alert" style={{ color: 'var(--status-negative)', fontSize: 'var(--text-14)' }}>{detailsError}</span>}
+          </div>
 
           {/* Organizational Readiness */}
           <div style={{ marginBottom: '24px' }}>
@@ -562,9 +583,9 @@ export function SalesEvaluation({ customerId, customerName }: SalesEvaluationPro
             <div style={{ marginBottom: '24px' }}>
               <h4 style={{ margin: '0 0 8px', color: 'var(--ink)' }}>Gap Analysis</h4>
               <GapAnalysis
-                readiness_dimensions={selectedEvaluation.readiness_dimensions}
-                environment_factors={selectedEvaluation.environment_factors}
-                gaps={selectedEvaluation.gaps}
+                readiness_dimensions={selectedEvaluation.readiness_dimensions ?? undefined}
+                environment_factors={selectedEvaluation.environment_factors ?? undefined}
+                gaps={selectedEvaluation.gaps?.map((g) => ({ ...g, readiness_dimension: g.readiness_dimension ?? undefined, environment_factor: g.environment_factor ?? undefined }))}
               />
               {selectedEvaluation.gaps && selectedEvaluation.gaps.length > 0 && (
                 <p style={{ margin: '8px 0 4px', color: 'var(--neutral-500)', fontSize: '0.85rem' }}>

@@ -114,12 +114,19 @@ function readFileAsBase64(file: File): Promise<string> {
 /** Persists (or clears) the file draft. `generation`/`guard` drop a stale
  *  async write — a slow large-file write must not resurrect over a newer
  *  selection or a successful upload's clear that landed in the meantime. */
-function writeDraftFile(sourceId: string, file: File | null, generation: number, guard: { current: number }): void {
+/** EN13: whether the selected file survives a refresh (null = no file). */
+export type DraftRetention = 'retained' | 'too-large' | 'failed' | null;
+
+function writeDraftFile(
+  sourceId: string, file: File | null, generation: number, guard: { current: number },
+  onResult: (r: DraftRetention) => void = () => {},
+): void {
   const storage = tabStorage();
-  if (!storage) return;
+  if (!storage) { onResult(file ? 'failed' : null); return; }
   const key = DRAFT_FILE_KEY(sourceId);
   if (!file || file.size > MAX_DRAFT_FILE_BYTES) {
     try { storage.removeItem(key); } catch { /* volatile */ }
+    onResult(file ? 'too-large' : null);
     return;
   }
   const epoch = draftEpoch(sourceId);
@@ -129,8 +136,11 @@ function writeDraftFile(sourceId: string, file: File | null, generation: number,
     if (draftEpoch(sourceId) !== epoch) return; // V6: discarded meanwhile
     try {
       storage.setItem(key, JSON.stringify({ name: file.name, type: file.type, size: file.size, data, owner }));
-    } catch { /* quota: stays volatile */ }
-  }).catch(() => { /* unreadable file: stays volatile */ });
+      onResult('retained');
+    } catch { onResult('failed'); /* quota: stays volatile */ }
+  }).catch(() => {
+    if (guard.current === generation) onResult('failed'); /* unreadable file: stays volatile */
+  });
 }
 
 /** UX-57: a pane's file state, backed by the per-source draft storage.
@@ -141,14 +151,19 @@ function writeDraftFile(sourceId: string, file: File | null, generation: number,
 export function useDraftFile(
   sourceId: string,
   inputRef: RefObject<HTMLInputElement | null>,
-): [File | null, (file: File | null) => void] {
+): [File | null, (file: File | null) => void, DraftRetention] {
   const generation = useRef(0);
   const [file, setFileState] = useState<File | null>(() => readDraftFile(sourceId));
+  // EN13: a restored draft was retained by definition.
+  const [retention, setRetention] = useState<DraftRetention>(() => (file ? 'retained' : null));
   const setFile = useCallback((next: File | null) => {
     generation.current += 1;
     const mine = generation.current;
     setFileState(next);
-    writeDraftFile(sourceId, next, mine, generation);
+    setRetention(null);
+    writeDraftFile(sourceId, next, mine, generation, (r) => {
+      if (generation.current === mine) setRetention(r);
+    });
     const input = inputRef.current;
     if (!input) return;
     try {
@@ -169,7 +184,7 @@ export function useDraftFile(
       input.files = transfer.files;
     } catch { /* display only */ }
   }, [file, inputRef]);
-  return [file, setFile];
+  return [file, setFile, retention];
 }
 
 /** UX-57: one retained string entry per source (the VMware target

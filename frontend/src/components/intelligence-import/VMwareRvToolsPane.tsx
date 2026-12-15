@@ -1,3 +1,4 @@
+import { DraftRetentionNote } from './DraftRetentionNote';
 import { useImportDraft, useDraftFile, useDraftString } from './shared';
 /**
  * VMware — RVTools (XLSX) pane of the Intelligence Import surface: upload an
@@ -64,7 +65,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
   // UX-57: the draft file and target customer are retained per source for
   // the tab's lifetime; the filter stays a transient UI narrowing aid.
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [file, setFile] = useDraftFile('vmware', fileInputRef);
+  const [file, setFile, draftRetention] = useDraftFile('vmware', fileInputRef);
   const [customerName, setCustomerName] = useDraftString('vmware');
   const [customerFilter, setCustomerFilter] = useState('');
   useImportDraft(!!file || !!customerName || !!customerFilter);
@@ -239,6 +240,7 @@ export function VMwareRvToolsPane({ onOpenCustomer }: VMwareRvToolsPaneProps = {
             data-testid="rvtools-import-file"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
+          <DraftRetentionNote retention={draftRetention} />
           <input
             type="search"
             aria-label="Filter customers by name or alias"

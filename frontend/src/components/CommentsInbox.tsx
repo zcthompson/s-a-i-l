@@ -119,7 +119,15 @@ export function CommentsInbox({ onOpen }: { onOpen: (uc: UseCase) => void }) {
             {threads.length} thread{threads.length === 1 ? '' : 's'} loaded
           </p>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--space-2)' }}>
-            {threads.map(uc => (
+            {threads.map(uc => {
+              // EN20: assessment labels already lead with the customer name —
+              // show it once (the assessment label alone) in that case.
+              const context = uc.assessment_name
+                ? (uc.customer_name && uc.assessment_name.startsWith(uc.customer_name)
+                  ? uc.assessment_name
+                  : `${uc.customer_name ?? 'Unknown customer'} · ${uc.assessment_name}`)
+                : (uc.customer_name ?? 'Unknown customer');
+              return (
               <li key={uc.id}>
                 <button type="button"
                   aria-label={`Open comments for ${uc.title}${uc.customer_name ? `, ${uc.customer_name}` : ''}`}
@@ -127,11 +135,12 @@ export function CommentsInbox({ onOpen }: { onOpen: (uc: UseCase) => void }) {
                   style={{ width: '100%', textAlign: 'left', padding: '12px 16px', background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer' }}>
                   <span style={{ display: 'block', fontWeight: 600, color: 'var(--ink)' }}>{uc.title}</span>
                   <span style={{ display: 'block', fontSize: 'var(--text-12)', color: 'var(--neutral-500)', marginTop: '2px' }}>
-                    {uc.customer_name ?? 'Unknown customer'}{uc.assessment_name ? ` · ${uc.assessment_name}` : ''}
+                    {context}
                   </span>
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
           {error && <div role="alert" style={{ marginTop: 'var(--space-2)', color: 'var(--status-negative)' }}>{error}</div>}
           {hasMore && (

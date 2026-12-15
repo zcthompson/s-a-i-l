@@ -32,6 +32,10 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [markError, setMarkError] = useState<string | null>(null);
+  // V20: a failed fetch is distinct from an empty inbox.
+  const [fetchFailed, setFetchFailed] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
   const portalPanelRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
@@ -40,10 +44,12 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
   useEffect(() => {
     if (!isOpen || !username) return;
     setLoading(true);
+    setFetchFailed(false);
     api.getNotifications(20, false)
-      .then(data => { setNotifications(data); setLoading(false); })
-      .catch(() => { setLoading(false); });
-  }, [isOpen, username]);
+      .then(data => { setNotifications(data); setHasLoaded(true); setLoading(false); })
+      .catch(() => { setFetchFailed(true); setLoading(false); });
+  }, [isOpen, username, reloadKey]);
+  const retryFetch = () => setReloadKey(k => k + 1);
 
   // Close panel when clicking outside
   useEffect(() => {
@@ -234,6 +240,13 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
               </div>
             )}
 
+            {fetchFailed && hasLoaded && (
+              <div role="alert" style={{ padding: '8px 16px', background: 'var(--status-warning-soft)', color: 'var(--status-warning-on-soft)', fontSize: 'var(--text-14)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <span>Couldn&apos;t refresh — showing earlier notifications.</span>
+                <button type="button" onClick={retryFetch} aria-label="Retry loading notifications" style={{ background: 'none', border: 'none', color: 'var(--brand-500)', cursor: 'pointer', fontSize: 'var(--text-14)', fontWeight: 600 }}>Retry</button>
+              </div>
+            )}
+
             {/* List */}
             <div style={{
               overflow: 'auto',
@@ -248,6 +261,16 @@ export function NotificationBell({ unreadCount, stale = false, onNavigate }: Not
                   fontSize: 'var(--text-14)',
                 }}>
                   Loading…
+                </div>
+              ) : fetchFailed && !hasLoaded ? (
+                <div role="alert" style={{
+                  padding: '24px',
+                  textAlign: 'center',
+                  color: 'var(--status-negative)',
+                  fontSize: 'var(--text-14)',
+                }}>
+                  <div>Couldn&apos;t load notifications.</div>
+                  <button type="button" onClick={retryFetch} aria-label="Retry loading notifications" style={{ marginTop: '8px', background: 'none', border: '1px solid var(--divider)', borderRadius: 'var(--radius-sm)', padding: '4px 12px', color: 'var(--brand-500)', cursor: 'pointer', fontSize: 'var(--text-14)', fontWeight: 600 }}>Retry</button>
                 </div>
               ) : notifications.length === 0 ? (
                 <div style={{

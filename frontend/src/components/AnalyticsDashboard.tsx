@@ -45,6 +45,9 @@ interface AnalyticsDashboardProps {
   section?: 'all' | 'trends' | 'correlation' | 'predictions';
 }
 
+/** EN8: candidates shown per page in the prediction picker. */
+const CANDIDATE_PAGE = 15;
+
 export function AnalyticsDashboard({ embedded, inWorkspace = embedded ?? false, onBack, ...props }: AnalyticsDashboardProps = {}) {
   // The sections render different blocks, so the page title follows the
   // section actually requested (Trends vs Readiness Insights vs All).
@@ -60,6 +63,9 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
   const [deptTrends, setDeptTrends] = useState<DepartmentTrend[]>([]);
   const [readinessUseCases, setReadinessUseCases] = useState<any[]>([]);
   const [predictableUCs, setPredictableUCs] = useState<any[]>([]);
+  // EN8: searchable + paged candidate picker over the FULL scored set.
+  const [candidateQuery, setCandidateQuery] = useState('');
+  const [candidateLimit, setCandidateLimit] = useState(CANDIDATE_PAGE);
   const [selectedUCIds, setSelectedUCIds] = useState<Set<number>>(new Set());
   const [selectedHorizons, setSelectedHorizons] = useState<Set<number>>(new Set(PREDICTION_HORIZONS.map(h => h.days)));
   const [savedPredictions, setSavedPredictions] = useState<AIPrediction[]>([]);
@@ -136,10 +142,9 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
         listParams.customer_id = String(selectedCustomerIdState);
       }
       const allUseCases = await fetchAllUseCases(listParams);
-      const scored = allUseCases
-        .filter((uc: any) => uc.overall_score != null)
-        .slice(0, 15);
+      const scored = allUseCases.filter((uc: any) => uc.overall_score != null);
       setPredictableUCs(scored);
+      setCandidateLimit(CANDIDATE_PAGE);
       const saved = await api.savedPredictions(selectedCustomerIdState);
       setSavedPredictions(saved);
     } catch (err: any) {
@@ -593,22 +598,51 @@ function AnalyticsDashboardContent({ selectedCustomerId, inWorkspace = false, se
       <div style={{ background: 'var(--neutral-0)', borderRadius: 'var(--radius)', padding: '16px', marginBottom: '20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
           <strong style={{ fontSize: '0.95rem', color: 'var(--ink)' }}>Use cases (scored)</strong>
-          <span style={{ fontSize: '0.8rem', color: 'var(--neutral-500)' }}>{selectedUCIds.size} selected</span>
+          <span style={{ fontSize: 'var(--text-12)', color: 'var(--neutral-500)' }}>{selectedUCIds.size} selected</span>
         </div>
         {predictionsLoading ? (
           <div role="status" aria-label="Loading scored use cases"><Skeleton /></div>
         ) : predictableUCs.length === 0 ? (
           predictionLoadError ? null : <EmptyState compact title="No scored use cases available." explanation="Score a use case to generate a prediction." />
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '6px', maxHeight: '220px', overflowY: 'auto' }}>
-            {predictableUCs.map((uc: any) => (
-              <label key={uc.id} style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.85rem', color: 'var(--neutral-700)', cursor: 'pointer' }}>
-                <input type="checkbox" checked={selectedUCIds.has(uc.id)} onChange={() => toggleUC(uc.id)} style={{ cursor: 'pointer' }} />
-                <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{uc.title}</span>
-                <span style={{ color: 'var(--neutral-500)' }}>{uc.overall_score.toFixed(0)}</span>
-              </label>
-            ))}
-          </div>
+          (() => {
+            const needle = candidateQuery.trim().toLowerCase();
+            const matching = needle ? predictableUCs.filter((uc: any) => String(uc.title ?? '').toLowerCase().includes(needle)) : predictableUCs;
+            const shown = matching.slice(0, candidateLimit);
+            return (
+              <>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '8px' }}>
+                  <input
+                    type="search"
+                    aria-label="Search scored use cases"
+                    placeholder="Search scored use cases…"
+                    value={candidateQuery}
+                    onChange={(e) => { setCandidateQuery(e.target.value); setCandidateLimit(CANDIDATE_PAGE); }}
+                    style={{ flex: '1 1 220px', minWidth: 0, padding: '6px 10px', border: '1px solid var(--divider)', borderRadius: 'var(--radius-sm)', fontSize: 'var(--text-14)' }}
+                  />
+                  <span role="status" aria-live="polite" style={{ fontSize: 'var(--text-12)', color: 'var(--neutral-500)' }}>
+                    Showing {shown.length} of {matching.length}{needle ? ` matching (${predictableUCs.length} scored)` : ''}
+                  </span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '6px', maxHeight: '220px', overflowY: 'auto' }}>
+                  {shown.map((uc: any) => (
+                    <label key={uc.id} style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: 'var(--text-14)', color: 'var(--neutral-700)', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={selectedUCIds.has(uc.id)} onChange={() => toggleUC(uc.id)} style={{ cursor: 'pointer' }} />
+                      <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{uc.title}</span>
+                      <span style={{ color: 'var(--neutral-500)' }}>{uc.overall_score.toFixed(0)}</span>
+                    </label>
+                  ))}
+                </div>
+                {shown.length < matching.length && (
+                  <div style={{ marginTop: '8px' }}>
+                    <ActionButton variant="secondary" density="compact" aria-label="Load more use cases" onClick={() => setCandidateLimit((n) => n + CANDIDATE_PAGE)}>
+                      Load more ({matching.length - shown.length} remaining)
+                    </ActionButton>
+                  </div>
+                )}
+              </>
+            );
+          })()
         )}
         <div style={{ marginTop: '14px', display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
           <strong style={{ fontSize: '0.95rem', color: 'var(--ink)' }}>Horizons:</strong>

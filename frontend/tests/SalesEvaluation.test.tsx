@@ -166,8 +166,8 @@ describe('SalesEvaluation component', () => {
     render(<SalesEvaluation customerId={5} />);
 
     const select = await screen.findByLabelText('Select evaluation');
-    // Option values are the list index (0 = first evaluation; -1 = placeholder).
-    fireEvent.change(select, { target: { value: '0' } });
+    // V27/EN14: option values are the stable evaluation ids ('' = placeholder).
+    fireEvent.change(select, { target: { value: '1' } });
 
     expect(await screen.findByText('72.0')).toBeTruthy();
     // Each appears exactly twice: once in the per-dimension bars block,
@@ -289,7 +289,7 @@ describe('SalesEvaluation component', () => {
     render(<SalesEvaluation customerId={5} />);
 
     const select = await screen.findByLabelText('Select evaluation');
-    fireEvent.change(select, { target: { value: '0' } });
+    fireEvent.change(select, { target: { value: '1' } });
 
     expect(await screen.findByRole('button', { name: /^Delete$/i })).toBeTruthy();
   });
@@ -317,7 +317,7 @@ describe('SalesEvaluation component', () => {
     render(<SalesEvaluation customerId={5} />);
 
     const select = await screen.findByLabelText('Select evaluation');
-    fireEvent.change(select, { target: { value: '0' } });
+    fireEvent.change(select, { target: { value: '1' } });
 
     expect(await screen.findByText(/Persona Sections/)).toBeTruthy();
     expect(screen.getByText(/derived — deterministic aggregation/)).toBeTruthy();
@@ -335,7 +335,7 @@ describe('V3 SalesEvaluation delete flow', () => {
 
   it('opens the confirm panel and deletes the selected evaluation, then reloads', async () => {
     render(<SalesEvaluation customerId={5} />);
-    fireEvent.change(await screen.findByLabelText('Select evaluation'), { target: { value: '0' } });
+    fireEvent.change(await screen.findByLabelText('Select evaluation'), { target: { value: '1' } });
     await screen.findByText('72.0');
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(screen.getByText(/This action cannot be undone/).parentElement!.textContent).toContain('"Q3 Technical Review"');
@@ -344,5 +344,46 @@ describe('V3 SalesEvaluation delete flow', () => {
     await vi.waitFor(() => expect(apiMock.deleteSalesEvaluation).toHaveBeenCalledWith(1));
     await vi.waitFor(() => expect(apiMock.listSalesEvaluations).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(screen.queryByText(/This action cannot be undone/)).toBeNull());
+  });
+
+  it('V27: selection is cleared when the customer changes', async () => {
+    apiMock.listSalesEvaluations.mockReset().mockResolvedValue(mockEvaluations);
+    const { rerender } = render(<SalesEvaluation customerId={5} />);
+    fireEvent.change(await screen.findByLabelText('Select evaluation'), { target: { value: '1' } });
+    await screen.findByText('72.0');
+    apiMock.listSalesEvaluations.mockResolvedValueOnce([]);
+    rerender(<SalesEvaluation customerId={6} />);
+    await vi.waitFor(() => expect(apiMock.listSalesEvaluations).toHaveBeenCalledWith(6));
+    await screen.findByText('0 found');
+    expect(screen.queryByText('72.0')).toBeNull();
+  });
+
+  it('V27: after a refresh the selection is derived from the returned data', async () => {
+    apiMock.listSalesEvaluations.mockReset().mockResolvedValue(mockEvaluations);
+    render(<SalesEvaluation customerId={5} />);
+    fireEvent.change(await screen.findByLabelText('Select evaluation'), { target: { value: '1' } });
+    await screen.findByText('72.0');
+    apiMock.listSalesEvaluations.mockResolvedValueOnce([{ ...mockEvaluations[0], readiness_overall: 91 }, mockEvaluations[1]]);
+    fireEvent.change(screen.getByPlaceholderText(/Evaluation name/i), { target: { value: 'Another' } });
+    fireEvent.click(screen.getByRole('button', { name: /Generate Evaluation/i }));
+    expect(await screen.findByText('91.0')).toBeTruthy();
+  });
+
+  it('EN14: renames and changes status of the selected evaluation', async () => {
+    apiMock.listSalesEvaluations.mockReset().mockResolvedValue(mockEvaluations);
+    apiMock.updateSalesEvaluation.mockResolvedValue({ ...mockEvaluations[0], evaluation_name: 'Renamed', status: 'completed' });
+    render(<SalesEvaluation customerId={5} />);
+    fireEvent.change(await screen.findByLabelText('Select evaluation'), { target: { value: '1' } });
+    await screen.findByText('72.0');
+    fireEvent.change(screen.getByLabelText('Rename evaluation'), { target: { value: 'Renamed' } });
+    fireEvent.change(screen.getByLabelText('Evaluation status'), { target: { value: 'completed' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save evaluation details' }));
+    await vi.waitFor(() => expect(apiMock.updateSalesEvaluation).toHaveBeenCalledWith(1, { evaluation_name: 'Renamed', status: 'completed' }));
+    expect(await screen.findByText('Evaluation: Renamed')).toBeTruthy();
+  });
+
+  it('V25: the evaluation name field has a persistent label', async () => {
+    render(<SalesEvaluation customerId={5} />);
+    expect(await screen.findByLabelText('Evaluation name')).toBeTruthy();
   });
 });

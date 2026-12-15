@@ -125,6 +125,23 @@ describe('UX-57: Red Hat pipeline draft retention', () => {
     expect(window.sessionStorage.getItem(REDHAT_FILE_KEY)).toBeNull();
   });
 
+  it('EN13: an oversized file shows an inline not-retained note', async () => {
+    render(<RedHatPipelinePane />);
+    expect(screen.queryByText(/too large to retain/i)).toBeNull();
+    const big = new File([new Uint8Array(MAX_DRAFT_FILE_BYTES + 1)], 'big.csv');
+    fireEvent.change(screen.getByTestId('intelligence-import-file'), { target: { files: [big] } });
+    expect(await screen.findByText(/too large to retain across refreshes/i)).toBeTruthy();
+  });
+
+  it('EN13: a storage failure shows the not-retained note', async () => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
+    try {
+      render(<RedHatPipelinePane />);
+      selectRedHatFile();
+      expect(await screen.findByText(/won.t be kept if you refresh/i)).toBeTruthy();
+    } finally { spy.mockRestore(); }
+  });
+
   it('clearImportDraft removes the source drafts', async () => {
     render(<RedHatPipelinePane />);
     selectRedHatFile();

@@ -1,3 +1,4 @@
+import { DraftRetentionNote } from './DraftRetentionNote';
 import { useImportDraft, useDraftFile } from './shared';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api';
@@ -6,7 +7,7 @@ import type { RedHatOpportunityImportResult, RedHatOpportunityImportSummary } fr
 export function RedHatOpportunityPane() {
   // UX-57: the draft file is retained per source for the tab's lifetime.
   const input = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useDraftFile('redhat-opportunity', input);
+  const [file, setFile, draftRetention] = useDraftFile('redhat-opportunity', input);
   useImportDraft(!!file);
   const [result, setResult] = useState<RedHatOpportunityImportResult | null>(null);
   const [history, setHistory] = useState<RedHatOpportunityImportSummary[]>([]);
@@ -45,6 +46,7 @@ export function RedHatOpportunityPane() {
     <p>Source: Red Hat report.</p>
     <p>Import a Red Hat account opportunity workbook. Accounts match existing customer names or aliases; no customers are created. The workbook’s account owner is shown as the Red Hat representative and does not change the S-A-I-L owner.</p>
     <label>Opportunity workbook (.xlsx) <input ref={input} type="file" accept=".xlsx" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>{' '}
+    <DraftRetentionNote retention={draftRetention} />
     <button type="button" disabled={!file || busy} onClick={upload}>{busy ? 'Importing…' : 'Import workbook'}</button>
     {error && <p role="alert">{error}</p>}
     {result && <div role="status"><p>Imported {result.matched_rows} of {result.total_rows} rows for {result.matched_accounts} customers. {result.skipped.length} rows could not be matched to an accessible customer.</p>

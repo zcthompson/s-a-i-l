@@ -15,7 +15,7 @@ interface NotFoundProps {
 
 export function NotFound({ path }: NotFoundProps) {
   return (
-    <div
+    <main id="main-content" tabIndex={-1}
       style={{
         minHeight: '100vh',
         display: 'flex',
@@ -52,7 +52,7 @@ export function NotFound({ path }: NotFoundProps) {
           ← Back to dashboard
         </Link>
       </div>
-    </div>
+    </main>
   );
 }
 

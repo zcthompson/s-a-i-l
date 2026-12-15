@@ -51,4 +51,12 @@ describe('CommentsInbox', () => {
     render(<CommentsInbox onOpen={() => {}} />);
     expect(await screen.findByText('No use cases are available to display a comment thread.')).toBeTruthy();
   });
+
+  it('EN20: renders the customer name once when the assessment label already embeds it', async () => {
+    apiMock.list.mockReset().mockResolvedValue([{ id: 1, title: 'UC 1', customer_name: 'Acme', assessment_name: 'Acme — Assessment 1' }]);
+    render(<CommentsInbox onOpen={() => {}} />);
+    await screen.findByRole('button', { name: 'Open comments for UC 1, Acme' });
+    expect(screen.getByText('Acme — Assessment 1')).toBeTruthy();
+    expect(screen.queryByText(/Acme · Acme/)).toBeNull();
+  });
 });

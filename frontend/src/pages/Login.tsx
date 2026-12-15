@@ -126,7 +126,7 @@ export function LoginPage() {
 
   // ── Login/Register form (not logged in) ───────────────────────────────────
   return (
-    <div style={{
+    <main id="main-content" tabIndex={-1} style={{
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -231,6 +231,6 @@ export function LoginPage() {
           </p>
         )}
       </div>
-    </div>
+    </main>
   );
 }

@@ -225,6 +225,50 @@ export interface SalesPersona {
   next_action_angles: string[];
 }
 
+// ── Sales Evaluation (V28: mirrors backend SalesEvaluationResponse) ──
+// Every field the backend declares `| None` is `T | null` here.
+export interface SalesEvaluationResponse {
+  id: number;
+  customer_id: number;
+  evaluation_name: string;
+  status: string;
+  readiness_overall: number | null;
+  readiness_dimensions: Record<string, number> | null;
+  environment_score: number | null;
+  environment_factors: {
+    software_completeness?: number;
+    hardware_currency?: number;
+    process_documentation?: number;
+    vendor_diversity?: number;
+    details?: Record<string, unknown>;
+    [k: string]: unknown;
+  } | null;
+  growth_opportunities: Array<{ category: string; description: string }> | null;
+  risk_factors: Array<{ category: string; description: string; mitigation?: string }> | null;
+  sales_approach: {
+    approach?: string;
+    urgency?: string;
+    focus?: string;
+    talking_points?: string[];
+    timing?: string;
+    next_steps?: string[];
+  } | null;
+  gaps: Array<{ category: string; severity: 'high' | 'medium' | 'low'; description: string; readiness_dimension?: string | null; environment_factor?: string | null }> | null;
+  persona: string | null;
+  persona_sections: {
+    persona: string | null;
+    persona_label?: string;
+    technical_depth?: string;
+    business_framing?: string;
+    risk_framing?: string;
+    sections: Record<string, { label: string; content: unknown; [k: string]: unknown }>;
+    discovery_gaps: Array<{ area: string; gap: string; action: string }>;
+  } | null;
+  source_context: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
+
 // ── Evaluation Preview ───────────────────────────────────────────
 export interface SalesEvaluationPreview {
   customer: { id: number; name: string; vertical: string | null };
