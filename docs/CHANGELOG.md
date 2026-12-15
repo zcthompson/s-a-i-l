@@ -135,6 +135,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   lets a flood of random usernames evict an active lockout.
 - The repository hygiene gate's `--staged` mode inspects staged (index)
   content instead of the working tree.
+- SQLite foreign-key enforcement is now unconditional (V40): the local
+  default engine previously left FKs off (network-fs-only pragma), making
+  delete paths silently depend on manual cleanup; enforcement now matches
+  PostgreSQL, where CI has always run the full suite. Performance pragmas
+  (journal mode, busy timeout, synchronous) stay network-fs-only.
 - Wave-2 fixes (end-to-end validation): a failed body read of a successful
   response no longer masquerades as an empty success; Business Impact no
   longer races customer switches and its retry clears stale errors;
