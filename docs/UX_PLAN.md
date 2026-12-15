@@ -763,3 +763,23 @@ undocumented. G11 glossary missing operational terms. G12 API-only
 exclusions consistent (no action). G13 restart-point claims accurate for
 main paths; edge cases = V1/V5/V6. G14 CHANGELOG /me//. notation misleading.
 (Verification labels in the report; G1-G4, G7, G9, G12 orchestrator-verified.)
+
+**Wave-1 status — implemented and verified on branch `e2e-wave-1` (2026-12-14),
+merge ruling pending.** Owner ruling: push the docs commit; wave 1 = V1-V12 +
+V24 tests + G1-G4/G7/G9/G14 + EN5/EN7/EN21; the rest deferred/recorded.
+Implementation: three low-effort workers with non-overlapping file ownership
+(Claude: frontend; Codex: backend auth hardening; Codex: delivery/docs),
+orchestrator-reviewed. Verification: backend suite 2817/2 (exit 0, ruff
+clean); frontend lint/typecheck/build clean + 1064/1064 + both policy gates
+(the design-token baseline re-keyed for Home.tsx's line shift — multiset-
+verified identical debt, bundled in the frontend commit); disposable live
+instance: wave-1 probe 16/16 + original 70-check probe 70/70; browser-
+verified V1 cross-identity draft drop, V3 delete flow, V5 hybrid-role
+gates, EN5 inbox, EN7 panel (zero console errors); EN21 smoke sequence
+proven locally against the image (the worker's script was missing the
+SPA-serving flag — orchestrator fixed); V12 gate tests RED→GREEN.
+Residual notes: V8's all-entries-locked eviction edge degrades to
+oldest-last-failure (strictly better than before; a full fix needs
+persistent/per-IP accounting — recorded, not scheduled). Evidence:
+.hermes/scratch/e2e-wave-1-2026-12-14/ (worker logs, battery logs,
+smoke log, probes).
