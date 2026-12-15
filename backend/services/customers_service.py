@@ -316,6 +316,7 @@ def build_customer_response(
 
     return CustomerResponse(
         id=int(customer.id),
+        ownership_status=customer.ownership_status,
         name=customer.name,
         description=customer.description,
         vertical=customer.vertical,

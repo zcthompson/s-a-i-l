@@ -596,6 +596,8 @@ class TestChangeOwnPassword:
 
         ok = login(LoginRequest(username="pw_user", password="NewPassword456!"), response=Response(), db=db_session)
         assert ok.username == "pw_user"
+        assert backend.auth.decode_access_token(ok.token)["tv"] == 2
+        assert backend.auth.get_user_from_request(self._request("pw_user")) is None
         with pytest.raises(HTTPException) as exc:
             login(LoginRequest(username="pw_user", password="OldPassword123!"), response=Response(), db=db_session)
         assert exc.value.status_code == 401
@@ -604,10 +606,13 @@ class TestChangeOwnPassword:
         from fastapi import HTTPException
 
         u = self._make_user(db_session)
+        backend.auth.clear_failed_logins(u.username)
         with pytest.raises(HTTPException) as exc:
             self._change(db_session, "pw_user", "WrongPassword1!", "NewPassword456!")
         assert exc.value.status_code == 400
         db_session.refresh(u)
+        assert len(backend.auth._login_attempts[u.username]) == 1
+        backend.auth.clear_failed_logins(u.username)
         assert u.hashed_password == _det_hash("OldPassword123!")
 
     def test_weak_new_password_400(self, db_session):

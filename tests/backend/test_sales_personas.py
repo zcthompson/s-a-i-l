@@ -463,7 +463,7 @@ class TestPersonaRoutes:
             json={"evaluation_name": "Persona Route Eval", "persona": "data_ai"},
             headers=_admin_headers(db_session),
         )
-        assert r.status_code == 200
+        assert r.status_code == 201
         assert r.json()["persona"] == "data_ai"
         assert r.json()["persona_sections"] is not None
         assert r.json()["source_context"]["persona"] == "data_ai"
@@ -475,7 +475,7 @@ class TestPersonaRoutes:
                 json={"evaluation_name": f"Filter {persona}", "persona": persona},
                 headers=_admin_headers(db_session),
             )
-            assert r.status_code == 200
+            assert r.status_code == 201
 
         r = client.get(
             f"/api/sales-evaluations/?customer_id={customer_1.id}&persona=security",

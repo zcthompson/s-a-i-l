@@ -67,8 +67,8 @@ def test_deactivated_admin_token_cannot_manage_users(client, db_session):
         client.delete("/api/auth/users/99999/", headers=headers),
     ]
     for response in responses:
-        assert response.status_code == 403
-        assert response.json()["detail"] == "Admin privileges required"
+        assert response.status_code == 401
+        assert response.json()["detail"] == "Not authenticated"
 
 
 def test_api_key_requires_explicit_restrictions(client, monkeypatch):

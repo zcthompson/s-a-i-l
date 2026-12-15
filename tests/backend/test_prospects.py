@@ -51,6 +51,7 @@ def test_manager_prospect_enters_review_queue_with_manager_as_owner(client, db_s
     r = client.post("/api/customers/", json={"name": "Synthetic Prospect Co"}, headers=headers(manager.username))
     assert r.status_code == 201, r.text
     cid = r.json()["id"]
+    assert r.json()["ownership_status"] == "needs_review"
     db_session.expire_all()
     customer = db_session.get(Customer, cid)
     assert customer.ownership_status == "needs_review"
@@ -60,7 +61,11 @@ def test_manager_prospect_enters_review_queue_with_manager_as_owner(client, db_s
     audit, = _audits(db_session, "account.prospect_create")
     assert audit.customer_id == cid and json.loads(audit.details)["provisional_owner"] == manager.username
     # The manager can open the new account.
-    assert client.get("/api/customers/Synthetic%20Prospect%20Co/", headers=headers(manager.username)).status_code == 200
+    detail = client.get("/api/customers/Synthetic%20Prospect%20Co/", headers=headers(manager.username))
+    assert detail.status_code == 200
+    assert detail.json()["ownership_status"] == "needs_review"
+    rows = client.get("/api/customers/", headers=headers(manager.username)).json()
+    assert next(row for row in rows if row["id"] == cid)["ownership_status"] == "needs_review"
 
     queue = client.get("/api/admin/ownership-review/", headers=headers()).json()["items"]
     assert [i for i in queue if i["customer_id"] == cid] == [{

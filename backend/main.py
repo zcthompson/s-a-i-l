@@ -1,6 +1,7 @@
 """FastAPI application entry point."""
 
 import asyncio
+import logging
 import os
 import time
 from contextlib import asynccontextmanager
@@ -107,49 +108,11 @@ app = FastAPI(
     lifespan=_lifespan,
 )
 
-# CORS (through Settings — .env is loaded above). Empty means same-origin:
-# no CORS middleware is installed at all, so cross-origin callers are blocked
-# by the browser. A non-empty list is enumerated explicitly — a wildcard with
-# credentials is refused at import (a credentialed wildcard CORS policy is a
-# known misconfiguration).
-_allowed_settings = get_settings()
-allowed_origins = [o.strip() for o in _allowed_settings.cors_origins.split(",") if o.strip()]
-if not allowed_origins:
-    # Same-origin deployment: no CORS middleware — the browser blocks
-    # cross-origin reads of credentialed requests by default.
-    pass
-elif "*" in allowed_origins:
-    raise RuntimeError(
-        "SAIL_CORS_ORIGINS contains '*' — a credentialed wildcard CORS policy "
-        "is refused. Enumerate the origins you need, comma-separated, or leave "
-        "SAIL_CORS_ORIGINS empty (same-origin)."
-    )
-else:
-    app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"], allow_headers=["*"], expose_headers=["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"])
+logger = logging.getLogger(__name__)
 
 # Rate limiting
 if AUTH_ENABLED:
     app.add_middleware(RateLimitMiddleware)
-
-# Track request timing — the bounded metrics store is
-# monitoring.record_request (this module's ``_request_times`` second store
-# was dead code — written, never read).
-@app.middleware("http")
-async def track_requests(request: Request, call_next):
-    start_time = time.time()
-    try:
-        response = await call_next(request)
-        response_time = time.time() - start_time
-        is_error = response.status_code >= 400
-        if request.url.path not in {"/health", "/healthz", "/readyz", "/openapi.json", "/docs", "/redoc", "/monitoring"}:
-            record_request(request.url.path, response_time, is_error)
-        return response
-    except Exception:
-        import traceback
-        traceback.print_exc()
-        response_time = time.time() - start_time
-        record_request(request.url.path, response_time, True)
-        raise
 
 # RBAC write-blocking. Auditors are read-only everywhere (they have no
 # legitimate write endpoint). A sales_admin manages users/memberships but may
@@ -174,17 +137,15 @@ _SALES_ADMIN_CUSTOMER_CONTENT = (
 
 def _rbac_write_block_reason(request: Request) -> str | None:
     """403 detail when the caller's role may not perform this mutating verb."""
-    auth_header = request.headers.get("Authorization", "")
-    if request.method not in _MUTATING_METHODS or not auth_header.startswith("Bearer "):
+    if request.method not in _MUTATING_METHODS:
         return None
-    from backend.auth import _get_user_by_username, decode_access_token
-    payload = decode_access_token(auth_header[7:])
-    username = payload.get("sub") if payload else None
-    user = _get_user_by_username(username) if username else None
+    from backend.auth import get_user_from_request
+    user = get_user_from_request(request)
     if not user:
         return None
     from backend.services.sales_access import effective_role
     role = effective_role(user)
+    request.state.rbac_role = role
     if role == "auditor":
         # own-account actions (e.g. password change) are not account writes
         if request.url.path.startswith("/api/auth/"):
@@ -206,8 +167,29 @@ def _rbac_write_block_reason(request: Request) -> str | None:
 async def rbac_write_block(request: Request, call_next):
     reason = _rbac_write_block_reason(request)
     if reason:
+        logger.info("RBAC block path=%r role=%s reason=%s", request.url.path, request.state.rbac_role, reason)
         return JSONResponse(status_code=403, content={"detail": reason})
     return await call_next(request)
+
+# Track request timing — the bounded metrics store is
+# monitoring.record_request (this module's ``_request_times`` second store
+# was dead code — written, never read).
+@app.middleware("http")
+async def track_requests(request: Request, call_next):
+    start_time = time.time()
+    try:
+        response = await call_next(request)
+        response_time = time.time() - start_time
+        is_error = response.status_code >= 400
+        if request.url.path not in {"/health", "/healthz", "/readyz", "/openapi.json", "/docs", "/redoc", "/monitoring"}:
+            record_request(request.url.path, response_time, is_error)
+        return response
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        response_time = time.time() - start_time
+        record_request(request.url.path, response_time, True)
+        raise
 
 # Include monitoring endpoints first (they're public)
 app.include_router(monitoring_router)
@@ -327,6 +309,26 @@ frontend_dist = os.path.join(os.path.dirname(__file__), "..", "frontend", "dist"
 if os.path.exists(frontend_dist) and os.environ.get("SERVE_FRONTEND", "").lower() in ("1", "true"):
     install_spa_serving(app, frontend_dist)
 
+
+# CORS (through Settings — .env is loaded above). Empty means same-origin:
+# no CORS middleware is installed at all, so cross-origin callers are blocked
+# by the browser. A non-empty list is enumerated explicitly — a wildcard with
+# credentials is refused at import (a credentialed wildcard CORS policy is a
+# known misconfiguration).
+_allowed_settings = get_settings()
+allowed_origins = [o.strip() for o in _allowed_settings.cors_origins.split(",") if o.strip()]
+if not allowed_origins:
+    # Same-origin deployment: no CORS middleware — the browser blocks
+    # cross-origin reads of credentialed requests by default.
+    pass
+elif "*" in allowed_origins:
+    raise RuntimeError(
+        "SAIL_CORS_ORIGINS contains '*' — a credentialed wildcard CORS policy "
+        "is refused. Enumerate the origins you need, comma-separated, or leave "
+        "SAIL_CORS_ORIGINS empty (same-origin)."
+    )
+else:
+    app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"], allow_headers=["*"], expose_headers=["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"])
 
 # Security headers — applied to EVERY response (SPA + API). CSP:
 # 'self' for everything; 'unsafe-inline' only for style (the SPA uses

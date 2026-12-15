@@ -4,7 +4,7 @@ import os
 import time
 from collections import defaultdict
 
-from fastapi import Request
+from fastapi import Request, routing
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
@@ -35,6 +35,20 @@ ENDPOINT_RATE_LIMITS: dict[str, tuple[int, int]] = {
 }
 
 
+def _route_template(request: Request) -> str:
+    route = request.scope.get("route")
+    if route is not None and getattr(route, "path", None):
+        return route.path
+    # Middleware executes before routing. Newer FastAPI versions keep included
+    # routers nested, so use their effective paths (including any prefixes).
+    routes = request.app.routes
+    contexts = getattr(routing, "iter_route_contexts", iter)(routes)
+    for candidate in contexts:
+        if request.method in (getattr(candidate, "methods", None) or ()) and candidate.path_regex.match(request.url.path):
+            return candidate.path
+    return "/api/<unmatched>"
+
+
 class RateLimiter:
     """Simple in-memory rate limiter with bounded storage."""
 
@@ -44,7 +58,7 @@ class RateLimiter:
         self._cleanup_count = 0
 
     @staticmethod
-    def get_limit(endpoint: str) -> tuple[str, int, int]:
+    def get_limit(endpoint: str, literal: str | None = None) -> tuple[str, int, int]:
         """Return the canonical bucket name and its configured limit."""
         if endpoint in ENDPOINT_RATE_LIMITS:
             bucket = endpoint
@@ -52,12 +66,17 @@ class RateLimiter:
             bucket = endpoint[:-1]
         else:
             bucket = endpoint
-        max_requests, window = ENDPOINT_RATE_LIMITS.get(
-            bucket, (RATE_LIMIT_REQUESTS, RATE_LIMIT_WINDOW)
-        )
-        return bucket, max_requests, window
+        for path in (literal, bucket):
+            if path:
+                for key in (path, path.rstrip("/")):
+                    if key in ENDPOINT_RATE_LIMITS:
+                        return bucket, *ENDPOINT_RATE_LIMITS[key]
+        for prefix, limits in ENDPOINT_RATE_LIMITS.items():
+            if prefix.endswith("/") and bucket.startswith(prefix):
+                return bucket, *limits
+        return bucket, RATE_LIMIT_REQUESTS, RATE_LIMIT_WINDOW
 
-    def is_allowed(self, client_ip: str, endpoint: str, record: bool = True) -> bool:
+    def is_allowed(self, client_ip: str, endpoint: str, record: bool = True, literal: str | None = None) -> bool:
         """Check if a request is allowed.
 
         ``record=False`` performs the check WITHOUT consuming budget —
@@ -67,7 +86,7 @@ class RateLimiter:
         now = time.time()
 
         # Get rate limit for endpoint
-        bucket, max_requests, window = self.get_limit(endpoint)
+        bucket, max_requests, window = self.get_limit(endpoint, literal)
         key = (client_ip, bucket)
 
         # Clean old requests
@@ -103,11 +122,11 @@ class RateLimiter:
         key = (client_ip, self.get_limit(endpoint)[0])
         self.requests[key].append(time.time())
 
-    def get_remaining(self, client_ip: str, endpoint: str) -> int:
+    def get_remaining(self, client_ip: str, endpoint: str, literal: str | None = None) -> int:
         """Get remaining requests."""
         now = time.time()
 
-        bucket, max_requests, window = self.get_limit(endpoint)
+        bucket, max_requests, window = self.get_limit(endpoint, literal)
         key = (client_ip, bucket)
 
         # Clean old requests
@@ -162,9 +181,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # path: the real route is /api/auth/login/ (trailing slash —
         # redirect_slashes=False), so a raw-path compare never matched in
         # production and the exemption was dead code there (P1-a).
-        bucket, max_requests, window = rate_limiter.get_limit(path)
+        template = _route_template(request)
+        bucket, max_requests, window = rate_limiter.get_limit(template, path)
         failures_only = bucket == "/api/auth/login"
-        if not rate_limiter.is_allowed(client_ip, path, record=not failures_only):
+        if not rate_limiter.is_allowed(client_ip, template, record=not failures_only, literal=path):
             return JSONResponse(
                 status_code=429,
                 content={
@@ -184,10 +204,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         if failures_only and response.status_code in (401, 403):
             # Wrong credentials / not approved — a counted failure.
-            rate_limiter.record_attempt(client_ip, path)
+            rate_limiter.record_attempt(client_ip, template)
 
         # Add rate limit headers
-        remaining = rate_limiter.get_remaining(client_ip, request.url.path)
+        remaining = rate_limiter.get_remaining(client_ip, template, path)
         response.headers["X-RateLimit-Limit"] = str(max_requests)
         response.headers["X-RateLimit-Remaining"] = str(remaining)
         response.headers["X-RateLimit-Reset"] = str(int(time.time()) + window)
