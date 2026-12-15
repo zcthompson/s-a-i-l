@@ -22,6 +22,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `0031_customer_profile_facts` adds the nullable profile-fact columns
   (headcount, annual revenue, revenue band, industry, headquarters) and a
   provenance map — additive and reversible.
+- Comments inbox (Global Intelligence → Collaboration → Comments): server-side
+  search and per-customer filtering, 50-thread pages with Load more, and a
+  loaded-thread count — the inbox no longer stops at the first 100 use cases.
+- Score–impact correlation panel in Readiness Insights: Pearson r, R², mean
+  readiness score and mean estimated impact over the scoped scored use cases,
+  with the sample size and an interpretation caveat; a clear empty state when
+  nothing is scored (exposes the existing analytics capability in the UI).
+- CI: a container runtime smoke step — the image boots on a fresh volume and
+  health, SPA + asset delivery, and migration completion are verified before
+  the job passes (`scripts/ci/container_smoke.sh` reproduces it locally).
 
 ### Fixed
 - Global Admin Dashboard renders a single visible `<h1>Global Admin Dashboard</h1>`
@@ -84,6 +94,29 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Discard confirmation now clears the retained draft for real. The
   import page's subtitle describes the retention instead of the old loss
   warning.
+- Intelligence Import drafts are identity-isolated: drafts record their
+  author, another account in the same tab never inherits them, logout clears
+  them, and a discarded draft can no longer be resurrected by a file read
+  still in flight.
+- Sales evaluations: item get/update/delete now target the real backend
+  routes (the client's trailing-slash URLs 404'd under redirect_slashes=off),
+  and the Delete button opens its confirmation and deletes the selected
+  evaluation.
+- Admin dashboard "Add User" creates through the admin user-creation route,
+  so it works on deployments with self-registration disabled (the account is
+  still created pending approval).
+- The customer/prospect create gate mirrors the server's effective role:
+  hybrid identities (e.g. a global `user` with sales role `auditor`) see
+  exactly what the backend will accept.
+- Business Impact scoped totals and Readiness Insights aggregate over the
+  full use-case set (paged), not just the first 100 records.
+- Notification bulk actions mark only server-confirmed rows read and report
+  failures instead of a false success.
+- Login hardening: behind a trusted proxy the rate limiter uses the rightmost
+  untrusted X-Forwarded-For address, and the failed-login tracker no longer
+  lets a flood of random usernames evict an active lockout.
+- The repository hygiene gate's `--staged` mode inspects staged (index)
+  content instead of the working tree.
 
 ### Removed
 - Consumed restart-point history: `docs/MIGRATION_STATUS.md` is
@@ -101,6 +134,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (pending-user identity, AI model name).
 - Deep-ingest coverage: `docs/USER_MANUAL.md` §4.4 (Fig. 6; later figures
   renumbered), `docs/ADMIN_MANUAL.md` §4.1 + §9, and `docs/GLOSSARY.md`.
+- End-to-end validation corrections (2026-12-14): admin screenshot count,
+  Comments inbox behavior, Intelligence Import source list and per-pane
+  workflows, workspace group descriptions, pipeline stage administration
+  (`docs/ADMIN_MANUAL.md` §4.6), and the session boot-gate endpoint notation.
 
 ## [0.0.1] - 2026-11-30
 
