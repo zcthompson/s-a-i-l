@@ -1,4 +1,5 @@
 import { PageHeader } from '../components/kit';
+import { EmptyState } from '../components/workspacePrimitives';
 /**
  * NotificationsPage — full-screen notifications view with real-time WebSocket updates.
  */
@@ -42,6 +43,11 @@ function useNotificationView(): [NotificationView, (view: NotificationView) => v
   return inRouter ? useRoutedNotificationView() : useLocalNotificationView();
 }
 
+/** V17: page size for list views, and the route's own maximum (le=1000)
+ *  used for counts — the same limit the header unread badge requests. */
+const LIST_LIMIT = 100;
+const COUNT_LIMIT = 1000;
+
 const TYPE_ICONS: Record<string, LucideIcon> = {
   scoring: BarChart3,
   status_change: RefreshCw,
@@ -58,7 +64,14 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useNotificationView();
-  const [count, setCount] = useState({ all: 0, unread: 0 });
+  // V17: single source of truth for totals — the counts request only.
+  const [count, setCount] = useState({ all: 0, unread: 0, read: 0 });
+  // V17: Read view — the route has no read filter, so read rows are taken from
+  // the COUNT_LIMIT window and the view is labeled when that is capped.
+  const [readCapped, setReadCapped] = useState(false);
+  // EN6: busy + retry feedback for marking.
+  const [marking, setMarking] = useState(false);
+  const [retryIds, setRetryIds] = useState<number[]>([]);
   // UX audit #3: a failed count fetch used to be `/* ignore */`d, leaving the
   // badge silently stale with no indication anything went wrong. Track the
   // staleness and surface a subtle cue next to the count (same pattern as the
@@ -66,16 +79,20 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
   const [countStale, setCountStale] = useState(false);
   const loadSeq = useRef(0);
 
-  const loadNotifications = async (unreadOnly = false) => {
+  const loadNotifications = async (target: NotificationView = 'all') => {
     const seq = ++loadSeq.current;
     setLoading(true);
     setError(null);
     try {
-      const data = await api.getNotifications(100, unreadOnly);
+      const data = await api.getNotifications(target === 'read' ? COUNT_LIMIT : LIST_LIMIT, target === 'unread');
       if (seq !== loadSeq.current) return;
-      const sorted = [...data].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      let sorted = [...data].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      if (target === 'read') {
+        const readRows = sorted.filter(n => n.read);
+        setReadCapped(readRows.length > LIST_LIMIT || data.length >= COUNT_LIMIT);
+        sorted = readRows.slice(0, LIST_LIMIT);
+      }
       setNotifications(sorted);
-      setCount(prev => ({ ...prev, [unreadOnly ? 'unread' : 'all']: sorted.length }));
     } catch (err: any) {
       if (seq !== loadSeq.current) return;
       setError(err.message || 'Failed to load notifications');
@@ -88,10 +105,13 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
   const loadAllCounts = async () => {
     try {
       const [unread, all] = await Promise.all([
-        api.getNotifications(100, true),
-        api.getNotifications(100, false),
+        api.getNotifications(COUNT_LIMIT, true),
+        api.getNotifications(COUNT_LIMIT, false),
       ]);
-      setCount({ all: all.length, unread: unread.length });
+      setCount({
+        all: all.length, unread: unread.length,
+        read: all.filter(n => n.read).length,
+      });
       setCountStale(false);
     } catch {
       // UX audit #3: don't swallow the failure silently — the badge now shows
@@ -101,7 +121,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
   };
 
   useEffect(() => {
-    loadNotifications(view === 'unread');
+    loadNotifications(view);
     return () => { loadSeq.current += 1; };
   }, [view]);
 
@@ -121,7 +141,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
         const targetUser = messageData?.user_name as string;
         if (targetUser === username) {
           // Refresh notifications to pick up new ones
-          loadNotifications(view === 'unread');
+          loadNotifications(view);
           loadAllCounts();
         }
       }
@@ -130,24 +150,28 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
     return () => { if (typeof unsubscribe === 'function') unsubscribe(); };
   }, [username, view]);
 
-  const handleMarkRead = async (id: number) => {
+  // EN6: one path for single, bulk and retry marking (V11 allSettled
+  // discipline — failed rows stay unread and are offered for retry).
+  const markIds = async (targets: number[]) => {
+    if (marking || targets.length === 0) return;
+    setMarking(true);
     try {
-      await Promise.resolve(api.markNotificationRead(id));
-      setNotifications(prev =>
-        prev.map(n => n.id === id ? { ...n, read: true } : n)
-      );
-      setCount(prev => ({ ...prev, unread: Math.max(0, prev.unread - 1), all: prev.all }));
-    } catch { /* ignore */ }
+      const results = await Promise.allSettled(targets.map(id => Promise.resolve(api.markNotificationRead(id))));
+      const done = new Set(targets.filter((_, i) => results[i]!.status === 'fulfilled'));
+      const failedIds = targets.filter(id => !done.has(id));
+      setNotifications(prev => prev.map(n => (done.has(n.id) ? { ...n, read: true } : n)));
+      setCount(prev => ({ ...prev, unread: Math.max(0, prev.unread - done.size), read: prev.read + done.size }));
+      setRetryIds(failedIds);
+      setError(failedIds.length > 0
+        ? (targets.length === 1 ? 'Could not mark the notification as read' : `Could not mark ${failedIds.length} of ${targets.length} — they remain unread`)
+        : null);
+    } finally {
+      setMarking(false);
+    }
   };
-
-  const handleMarkAllRead = async () => {
-    const targets = notifications.filter(n => !n.read).map(n => n.id); // V11: failed rows stay unread
-    const results = await Promise.allSettled(targets.map(id => api.markNotificationRead(id)));
-    const done = new Set(targets.filter((_, i) => results[i]!.status === 'fulfilled')), failed = targets.length - done.size;
-    setNotifications(prev => prev.map(n => (done.has(n.id) ? { ...n, read: true } : n)));
-    setCount(prev => ({ ...prev, unread: Math.max(0, prev.unread - done.size), all: prev.all }));
-    setError(failed > 0 ? `Could not mark ${failed} of ${targets.length} — they remain unread` : null);
-  };
+  const handleMarkRead = (id: number) => markIds([id]);
+  const handleMarkAllRead = () => markIds(notifications.filter(n => !n.read).map(n => n.id));
+  const handleRetryMark = () => markIds(retryIds.filter(id => notifications.some(n => n.id === id && !n.read)));
 
   const timeAgo = (iso: string) => {
     const now = Date.now();
@@ -170,7 +194,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
     <div style={{ maxWidth: '800px', margin: '0 auto', padding: '24px' }}>
       <PageHeader title="Notifications" pageTitle="Notifications · S-A-I-L" subtitle={<>
             {count.unread > 0
-              ? `${count.unread} unread notification${count.unread > 1 ? 's' : ''}`
+              ? `${count.unread}${count.unread >= COUNT_LIMIT ? '+' : ''} unread notification${count.unread > 1 ? 's' : ''}`
               : 'All caught up'}
             {countStale && (
               <span role="status" aria-live="polite" style={{ marginLeft: '8px', fontSize: 'var(--text-12)', color: 'var(--status-warning)' }}>
@@ -222,7 +246,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
               transition: 'all 0.2s',
             }}
           >
-            {v === 'all' ? 'All' : v === 'unread' ? `Unread (${count.unread})` : 'Read'}
+            {v === 'all' ? 'All' : v === 'unread' ? `Unread (${count.unread}${count.unread >= COUNT_LIMIT ? '+' : ''})` : 'Read'}
           </button>
         ))}
       </div>
@@ -236,6 +260,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
       }}>
         <div style={{ fontSize: '0.85rem', color: 'var(--neutral-500)' }}>
           {filteredNotifications.length} notification{filteredNotifications.length !== 1 ? 's' : ''}
+          {view === 'read' && readCapped && ` — newest ${LIST_LIMIT} read shown`}
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           {notifications.some(n => !n.read) && (
@@ -243,7 +268,10 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
              
               aria-label="Mark all as read"
               onClick={handleMarkAllRead}
+              disabled={marking}
+              aria-busy={marking || undefined}
               style={{
+                opacity: marking ? 0.7 : 1,
                 padding: '4px 12px',
                 background: 'var(--brand-500)',
                 color: 'var(--neutral-0)',
@@ -254,7 +282,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
                 fontWeight: 500,
               }}
             >
-              Mark all read
+              {marking ? 'Marking…' : 'Mark all read'}
             </button>
           )}
         </div>
@@ -272,6 +300,17 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
           fontSize: '0.85rem',
         }}>
           <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}
+          {retryIds.length > 0 && (
+            <button
+              type="button"
+              aria-label="Retry marking the remaining notifications"
+              onClick={handleRetryMark}
+              disabled={marking}
+              style={{ marginLeft: '12px', background: 'none', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative)', cursor: 'pointer', fontSize: 'var(--text-12)', fontWeight: 600, padding: '2px 10px' }}
+            >
+              Retry
+            </button>
+          )}
         </div>
       )}
 
@@ -291,18 +330,17 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
       {!loading && (
         <>
           {filteredNotifications.length === 0 ? (
-            <div style={{
-              padding: '40px',
-              textAlign: 'center',
-              color: 'var(--neutral-500)',
-              fontSize: '0.9rem',
-            }}>
-              {view === 'unread'
-                ? 'No unread notifications'
-                : view === 'read'
-                  ? 'No read notifications'
-                  : 'No notifications yet'}
-            </div>
+            // EN19: an empty FILTER is distinct from an empty inbox.
+            view === 'all' ? (
+              <EmptyState title="No notifications yet" explanation="Scoring, status changes, comments and mentions that involve you will appear here." />
+            ) : (
+              <EmptyState
+                title={view === 'unread' ? 'No unread notifications' : 'No read notifications'}
+                explanation={view === 'unread' ? 'You are all caught up.' : 'Notifications you have read will appear here.'}
+                actionLabel="Return to all notifications"
+                onAction={() => setView('all')}
+              />
+            )
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {filteredNotifications.map(notification => (
@@ -356,6 +394,7 @@ export function NotificationsPage({ onBack, username }: NotificationsPageProps) 
                              
                               aria-label="Mark as read"
                               onClick={() => handleMarkRead(notification.id)}
+                              disabled={marking}
                               style={{
                                 background: 'none',
                                 border: 'none',

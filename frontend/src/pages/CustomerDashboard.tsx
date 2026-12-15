@@ -864,9 +864,9 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
           {/* New Customer Form */}
           {showNewCustomerForm && (
             <div style={{ padding: '16px', borderBottom: '1px solid var(--divider)', background: 'var(--neutral-0)' }}>
-              <h4 style={{ margin: '0 0 12px 0', fontSize: '0.95rem', color: 'var(--ink)', fontWeight: 600 }}>{creatingProspect ? 'New Prospect' : 'New Customer'}</h4>
+              <h4 style={{ margin: '0 0 12px 0', fontSize: 'var(--text-16)', color: 'var(--ink)', fontWeight: 600 }}>{creatingProspect ? 'New Prospect' : 'New Customer'}</h4>
               {creatingProspect && (
-                <p data-testid="prospect-review-note" style={{ margin: '0 0 10px', fontSize: '0.8rem', color: 'var(--neutral-600)' }}>
+                <p data-testid="prospect-review-note" style={{ margin: '0 0 10px', fontSize: 'var(--text-12)', color: 'var(--neutral-600)' }}>
                   You will own this prospect provisionally. An administrator reviews new prospects and confirms or reassigns the owner.
                 </p>
               )}
@@ -875,7 +875,7 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                 placeholder="Customer name"
                 value={newCustomerName}
                 onChange={e => setNewCustomerName(e.target.value)}
-                style={{ width: '100%', padding: '8px 10px', marginBottom: '8px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '8px 10px', marginBottom: '8px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: 'var(--text-14)', boxSizing: 'border-box' }}
                 autoFocus
               />
               <input aria-label="Description (optional)"
@@ -883,19 +883,19 @@ export function CustomerDashboard({ onNavigate, onEditUseCase, onOpenScoring, on
                 placeholder="Description (optional)"
                 value={newCustomerDesc}
                 onChange={e => setNewCustomerDesc(e.target.value)}
-                style={{ width: '100%', padding: '8px 10px', marginBottom: '8px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '8px 10px', marginBottom: '8px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: 'var(--text-14)', boxSizing: 'border-box' }}
               />
               <select
                 aria-label="New customer vertical"
                 value={newCustomerVertical}
                 onChange={e => setNewCustomerVertical(e.target.value)}
-                style={{ width: '100%', padding: '8px 10px', marginBottom: '12px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: '0.9rem', boxSizing: 'border-box', background: 'var(--neutral-0)' }}
+                style={{ width: '100%', padding: '8px 10px', marginBottom: '12px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: 'var(--text-14)', boxSizing: 'border-box', background: 'var(--neutral-0)' }}
               >
                 <option value="">Select vertical… (optional)</option>
                 {verticals.map(v => <option key={v} value={v}>{v}</option>)}
               </select>
               {newCustomerVertical === 'Other' && (
-                <p style={{ margin: '-4px 0 12px', color: 'var(--neutral-500)', fontSize: '0.8rem' }}>
+                <p style={{ margin: '-4px 0 12px', color: 'var(--neutral-500)', fontSize: 'var(--text-12)' }}>
                   Describe the customer's industry in the description.
                 </p>
               )}

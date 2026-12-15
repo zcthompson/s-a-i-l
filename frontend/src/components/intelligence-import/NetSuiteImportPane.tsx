@@ -1,3 +1,4 @@
+import { DraftRetentionNote } from './DraftRetentionNote';
 import { useImportDraft, useDraftFile } from './shared';
 /**
  * NetSuite — NetSuite Intelligence Import pane of the Intelligence Import
@@ -60,7 +61,7 @@ export function NetSuiteImportPane() {
   const [denied, setDenied] = useState(false);
   // UX-57: the draft file is retained per source for the tab's lifetime.
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [file, setFile] = useDraftFile('netsuite', fileInputRef);
+  const [file, setFile, draftRetention] = useDraftFile('netsuite', fileInputRef);
   useImportDraft(!!file);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<NetSuiteImportDetail | null>(null);
@@ -170,6 +171,7 @@ export function NetSuiteImportPane() {
             data-testid="netsuite-import-file"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
+          <DraftRetentionNote retention={draftRetention} />
           <ActionButton
             data-testid="netsuite-import-submit"
             disabled={!file}

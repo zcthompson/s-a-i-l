@@ -1,12 +1,14 @@
-import { PageHeader, Skeleton } from '../components/kit';
-import { useEffect, useState } from 'react';
+import { Banner, PageHeader, Skeleton } from '../components/kit';
+import { ActionButton } from '../components/ActionButton';
+import { EmptyState } from '../components/workspacePrimitives';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { fetchAllUseCases } from '../lib/useCasesFetch';
 import { UseCase, StatsResponse, Customer } from '../types/use_case';
 import { ImpactMatrix } from '../components/ImpactMatrix';
 import { AnalyticsDashboard } from '../components/AnalyticsDashboard';
-import { AlertTriangle, BarChart3, CircleDollarSign, Target, TrendingUp } from 'lucide-react';
+import { BarChart3, CircleDollarSign, Target, TrendingUp } from 'lucide-react';
 
 export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embedded ?? false }: { onBack?: () => void; customer?: { id: number; name: string }; embedded?: boolean; inWorkspace?: boolean } = {}) {
   const navigate = useNavigate();
@@ -16,6 +18,8 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
   const [error, setError] = useState<string | null>(null);
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(customer ? customer.id : null);
   const [allCustomers, setAllCustomers] = useState<Customer[]>([]);
+  // V19: sequence loads so a superseded customer's response is discarded.
+  const loadSeq = useRef(0);
 
   useEffect(() => {
     if (!customer) loadCustomersForMapping();
@@ -37,8 +41,10 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
   };
 
   const loadData = async () => {
+    const seq = ++loadSeq.current;
     try {
       setLoading(true);
+      setError(null); // V18: a retry starts from a clean slate
       const scopeId = customer ? customer.id : selectedCustomerId;
       const listParams: any = { status: '' };
       if (scopeId !== null) {
@@ -48,6 +54,8 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
         fetchAllUseCases(listParams),
         api.aggregateStats(),
       ]);
+      if (seq !== loadSeq.current) return; // stale — a newer load owns the state
+      setError(null);
       setUseCases(useCasesData);
       if (scopeId !== null) {
         // /stats/aggregate/ is global and has no customer filter —
@@ -66,9 +74,10 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
         setStats(statsData);
       }
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       setError(err instanceof Error ? err.message : 'Failed to load business impact');
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   };
 
@@ -77,17 +86,17 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
     subtitle={customer ? `ROI analysis, savings, and revenue projections from ${customer.name}'s AI assessments` : 'ROI analysis, savings, and revenue projections from AI assessments'}
     actions={<>
         {embedded ? null : onBack ? (
-          <button aria-label="Back to dashboard" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 500 }}>
+          <button aria-label="Back to dashboard" onClick={onBack} style={{ padding: '8px 16px', background: 'var(--neutral-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: 'var(--text-14)', fontWeight: 500 }}>
             ← Back to Dashboard
           </button>
         ) : (
-          <button aria-label="Go to dashboard" onClick={() => { navigate('/?view=dashboard'); }} style={{ padding: '8px 16px', background: 'var(--neutral-100)', color: 'var(--neutral-500)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 500 }}>
+          <button aria-label="Go to dashboard" onClick={() => { navigate('/?view=dashboard'); }} style={{ padding: '8px 16px', background: 'var(--neutral-100)', color: 'var(--neutral-500)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: 'var(--text-14)', fontWeight: 500 }}>
             ← Back to Dashboard
           </button>
         )}
         {!customer && (
         <select aria-label="Business Impact selection"
-          style={{ padding: '8px 12px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: '0.9rem' }}
+          style={{ padding: '8px 12px', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', fontSize: 'var(--text-14)' }}
           value={selectedCustomerId?.toString() ?? 'all'}
           onChange={(e) => setSelectedCustomerId(e.target.value === 'all' ? null : Number(e.target.value))}
         >
@@ -100,11 +109,18 @@ export function BusinessImpact({ onBack, customer, embedded, inWorkspace = embed
     </>} />;
 
   if (loading) return <>{header}<div role="status" aria-live="polite" aria-label="Loading business impact analysis" style={{ display: 'grid', gap: '12px' }}><Skeleton height={96} /><Skeleton height={240} /></div></>;
-  if (error) return <>{header}<div role="alert" aria-live="assertive" style={{ padding: '16px', background: 'var(--status-negative-soft)', borderLeft: '4px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', color: 'var(--status-negative-on-soft)', marginBottom: '24px' }}>
-    <span aria-hidden="true"><AlertTriangle size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> </span>{error}
-    <button aria-label="Retry loading business impact" onClick={loadData} style={{ marginLeft: '12px', padding: '6px 12px', border: '1px solid var(--status-negative)', borderRadius: 'var(--radius-sm)', background: 'var(--neutral-0)', color: 'var(--status-negative)', cursor: 'pointer', fontWeight: 600 }}>Retry</button>
-  </div></>;
-  if (!stats) return <>{header}<div role="alert" aria-live="polite" style={{ padding: '40px', textAlign: 'center', color: 'var(--neutral-500)' }}>No data available for business impact analysis.</div></>;
+  // EN16: shared Banner / EmptyState with a recovery action for the selection.
+  const scopeName = customer ? customer.name : (allCustomers.find(c => c.id === selectedCustomerId)?.name ?? 'your customers');
+  if (error) return <>{header}<Banner tone="error" style={{ marginBottom: '24px' }}>
+    {error}{' '}
+    <ActionButton variant="secondary" density="compact" aria-label="Retry loading business impact" onClick={loadData}>Retry</ActionButton>
+  </Banner></>;
+  if (!stats) return <>{header}<EmptyState
+    title="No business impact data yet"
+    explanation={`No impact statistics are available for ${scopeName}. Score use cases with savings or revenue estimates, then reload.`}
+    actionLabel={`Reload business impact for ${scopeName}`}
+    onAction={loadData}
+  /></>;
 
   const scored = useCases.filter(uc => uc.overall_score != null);
   const avgSavings = scored.length > 0 ? (stats.impact_summary.total_savings / scored.length) : 0;

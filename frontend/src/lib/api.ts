@@ -60,6 +60,7 @@ import {
   CustomerIntelligenceOverview,
   SalesPersona,
   SalesEvaluationPreview,
+  SalesEvaluationResponse,
   AccountWorkspace,
   CustomerIntelligenceGraph,
   ThirdPartyService,
@@ -260,7 +261,14 @@ async function request<T>(endpoint: string, queryParams?: Record<string, string>
     throw Object.assign(new Error(formatApiError(error, response.status)), { status: response.status });
   }
   if (response.status === 204) return undefined as T;
-  const text = await response.text().catch(() => '');
+  // V21: a body-read failure on an OK response is a transport failure, not an
+  // empty success — only a genuinely zero-byte body resolves undefined.
+  let text: string;
+  try {
+    text = await response.text();
+  } catch (cause) {
+    throw Object.assign(new Error('Network error: the server response could not be read'), { cause });
+  }
   if (!text) return undefined as T;
   return JSON.parse(text);
 }
@@ -901,13 +909,13 @@ export const api = {
     request<NetSuiteImportDetail>(`/netsuite-import/${id}/rematch/`, undefined, { method: 'POST' }),
 
   // ── Sales Evaluations (Phase 3) ─────────────────────────────────
-  listSalesEvaluations: (customerId: number) => request<any[]>(`/sales-evaluations/`, { customer_id: String(customerId) }),
-  createSalesEvaluation: (customerId: number, evaluationName: string) => request<any>(`/sales-evaluations/`, { customer_id: String(customerId) }, {
+  listSalesEvaluations: (customerId: number) => request<SalesEvaluationResponse[]>(`/sales-evaluations/`, { customer_id: String(customerId) }),
+  createSalesEvaluation: (customerId: number, evaluationName: string) => request<SalesEvaluationResponse>(`/sales-evaluations/`, { customer_id: String(customerId) }, {
     method: "POST",
     body: JSON.stringify({ evaluation_name: evaluationName }),
   }),
-  getSalesEvaluation: (id: number) => request<any>(`/sales-evaluations/${id}`),
-  updateSalesEvaluation: (id: number, data: { evaluation_name?: string; status?: string }) => request<any>(`/sales-evaluations/${id}`, undefined, {
+  getSalesEvaluation: (id: number) => request<SalesEvaluationResponse>(`/sales-evaluations/${id}`),
+  updateSalesEvaluation: (id: number, data: { evaluation_name?: string; status?: string }) => request<SalesEvaluationResponse>(`/sales-evaluations/${id}`, undefined, {
     method: "PUT",
     body: JSON.stringify(data),
   }),
@@ -1142,7 +1150,7 @@ export const api = {
     }),
   // Extended create: optional persona selects the audience context.
   createSalesEvaluationWithPersona: (customerId: number, evaluationName: string, persona?: string | null) =>
-    request<any>(`/sales-evaluations/`, { customer_id: String(customerId) }, {
+    request<SalesEvaluationResponse>(`/sales-evaluations/`, { customer_id: String(customerId) }, {
       method: "POST",
       body: JSON.stringify({ evaluation_name: evaluationName, ...(persona ? { persona } : {}) }),
     }),

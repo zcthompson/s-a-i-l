@@ -1,3 +1,4 @@
+import { DraftRetentionNote } from './DraftRetentionNote';
 import { useImportDraft, useDraftFile } from './shared';
 /**
  * Rep Provided — Generic Account Intelligence (CSV) pane of the Intelligence
@@ -77,7 +78,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
   const [notice, setNotice] = useState<string | null>(null);
   // UX-57: the draft file is retained per source for the tab's lifetime.
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [file, setFile] = useDraftFile('rep', fileInputRef);
+  const [file, setFile, draftRetention] = useDraftFile('rep', fileInputRef);
   useImportDraft(!!file);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<RepIntelligenceResult | null>(null);
@@ -246,6 +247,7 @@ export function GenericRepIntelligencePane({ onOpenCustomer }: GenericRepIntelli
             data-testid="rep-intel-file"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
+          <DraftRetentionNote retention={draftRetention} />
           <button
            
             aria-label="Import"

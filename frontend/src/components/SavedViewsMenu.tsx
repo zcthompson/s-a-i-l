@@ -10,11 +10,14 @@
  * POST → {view, created}. The bare-array / bare-view shapes are tolerated too
  * (the client typings in lib/api.ts declare those) — see normalizeList/Saved.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { api } from '../lib/api';
 import { ConfirmDialog, Skeleton } from './kit';
 import type { SavedView } from '../types/savedViews';
+
+/** EN9: brief inline guidance for the saved-views control. */
+const SAVED_VIEWS_HELP = 'Save the current filters and sort as a named view, apply a saved view to restore them, or delete views you no longer need.';
 
 export type SavedViewParams = Record<string, string | null>;
 
@@ -116,11 +119,14 @@ export function SavedViewsMenu({ surface, currentParams, onApply, disabled, cust
     setOpen(false);
   };
 
+  const helpId = `saved-views-help-${useId()}`;
   return (
     <div data-testid="saved-views" style={{ position: 'relative', display: 'inline-block' }}>
-      <button type="button" aria-expanded={open} aria-haspopup="true" aria-label="Saved views" disabled={disabled} onClick={toggle} style={btn}>
+      <button type="button" aria-expanded={open} aria-haspopup="true" aria-label="Saved views" aria-describedby={helpId} title={SAVED_VIEWS_HELP} disabled={disabled} onClick={toggle} style={btn}>
         Views {open ? '▴' : '▾'}
       </button>
+      {/* EN9: discovery guidance — announced with the trigger, shown in the panel. */}
+      <span id={helpId} hidden>{SAVED_VIEWS_HELP}</span>
       {open && (
         <div
           data-testid="saved-views-panel"
@@ -130,6 +136,7 @@ export function SavedViewsMenu({ surface, currentParams, onApply, disabled, cust
             borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-card)', display: 'flex', flexDirection: 'column', gap: '8px',
           }}
         >
+          <p data-testid="saved-views-help" style={{ ...muted, margin: 0 }}>{SAVED_VIEWS_HELP}</p>
           {loadError ? (
             <div role="alert" data-testid="saved-views-error" style={{ ...muted, color: 'var(--status-negative)' }}>
               Views unavailable. Try again.{' '}

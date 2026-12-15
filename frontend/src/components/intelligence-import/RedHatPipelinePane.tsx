@@ -1,3 +1,4 @@
+import { DraftRetentionNote } from './DraftRetentionNote';
 import { useImportDraft } from './shared';
 /**
  * Red Hat — Partner Pipeline (CSV) pane of the Intelligence Import surface:
@@ -38,7 +39,7 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
   const [error, setError] = useState<string | null>(null);
   // UX-57: the draft file is retained per source for the tab's lifetime.
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [file, setFile] = useDraftFile('redhat', fileInputRef);
+  const [file, setFile, draftRetention] = useDraftFile('redhat', fileInputRef);
   useImportDraft(!!file);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<IntelligenceImportResult | null>(null);
@@ -163,6 +164,7 @@ export function RedHatPipelinePane({ onOpenCustomer }: RedHatPipelinePaneProps =
             data-testid="intelligence-import-file"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
+          <DraftRetentionNote retention={draftRetention} />
           <button
            
             aria-label="Import"

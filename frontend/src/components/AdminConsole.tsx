@@ -8,6 +8,7 @@ import type { PortfolioNavState } from '../lib/portfolioNav';
 import { paginateNav } from '../lib/usePortfolioNavState';
 import { PortfolioFilterBar } from './PortfolioFilterBar';
 import { CustomerListPager } from './CustomerListPager';
+import { Banner, Field } from './kit';
 import { BarChart3, Crown, Settings2, Shield, Users } from 'lucide-react';
 
 interface AdminConsoleProps {
@@ -54,6 +55,12 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
   const [userForm, setUserForm] = useState({ username: '', email: '', password: '' });
   const [userError, setUserError] = useState<string | null>(null);
   const [userSuccess, setUserSuccess] = useState<string | null>(null);
+  // V22: retrieval failures are visible (never a silently missing table).
+  const [usersLoadFailed, setUsersLoadFailed] = useState(false);
+  const [usersLoaded, setUsersLoaded] = useState(false);
+  const [statsLoadFailed, setStatsLoadFailed] = useState(false);
+  // V26: guard against duplicate Add User submissions.
+  const [creatingUser, setCreatingUser] = useState(false);
   // Local state only (no URL sync — the console is a summary surface).
   const [userQuery, setUserQuery] = useState('');
   const [accounts, setAccounts] = useState<Customer[]>([]);
@@ -66,9 +73,20 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
     ? `${matchedUsers.length} of ${users.length} users match${matchedUsers.length > USERS_CAP ? ` — showing the first ${USERS_CAP}` : ''}`
     : users.length > USERS_CAP ? `Showing the first ${USERS_CAP} of ${users.length} users` : `${users.length} user${users.length === 1 ? '' : 's'}`;
 
+  function loadStats() {
+    setStatsLoadFailed(false);
+    api.getGlobalAdminStats().then(setStats).catch(() => setStatsLoadFailed(true));
+  }
+  // V22: a failed refresh keeps the rows but flags them as possibly stale.
+  function refreshUsers() {
+    return api.getAllUsers()
+      .then((rows) => { setUsers(rows); setUsersLoaded(true); setUsersLoadFailed(false); })
+      .catch(() => setUsersLoadFailed(true));
+  }
+
   useEffect(() => {
-    api.getGlobalAdminStats().then(setStats).catch(() => {});
-    api.getAllUsers().then(setUsers).catch(() => {});
+    loadStats();
+    refreshUsers();
     // the complete admin customer list (admin scope = all).
     if (showPortfolio) api.listCustomers().then((rows) => setAccounts(rows ?? [])).catch(() => {});
   }, [showPortfolio]);
@@ -103,10 +121,10 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
   const shownAccounts = sortRows(filterRows(portfolioRows, portfolioNav), portfolioNav);
   const portfolioPager = paginateNav(shownAccounts, portfolioNav, updatePortfolioNav);
 
-  const refreshUsers = () => api.getAllUsers().then(setUsers).catch(() => {});
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creatingUser) return;
     setUserError(null);
     setUserSuccess(null);
     if (!userForm.username || !userForm.email || !userForm.password) {
@@ -124,6 +142,7 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
       setUserError('Password must be at least 12 characters');
       return;
     }
+    setCreatingUser(true);
     try {
       // V4: admin route POST /api/auth/users/ (route default: pending + inactive).
       await api.createUser({
@@ -135,6 +154,8 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
       refreshUsers();
     } catch (err: any) {
       setUserError(err.message || 'Failed to create user');
+    } finally {
+      setCreatingUser(false);
     }
   };
 
@@ -179,6 +200,12 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
       )}
 
       {/* Stat cards */}
+      {statsLoadFailed && (
+        <Banner tone="error">
+          Couldn&apos;t load admin statistics.{' '}
+          <button type="button" aria-label="Retry loading admin statistics" onClick={loadStats} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--brand-700)', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline' }}>Retry</button>
+        </Banner>
+      )}
       {stats && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 16, marginBottom: 24 }}>
           <StatCard label="Total Users" value={stats.total_users} />
@@ -262,34 +289,51 @@ export function AdminConsole({ onNavigate, showPortfolio = true }: AdminConsoleP
       {/* Users management */}
       <div style={{ background: 'var(--neutral-0)', border: '1px solid var(--divider)', borderRadius: 'var(--radius)', padding: 'clamp(8px, 2vw, 20px)', minWidth: 0, marginBottom: 24 }}>
         <h2 style={{ margin: '0 0 16px', fontSize: '1.1rem', color: 'var(--neutral-700)' }}><Users size="1em" aria-hidden style={{ verticalAlign: 'text-bottom' }} /> Users Management</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12, marginBottom: 16 }}>
-          <input
-            placeholder="Username"
-            value={userForm.username}
-            onChange={(e) => setUserForm({ ...userForm, username: e.target.value })}
-            style={{ padding: '10px 12px', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', fontSize: '0.9rem', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}
-          />
-          <input
-            placeholder="Email"
-            type="email"
-            value={userForm.email}
-            onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
-            style={{ padding: '10px 12px', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', fontSize: '0.9rem', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}
-          />
-          <input
-            placeholder="Password"
-            type="password"
-            value={userForm.password}
-            onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
-            style={{ padding: '10px 12px', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', fontSize: '0.9rem', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}
-          />
+        <form aria-label="Add user" onSubmit={handleCreateUser} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12, marginBottom: 16, alignItems: 'end' }}>
+          <Field label="Username">
+            <input
+              placeholder="Username"
+              autoComplete="off"
+              value={userForm.username}
+              onChange={(e) => setUserForm({ ...userForm, username: e.target.value })}
+              style={{ padding: '10px 12px', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', fontSize: 'var(--text-14)', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}
+            />
+          </Field>
+          <Field label="Email">
+            <input
+              placeholder="Email"
+              type="email"
+              value={userForm.email}
+              onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
+              style={{ padding: '10px 12px', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', fontSize: 'var(--text-14)', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}
+            />
+          </Field>
+          <Field label="Password">
+            <input
+              placeholder="Password"
+              type="password"
+              autoComplete="new-password"
+              value={userForm.password}
+              onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+              style={{ padding: '10px 12px', border: '1px solid var(--neutral-300)', borderRadius: 'var(--radius)', fontSize: 'var(--text-14)', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}
+            />
+          </Field>
           <button
-            onClick={handleCreateUser}
-            style={{ padding: '10px 18px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}
+            type="submit"
+            disabled={creatingUser}
+            aria-busy={creatingUser || undefined}
+            style={{ padding: '10px 18px', background: 'var(--brand-500)', color: 'var(--neutral-0)', border: 'none', borderRadius: 'var(--radius)', cursor: creatingUser ? 'wait' : 'pointer', opacity: creatingUser ? 0.7 : 1, fontSize: 'var(--text-14)', fontWeight: 600 }}
           >
-            + Add User
+            {creatingUser ? 'Adding…' : '+ Add User'}
           </button>
-        </div>
+        </form>
+
+        {usersLoadFailed && (
+          <Banner tone={usersLoaded ? 'warning' : 'error'}>
+            {usersLoaded ? 'The user list may be out of date — the latest refresh failed.' : "Couldn't load users."}{' '}
+            <button type="button" aria-label="Retry loading users" onClick={() => { void refreshUsers(); }} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--brand-700)', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline' }}>Retry</button>
+          </Banner>
+        )}
 
         {users.length > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>

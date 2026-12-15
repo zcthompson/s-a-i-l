@@ -55,6 +55,16 @@ describe('SavedViewsMenu', () => {
     expect(apiMock.listSavedViews).toHaveBeenCalledWith('portfolio');
   });
 
+  it('EN9: explains save/apply/delete beside the control', async () => {
+    render(<SavedViewsMenu surface="portfolio" currentParams={CURRENT} onApply={vi.fn()} />);
+    const trigger = screen.getByRole('button', { name: 'Saved views' });
+    const describedBy = trigger.getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    expect(document.getElementById(describedBy!)!.textContent).toMatch(/save.*apply.*delete/i);
+    openMenu();
+    expect(await screen.findByTestId('saved-views-help')).toBeTruthy();
+  });
+
   it('tolerates the bare-array list shape too', async () => {
     apiMock.listSavedViews.mockResolvedValue([view({ id: 9, name: 'Bare' })]);
     render(<SavedViewsMenu surface="portfolio" currentParams={CURRENT} onApply={vi.fn()} />);
